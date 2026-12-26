@@ -1,0 +1,33 @@
+import type { Change } from '../shared/types'
+import type { Agents } from './agents'
+import { newId, type DataStore } from './data'
+
+const without = (id: string) => <T extends { id: string }>(all: T[]): T[] => all.filter((x) => x.id !== id)
+/** Replaces the entry with this id, or adds a new one. */
+const put = <T extends { id: string }>(all: T[], item: T): T[] => all.some((x) => x.id === item.id) ? all.map((x) => (x.id === item.id ? { ...x, ...item } : x)) : [...all, item]
+
+/** Carries out one change from a tab. Returns a reason when it is not possible. */
+export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'start' | 'stop'>, setTool: (name: string, on: boolean) => void): string | null {
+  const createdAt = Date.now()
+  switch (c.do) {
+    case 'todo.add': data.todos.update((all) => [...all, { id: newId(), text: c.text, done: false, createdAt, ...(c.dueAt ? { dueAt: c.dueAt } : {}) }]); break
+    case 'todo.set': data.todos.update((all) => all.map((t) => (t.id === c.id ? { ...t, done: c.done } : t))); break
+    case 'todo.delete': data.todos.update(without(c.id)); break
+    case 'reminder.add':
+      if (c.dueAt <= createdAt) return 'That time has already passed.'
+      data.reminders.update((all) => [...all, { id: newId(), kind: 'reminder', text: c.text, dueAt: c.dueAt }])
+      break
+    case 'reminder.delete': data.reminders.update(without(c.id)); break
+    case 'memory.add': data.addMemory(c.text); break
+    case 'memory.delete': data.memories.update(without(c.id)); break
+    case 'note.save': data.notes.update((all) => put(all, { id: c.id ?? newId(), text: c.text, createdAt })); break
+    case 'note.delete': data.notes.update(without(c.id)); break
+    case 'workflow.save': data.workflows.update((all) => put(all, { id: c.id ?? newId(), name: c.name, steps: c.steps })); break
+    case 'workflow.delete': data.workflows.update(without(c.id)); break
+    case 'conversation.clear': data.conversation.set([]); break
+    case 'agent.run': return agents.start(c.id, c.task)
+    case 'agent.stop': agents.stop(c.id); break
+    case 'tool.set': setTool(c.id, c.on); break
+  }
+  return null
+}

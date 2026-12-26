@@ -1,0 +1,35 @@
+appId: com.jarvis.assistant
+productName: JARVIS
+directories: { output: dist, buildResources: build }
+# Everything is bundled into out/. No node_modules, no .env, no sources.
+files:
+  - out/**
+  - package.json
+  - "!**/.env*"
+  - "!**/node_modules/**"
+extraResources:
+  - { from: prompts, to: prompts }
+  - { from: build/icon.png, to: icon.png }
+win:
+  target: nsis
+  icon: build/icon.png
+nsis:
+  # One click, no questions: the same installer installs, updates and opens JARVIS.
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+  artifactName: JARVIS-Setup-${version}.${ext}
+# Only makes the builder write latest.yml. The real address comes from Settings > Updates.
+publish: { provider: generic, url: "https://updates.invalid" }
+mac:
+  target: dmg
+  icon: build/icon.png
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: JARVIS listens to your voice when you talk to him.
+    NSAppleEventsUsageDescription: JARVIS controls volume, media and applications when you ask.

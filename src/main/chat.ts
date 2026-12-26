@@ -1,0 +1,240 @@
+import Anthropic from '@anthropic-ai/sdk'
+import models from '../../config/models.json'
+import { SERVICE_NAMES, type AiName } from '../shared/types'
+import { AppError } from './errors'
+import { readWithin, request } from './http'
+import { baseUrl, report } from './services'
+import type { ToolBox } from './toolbox'
+
+export interface ToolCall { id: string; name: string; arguments: string }
+export type ChatMessage =
+  | { role: 'user'; content: string }
+  /** `native` is the reply exactly as the service sent it. Some services insist on getting it back unchanged. */
+  | { role: 'assistant'; content: string; calls?: ToolCall[]; native?: unknown }
+  | { role: 'tool'; id: string; name: string; content: string }
+export interface ToolSpec { name: string; description: string; parameters: Record<string, unknown> }
+/** `stable` never changes during a conversation, `situation` does. */
+export interface Instructions { stable: string; situation: string }
+export interface ChatRequest { key: string; system: Instructions; messages: ChatMessage[]; tools: ToolSpec[]; mayUseTools: boolean; signal: AbortSignal }
+type Part = { text: string } | { calls: ToolCall[]; native?: unknown }
+
+const STREAMS: Record<AiName, (r: ChatRequest) => AsyncGenerator<Part>> = {
+  claude: streamClaude,
+  openai: streamOpenAi,
+  groq: (r) => streamCompatible('groq', r),
+  gemini: (r) => streamCompatible('gemini', r)
+}
+export const streamChat = (ai: AiName, r: ChatRequest): AsyncGenerator<Part> => STREAMS[ai](r)
+
+/** Lets the model answer and use tools until it is finished. Text is handed over as it arrives. */
+export async function converse(ai: AiName, r: Omit<ChatRequest, 'mayUseTools' | 'tools'>, box: ToolBox, rounds: number, onText: (text: string) => void, onPause: () => void, onTool: (name: string) => void = () => {}): Promise<void> {
+  const tools = box.specs()
+  let retried = false
+  for (let round = 0; round < rounds; round++) {
+    let content = ''
+    let used: { calls: ToolCall[]; native?: unknown } | null = null
+    try {
+      // In the last round tools are not allowed, so the model has to answer.
+      for await (const part of streamChat(ai, { ...r, tools, mayUseTools: round < rounds - 1 })) {
+        if ('calls' in part) { used = part; continue }
+        content += part.text
+        onText(part.text)
+      }
+    } catch (error) {
+      // Groq rejects a malformed tool call from the model. One more attempt normally succeeds.
+      if (!retried && !content && error instanceof AppError && /tool_use_failed|tool call validation/i.test(error.detail)) { retried = true; continue }
+      throw error
+    }
+    onPause()
+    if (!used) return
+    r.messages.push({ role: 'assistant', content, calls: used.calls, native: used.native })
+    for (const call of used.calls) {
+      onTool(call.name)
+      const result = await box.run(call.name, call.arguments, r.signal)
+      r.signal.throwIfAborted()
+      r.messages.push({ role: 'tool', id: call.id, name: call.name, content: result })
+    }
+  }
+}
+
+// --- Groq and Gemini share the same format ---
+
+interface CompatibleCall { id: string; type: 'function'; function: { name: string; arguments: string }; [extra: string]: unknown }
+
+async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGenerator<Part> {
+  const config = models.chat[ai]
+  const service = SERVICE_NAMES[ai]
+  const response = await request(`${baseUrl(ai)}/chat/completions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${r.key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: config.model,
+      messages: [{ role: 'system', content: `${r.system.stable}\n\n${r.system.situation}` }, ...r.messages.map((m) => m.role === 'user' ? m
+        : m.role === 'tool' ? { role: 'tool', tool_call_id: m.id, name: m.name, content: m.content }
+        : { role: 'assistant', content: m.content || null, ...(m.native ? { tool_calls: m.native } : {}) })],
+      ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', function: t })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
+      stream: true,
+      max_completion_tokens: config.maxTokens,
+      reasoning_effort: config.effort,
+      ...(ai === 'groq' ? { include_reasoning: false, temperature: 0.6 } : {})
+    })
+  }, { service, timeoutMs: 30_000, signal: r.signal })
+
+  const calls: CompatibleCall[] = []
+  for await (const data of sseData(response.body, service)) {
+    if (data === '[DONE]') break
+    const chunk = parse(data) as { error?: unknown; choices?: { delta?: { content?: string; tool_calls?: (Partial<CompatibleCall> & { index?: number })[] } }[] } | null
+    if (!chunk) continue
+    if (chunk.error) throw new AppError('unknown', service, JSON.stringify(chunk.error).slice(0, 600))
+    const delta = chunk.choices?.[0]?.delta
+    if (delta?.content) yield { text: delta.content }
+    for (const { index, id, type: _, function: fn, ...extra } of delta?.tool_calls ?? []) {
+      let i = index ?? calls.length
+      // Several complete calls may arrive under the same index.
+      if (id && calls[i]?.id && calls[i]!.id !== id) i = calls.length
+      const call = (calls[i] ??= { id: '', type: 'function', function: { name: '', arguments: '' } })
+      // Gemini attaches a signature that has to be returned with the call.
+      Object.assign(call, extra)
+      if (id) call.id = id
+      if (fn?.name) call.function.name = fn.name
+      if (fn?.arguments) call.function.arguments += fn.arguments
+    }
+  }
+  const complete = calls.filter((c) => c?.function.name)
+  complete.forEach((c, i) => { c.id ||= `call_${i}`; c.function.arguments ||= '{}' })
+  if (complete.length) yield { calls: complete.map((c) => ({ id: c.id, name: c.function.name, arguments: c.function.arguments })), native: complete }
+}
+
+// --- OpenAI: tools need the Responses API ---
+
+interface OutputItem { type: string; call_id?: string; name?: string; arguments?: string }
+
+async function* streamOpenAi(r: ChatRequest): AsyncGenerator<Part> {
+  const config = models.chat.openai
+  const response = await request(`${baseUrl('openai')}/responses`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${r.key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: config.model,
+      instructions: `${r.system.stable}\n\n${r.system.situation}`,
+      input: r.messages.flatMap((m): unknown[] => m.role === 'tool' ? [{ type: 'function_call_output', call_id: m.id, output: m.content }]
+        : m.role === 'assistant' && Array.isArray(m.native) ? m.native : [{ role: m.role, content: m.content }]),
+      ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', ...t, strict: false })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
+      reasoning: { effort: config.effort },
+      max_output_tokens: config.maxTokens,
+      // Nothing is kept at OpenAI, so the reasoning travels with the conversation instead.
+      store: false,
+      include: ['reasoning.encrypted_content'],
+      stream: true
+    })
+  }, { service: 'OpenAI', timeoutMs: 30_000, signal: r.signal })
+
+  const items: OutputItem[] = []
+  for await (const data of sseData(response.body, 'OpenAI')) {
+    const event = parse(data) as { type?: string; delta?: string; item?: OutputItem; message?: string; response?: { error?: { message?: string } } } | null
+    if (event?.type === 'response.output_text.delta' && event.delta) yield { text: event.delta }
+    else if (event?.type === 'response.output_item.done' && event.item) items.push(event.item)
+    else if (event?.type === 'response.failed' || event?.type === 'error') throw new AppError('server', 'OpenAI', (event.response?.error?.message ?? event.message ?? '').slice(0, 300))
+    else if (event?.type === 'response.completed' || event?.type === 'response.incomplete') break
+  }
+  const calls = items.filter((i) => i.type === 'function_call' && i.call_id && i.name)
+  if (calls.length) yield { calls: calls.map((c) => ({ id: c.call_id!, name: c.name!, arguments: c.arguments || '{}' })), native: items }
+}
+
+// --- Claude ---
+
+const claudeClient = (key: string) => new Anthropic({ apiKey: key, authToken: null, baseURL: baseUrl('claude'), maxRetries: 2, timeout: 60_000, logLevel: 'off' })
+
+/** Claude wants the user to speak first, and all tool results of one round in a single message. */
+export function toClaude(messages: ChatMessage[]): Anthropic.Beta.BetaMessageParam[] {
+  const out: Anthropic.Beta.BetaMessageParam[] = []
+  for (const m of messages.slice(Math.max(0, messages.findIndex((x) => x.role === 'user')))) {
+    if (m.role === 'user') out.push({ role: 'user', content: m.content })
+    else if (m.role === 'assistant') out.push({ role: 'assistant', content: m.native ? (m.native as Anthropic.Beta.BetaContentBlockParam[]) : m.content })
+    else {
+      const result: Anthropic.Beta.BetaToolResultBlockParam = { type: 'tool_result', tool_use_id: m.id, content: m.content }
+      const last = out.at(-1)
+      if (last?.role === 'user' && Array.isArray(last.content)) last.content.push(result)
+      else out.push({ role: 'user', content: [result] })
+    }
+  }
+  return out
+}
+
+async function* streamClaude(r: ChatRequest): AsyncGenerator<Part> {
+  const config = models.chat.claude
+  try {
+    const stream = claudeClient(r.key).beta.messages.stream({
+      model: config.model,
+      max_tokens: config.maxTokens,
+      output_config: { effort: config.effort as 'low' },
+      // If a safety check declines a harmless request, a suitable other Claude model answers instead.
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: [{ type: 'text', text: r.system.stable, cache_control: { type: 'ephemeral' } }, { type: 'text', text: r.system.situation }],
+      messages: toClaude(r.messages),
+      ...(r.tools.length ? {
+        tools: r.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters as Anthropic.Beta.BetaTool.InputSchema, eager_input_streaming: true })),
+        tool_choice: { type: r.mayUseTools ? 'auto' as const : 'none' as const }
+      } : {})
+    }, { signal: r.signal })
+    let spoke = false
+    for await (const event of stream) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') { spoke = true; yield { text: event.delta.text } }
+    }
+    const reply = await stream.finalMessage()
+    report('Claude', null)
+    if (reply.stop_reason === 'refusal' && !spoke) throw new AppError('unknown', 'Claude', 'declined')
+    const calls = reply.content.flatMap((b) => b.type === 'tool_use' ? [{ id: b.id, name: b.name, arguments: JSON.stringify(b.input) }] : [])
+    if (reply.stop_reason === 'tool_use' && calls.length) yield { calls, native: reply.content }
+  } catch (error) {
+    throw claudeError(error, r.signal)
+  }
+}
+
+export function claudeError(error: unknown, signal?: AbortSignal): unknown {
+  if (signal?.aborted) return signal.reason
+  if (!(error instanceof Anthropic.AnthropicError)) return error
+  const make = (kind: AppError['kind'], detail = '', wait = 0) => { report('Claude', kind); return new AppError(kind, 'Claude', detail, wait) }
+  if (error instanceof Anthropic.APIConnectionTimeoutError) return make('timeout')
+  if (error instanceof Anthropic.APIConnectionError) return make('offline')
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return make('auth')
+  if (error instanceof Anthropic.RateLimitError) return make('rate', '', Number(error.headers?.get('retry-after')) || 0)
+  if (error instanceof Anthropic.InternalServerError) return make('server')
+  if (error instanceof Anthropic.APIError) return make(/credit balance/i.test(error.message) ? 'credit' : 'unknown', `${error.status ?? ''} ${error.message}`.slice(0, 600))
+  return make('unknown', error.message.slice(0, 300))
+}
+
+/** Asks for the model's description: free, and proves that the key can use it. */
+export async function checkAi(ai: AiName, key: string): Promise<void> {
+  if (ai === 'claude') {
+    try { await claudeClient(key).models.retrieve(models.chat.claude.model, {}, { timeout: 10_000, maxRetries: 1 }) } catch (error) { throw claudeError(error) }
+    report('Claude', null)
+    return
+  }
+  await request(`${baseUrl(ai)}/models/${models.chat[ai].model}`, { headers: { Authorization: `Bearer ${key}` } }, { service: SERVICE_NAMES[ai], timeoutMs: 10_000, retries: 1 })
+}
+
+const parse = (data: string): unknown => { try { return JSON.parse(data) } catch { return null } }
+
+export async function* sseData(body: ReadableStream<Uint8Array> | null, service: AppError['service'] = 'Groq'): AsyncGenerator<string> {
+  if (!body) throw new AppError('server', service, 'empty body')
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  try {
+    for (;;) {
+      const { done, value } = await readWithin(reader.read(), 30_000, service)
+      buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true })
+      const lines = buffer.split(/\r?\n/)
+      buffer = lines.pop() ?? ''
+      for (const line of lines) if (line.startsWith('data:')) yield line.slice(5).trim()
+      if (done) return
+    }
+  } catch (error) {
+    if (error instanceof TypeError) throw new AppError('offline', service)
+    throw error
+  } finally {
+    void reader.cancel().catch(() => {})
+  }
+}

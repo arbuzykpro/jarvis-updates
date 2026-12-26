@@ -1,0 +1,27 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { AppEvent, JarvisApi } from '../shared/types'
+
+const api: JarvisApi = {
+  init: () => ipcRenderer.invoke('init'),
+  ready: () => ipcRenderer.send('ready'),
+  updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+  saveKeys: (keys) => ipcRenderer.invoke('keys:save', keys),
+  removeKeys: (names) => ipcRenderer.invoke('keys:remove', names),
+  testKeys: (names) => ipcRenderer.invoke('keys:test', names),
+  listener: () => ipcRenderer.invoke('listener'),
+  sendText: (text) => ipcRenderer.send('chat:text', text),
+  sendVoice: (wav) => ipcRenderer.send('chat:voice', wav),
+  cancel: (spoken) => ipcRenderer.send('chat:cancel', spoken),
+  requestMicrophone: () => ipcRenderer.invoke('microphone:request'),
+  snapshot: () => ipcRenderer.invoke('snapshot'),
+  change: (change) => ipcRenderer.invoke('change', change),
+  tell: (what) => ipcRenderer.send('tell', what),
+  checkForUpdates: () => ipcRenderer.send('update:check'),
+  installUpdate: () => ipcRenderer.send('update:install'),
+  editPersonality: () => ipcRenderer.send('personality:edit'),
+  openLink: (link) => ipcRenderer.send('link:open', link),
+  windowAction: (action) => ipcRenderer.send('window:action', action),
+  onEvent: (listener) => void ipcRenderer.on('event', (_e, event: AppEvent) => listener(event))
+}
+
+contextBridge.exposeInMainWorld('jarvis', api)

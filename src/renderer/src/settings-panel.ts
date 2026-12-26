@@ -1,0 +1,169 @@
+import { AI_NAMES, SERVICE_NAMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type Settings, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { el, twice } from './dom'
+import { updateText } from './views'
+
+const VOICE_KEYS: Record<VoiceName, KeyName> = { elevenlabs: 'elevenlabsVoice', fish: 'fishModel' }
+const AI_HINTS: Record<AiName, string> = { claude: 'Anthropic. Paid by use. It cannot hear, so another key does the listening.', groq: 'Very fast, with a free tier.', gemini: 'Google. Has a free tier.', openai: 'Paid by use.' }
+const getKey = (name: AiName | VoiceName) => `Get ${/^[AEIOU]/.test(SERVICE_NAMES[name]) ? 'an' : 'a'} ${SERVICE_NAMES[name]} key`
+const STATUS = { missing: 'Not set', env: 'Set in .env', saved: 'Saved, encrypted' }
+
+let counter = 0
+function row(label: string, control: HTMLElement, hint = ''): HTMLElement {
+  control.id = `field-${++counter}`
+  return el('div', { className: 'row' }, el('label', { htmlFor: control.id }, label), control, ...(hint ? [el('small', {}, hint)] : []))
+}
+
+export class SettingsPanel {
+  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus }) {}
+
+  private updateLine = el('p')
+
+  async open(section: 'top' | 'keys' | 'voice' | 'general' | 'updates' = 'top', focus?: AiName | VoiceName): Promise<void> {
+    if (!this.dialog.open) this.dialog.showModal()
+    const [devices, listener] = await Promise.all([navigator.mediaDevices.enumerateDevices().catch(() => []), this.api.listener()])
+    const close = el('button', { type: 'button', onclick: () => this.dialog.close() }, 'Done')
+    const ai = el('section', { id: 'set-keys' })
+    this.services(ai, listener, focus)
+    this.dialog.replaceChildren(el('header', {}, el('h1', {}, 'Settings'), close), ai, this.voice(devices), this.look(), this.updates())
+    if (section === 'top') { this.dialog.scrollTop = 0; close.focus() }
+    else this.dialog.querySelector(`#set-${section}`)?.scrollIntoView()
+    if (focus) this.dialog.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus()
+  }
+  updated(): void { this.updateLine.textContent = updateText(this.state().update) }
+
+  private async change(patch: Partial<Settings>): Promise<string | null> {
+    return (await this.api.updateSettings(patch)).error
+  }
+  private check(key: 'wakeWord' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin', label: string, hint = ''): HTMLElement {
+    const input = el('input', { type: 'checkbox', checked: this.state().settings[key], onchange: () => void this.change({ [key]: input.checked }) })
+    return row(label, input, hint)
+  }
+  private slide(key: 'voiceVolume' | 'animationIntensity' | 'wakeSensitivity', label: string, max: number): HTMLElement {
+    const input = el('input', { type: 'range', min: '0', max: String(max), step: '0.05', oninput: () => void this.change({ [key]: Number(input.value) }) })
+    input.value = String(this.state().settings[key])
+    return row(label, input)
+  }
+  private device(key: 'microphoneId' | 'speakerId', label: string, devices: MediaDeviceInfo[]): HTMLElement {
+    const current = this.state().settings[key]
+    const select = el('select', { onchange: () => void this.change({ [key]: select.value }) }, el('option', { value: 'default' }, 'System default'))
+    devices.filter((d) => d.deviceId && !['default', 'communications'].includes(d.deviceId)).forEach((d, i) => select.append(el('option', { value: d.deviceId }, d.label || `${label} ${i + 1}`)))
+    if (current !== 'default' && ![...select.options].some((o) => o.value === current)) select.append(el('option', { value: current }, 'Not connected'))
+    select.value = current
+    return row(label, select)
+  }
+
+  /** Choice of AI and voice, with only the keys that this choice needs. */
+  private services(section: HTMLElement, listener: string | null, show?: AiName | VoiceName): void {
+    const { settings, keys } = this.state()
+    const isVoice = (n: string): n is VoiceName => (VOICE_NAMES as readonly string[]).includes(n)
+    const ai: AiName = show && !isVoice(show) ? show : settings.ai
+    const voice: VoiceName = show && isVoice(show) ? show : settings.voice
+    const inputs = new Map<KeyName, HTMLInputElement>()
+    const notes = new Map<KeyName, HTMLElement>()
+    const message = el('p', { role: 'status' })
+
+    const choose = (label: string, names: readonly (AiName | VoiceName)[], current: string, hint: string, pick: (name: string) => Partial<Settings>) => {
+      const select = el('select', { onchange: () => void this.change(pick(select.value)).then(async () => this.services(section, await this.api.listener())) }, ...names.map((n) => el('option', { value: n }, `${SERVICE_NAMES[n]}${keys[n] === 'missing' ? '' : ' (key saved)'}`)))
+      select.value = current
+      return row(label, select, hint)
+    }
+    const field = (name: KeyName, label: string, get: string) => {
+      const input = el('input', { type: 'password', autocomplete: 'off', spellcheck: false, placeholder: keys[name] === 'missing' ? 'Paste here' : 'Paste a new one to replace it' })
+      input.dataset.key = name
+      inputs.set(name, input)
+      const line = row(label, input, STATUS[keys[name]])
+      const note = line.querySelector('small')!
+      note.className = keys[name] === 'missing' ? 'bad' : 'good'
+      notes.set(name, note)
+      line.append(el('span'), el('div', {}, el('button', { type: 'button', onclick: () => this.api.openLink(name satisfies LinkName) }, get)))
+      return line
+    }
+    const names = (): KeyName[] => [ai, voice, VOICE_KEYS[voice]]
+    const save = async () => {
+      const values: KeyInput = {}
+      for (const [name, input] of inputs) if (input.value.trim()) values[name] = input.value.trim()
+      message.textContent = 'Checking…'
+      if (Object.keys(values).length) {
+        try { await this.api.saveKeys(values) } catch {
+          message.textContent = 'Those were not saved. Check that each one was copied completely, without spaces.'
+          return
+        }
+      }
+      // A key that was opened from its card becomes the choice once it is saved.
+      await this.change({ ai, voice })
+      const results = await this.api.testKeys(names())
+      if (!section.isConnected) return
+      this.services(section, await this.api.listener())
+      for (const result of results) {
+        const note = section.querySelector(`[data-key="${result.name}"]`)?.closest('.row')?.querySelector('small')
+        if (note) { note.textContent = result.message; note.className = result.ok ? 'good' : 'bad' }
+      }
+    }
+    const remove = twice('Remove these keys', () => void this.api.removeKeys(names()).then(async () => this.services(section, await this.api.listener())))
+    remove.className = ''
+    section.replaceChildren(el('h2', {}, 'AI and voice'),
+      choose('AI', AI_NAMES, ai, AI_HINTS[ai], (v) => ({ ai: v as AiName })), field(ai, `${SERVICE_NAMES[ai]} API key`, getKey(ai)),
+      choose('Voice', VOICE_NAMES, voice, '', (v) => ({ voice: v as VoiceName })), field(voice, `${SERVICE_NAMES[voice]} API key`, getKey(voice)), field(VOICE_KEYS[voice], `${SERVICE_NAMES[voice]} voice ID`, 'Find a voice ID'),
+      el('div', { className: 'row' }, el('label', {}, 'Listening'), el('span', { className: listener ? 'good' : 'bad' }, listener ? `${listener} turns your speech into text` : 'Add one of these keys and listening works'), el('small', {}, 'Chosen by itself from the keys you have saved, whichever AI you pick.')),
+      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => void save() }, 'Save and test'), remove), message)
+  }
+
+  private updates(): HTMLElement {
+    const repo = el('input', { type: 'text', maxLength: 140, placeholder: 'yourname/jarvis-updates', value: this.state().settings.updateRepo, spellcheck: false })
+    const line = row('GitHub repository', repo, 'The public repository that holds the installers. New versions are installed from there, so use only your own.')
+    const hint = line.querySelector('small')!
+    repo.onchange = async () => {
+      const value = repo.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/(\.git)?\/*$/, '')
+      repo.value = value
+      try { await this.change({ updateRepo: value }); hint.textContent = value ? 'Saved.' : 'Updates are off.'; hint.className = 'good' } catch { hint.textContent = 'Write it as name/repository.'; hint.className = 'bad' }
+    }
+    this.updated()
+    return el('section', { id: 'set-updates' }, el('h2', {}, 'Updates'), this.updateLine, line,
+      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.checkForUpdates() }, 'Check for updates'), el('button', { type: 'button', onclick: () => this.api.openLink('github') }, 'Create a repository')))
+  }
+
+  private voice(devices: MediaDeviceInfo[]): HTMLElement {
+    const { settings, platform } = this.state()
+    const shortcut = el('input', { type: 'text', readOnly: true, value: settings.shortcut })
+    const line = row('Talk shortcut', shortcut, 'Click, then press the keys you want.')
+    const hint = line.querySelector('small')!
+    shortcut.onkeydown = async (event) => {
+      if (event.key === 'Tab') return
+      event.preventDefault()
+      const accelerator = toAccelerator(event, platform)
+      if (!accelerator) return
+      const error = await this.change({ shortcut: accelerator })
+      shortcut.value = this.state().settings.shortcut
+      hint.textContent = error ?? 'Saved.'
+      hint.className = error ? 'bad' : 'good'
+    }
+    return el('section', { id: 'set-voice' }, el('h2', {}, 'Talking'), line,
+      this.check('wakeWord', 'Wake word', 'Say “Hey Jarvis”. It is detected on this computer; nothing is sent until he hears it.'),
+      this.slide('wakeSensitivity', 'Wake word sensitivity', 1),
+      this.check('bargeIn', 'Interrupt by speaking', 'Turn this off if he ever interrupts himself through your speakers.'),
+      this.check('followUp', 'Listen after a question'),
+      this.device('microphoneId', 'Microphone', devices.filter((d) => d.kind === 'audioinput')),
+      this.device('speakerId', 'Speaker', devices.filter((d) => d.kind === 'audiooutput')),
+      this.slide('voiceVolume', 'Voice volume', 1))
+  }
+
+  private look(): HTMLElement {
+    const address = el('input', { type: 'text', maxLength: 40, value: this.state().settings.address, onchange: () => { if (address.value.trim()) void this.change({ address: address.value.trim() }) } })
+    const city = el('input', { type: 'text', maxLength: 80, value: this.state().settings.city, onchange: () => void this.change({ city: city.value.trim() }) })
+    return el('section', { id: 'set-general' }, el('h2', {}, 'General'),
+      row('How to address you', address), row('City for the weather', city), this.check('subtitles', 'Subtitles'), this.slide('animationIntensity', 'Animation intensity', 1.5),
+      this.check('openAtLogin', 'Start at login', this.state().packaged ? '' : 'Takes effect in the installed app.'),
+      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.editPersonality() }, 'Edit personality')))
+  }
+
+}
+
+export function toAccelerator(e: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>, platform: string): string | null {
+  const key = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : /^F\d{1,2}$/.test(e.code) ? e.code : e.code === 'Space' ? 'Space' : null
+  if (!key) return null
+  const mac = platform === 'darwin'
+  const modifiers = [(mac ? e.metaKey : e.ctrlKey) && 'CommandOrControl', mac ? e.ctrlKey && 'Control' : e.metaKey && 'Super', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean)
+  // A plain letter as a global shortcut would block typing everywhere.
+  if (!/^F\d/.test(key) && !modifiers.some((m) => m !== 'Shift')) return null
+  return [...modifiers, key].join('+')
+}
