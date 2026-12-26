@@ -1,0 +1,151 @@
+import { statfs } from 'node:fs/promises'
+import os from 'node:os'
+import { net } from 'electron'
+import models from '../../config/models.json'
+import { AI_NAMES, SERVICE_NAMES, VOICE_NAMES, type AppEvent, type HudData, type KeyName, type ServiceCard, type Settings, type Snapshot } from '../shared/types'
+import type { Agents } from './agents'
+import type { Assistant } from './assistant'
+import type { DataStore } from './data'
+import { briefing, buildFeed, weatherLine, type Facts } from './feed'
+import type { KeyStore } from './keys'
+import { listeners } from './listen'
+import { health } from './services'
+import { VOICE_ID } from './speak'
+import type { ToolBox } from './toolbox'
+import { fetchWeather } from './tools/get_weather'
+import type { Updates } from './updates'
+
+interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; settings: () => Settings; visible: () => boolean; emit: (event: AppEvent) => void }
+
+const WEATHER_EVERY = 20 * 60_000
+const WEATHER_RETRY = 60_000
+const DAY = 86_400_000
+
+/** Collects what the interface shows about this computer and about JARVIS. */
+export class HudSource {
+  private before = cpu()
+  private weather: HudData['weather'] = null
+  private weatherCity = ''
+  private nextWeather = 0
+  private load = { cpu: 0, ram: 0, disk: 0, diskFreeGb: 0, diskGb: 0 }
+
+  constructor(private readonly s: Sources) {
+    void this.measure()
+    setInterval(() => void this.tick(), 2000)
+  }
+
+  /** What JARVIS still needs before he can think and speak with the current choices. */
+  missing(): string[] {
+    const { keys, settings } = this.s
+    const { ai, voice } = settings()
+    const need: [KeyName, string][] = [[ai, `${SERVICE_NAMES[ai]} key`], [voice, `${SERVICE_NAMES[voice]} key`], [VOICE_ID[voice], `${SERVICE_NAMES[voice]} voice ID`]]
+    return need.filter(([name]) => !keys.has(name)).map(([, label]) => label)
+  }
+
+  private facts(): Facts {
+    const { data, agents, updates } = this.s
+    return {
+      now: Date.now(), todos: data.todos.get(), reminders: data.reminders.get(), agents: agents.list(), update: updates.status, ...this.load,
+      online: net.isOnline(), weather: this.weather, missing: this.missing(),
+      declined: [...health].map(([service, kind]) => kind === 'credit' ? `${service} is out of credit` : `${service} declined its key`)
+    }
+  }
+  line(what: 'briefing' | 'weather'): string {
+    const { address, city } = this.s.settings()
+    if (what === 'briefing') return briefing(this.facts(), address)
+    return this.weather ? weatherLine(this.weather) : city ? `I have no weather for ${city} at the moment, ${address}.` : `Tell me your city in Settings, ${address}, and I will watch its weather.`
+  }
+
+  private services(): ServiceCard[] {
+    const { keys, settings, updates } = this.s
+    const { ai, voice } = settings()
+    const card = (id: (typeof AI_NAMES)[number] | (typeof VOICE_NAMES)[number], ready: boolean, chosen: boolean): ServiceCard => {
+      const name = SERVICE_NAMES[id]
+      const trouble = health.get(name)
+      return { id, name, on: ready && !trouble, state: !ready ? 'Not linked' : trouble ? (trouble === 'credit' ? 'Out of credit' : 'Key declined') : chosen ? 'In use' : 'Key saved' }
+    }
+    const listener = listeners(ai, voice, keys)[0]
+    const update = { unsupported: 'Installed app only', unset: 'Not set up', idle: 'Waiting', checking: 'Checking', current: 'Up to date', downloading: `Downloading ${updates.status.percent}%`, ready: 'Ready to install', failed: 'Check failed' }[updates.status.state]
+    return [
+      ...(['claude', 'openai', 'gemini', 'groq'] as const).map((id) => card(id, keys.has(id), id === ai)),
+      ...VOICE_NAMES.map((id) => card(id, keys.has(id) && keys.has(VOICE_ID[id]), id === voice)),
+      { id: 'listening', name: 'Listening', on: !!listener, state: listener ? SERVICE_NAMES[listener] : 'Needs a key' },
+      { id: 'weather', name: 'Open-Meteo', on: !!this.weather, state: this.weather ? 'Connected' : 'No data' },
+      { id: 'updates', name: 'Updates', on: ['current', 'ready', 'downloading', 'checking', 'idle'].includes(updates.status.state), state: update }
+    ]
+  }
+
+  snapshot(): Snapshot {
+    const { data, tools, agents, settings, updates } = this.s
+    const { ai, voice, disabledTools } = settings()
+    const gb = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GB`
+    const hours = os.uptime() / 3600
+    const listener = listeners(ai, voice, this.s.keys)[0]
+    return {
+      memories: data.memories.get(), notes: data.notes.get(), todos: data.todos.get(), reminders: data.reminders.get(), workflows: data.workflows.get(), conversation: data.conversation.get(),
+      agents: agents.list(), feed: buildFeed(this.facts()),
+      tools: tools.all().map(({ name, description }) => ({ name, description, on: !disabledTools.includes(name), uses: tools.uses.get(name) ?? 0 })),
+      models: [
+        { name: 'Thinking', model: `${SERVICE_NAMES[ai]}, ${models.chat[ai].model}` },
+        { name: 'Listening', model: listener ? `${SERVICE_NAMES[listener]}, ${models.listen[listener]}` : 'Needs a key' },
+        { name: 'Voice', model: `${SERVICE_NAMES[voice]}, ${models.voice[voice].model}` }
+      ],
+      system: [
+        { name: 'Computer', value: os.hostname() }, { name: 'System', value: `${os.version()} (${os.release()})` },
+        { name: 'Processor', value: `${os.cpus()[0]?.model.trim() ?? 'Unknown'}, ${os.cpus().length} threads` }, { name: 'Processor load', value: `${this.load.cpu}%` },
+        { name: 'Memory', value: `${gb(os.totalmem() - os.freemem())} of ${gb(os.totalmem())} in use` }, { name: 'Disk', value: `${this.load.diskFreeGb} GB free of ${this.load.diskGb} GB` },
+        { name: 'Running for', value: hours < 24 ? `${Math.floor(hours)}h ${Math.round((hours % 1) * 60)}m` : `${Math.floor(hours / 24)} days ${Math.floor(hours % 24)}h` },
+        { name: 'Network', value: net.isOnline() ? 'Online' : 'Offline' }, { name: 'JARVIS', value: `Version ${updates.status.version}` }
+      ]
+    }
+  }
+
+  private async refreshWeather(city: string): Promise<void> {
+    this.nextWeather = Date.now() + WEATHER_RETRY
+    try {
+      const w = await fetchWeather(city, undefined, 1)
+      if (city !== this.weatherCity) return
+      const [name, ...rest] = w.place.split(', ')
+      this.weather = { place: [name, rest.at(-1)].filter(Boolean).join(', '), celsius: w.now.celsius!, sky: w.now.sky }
+      this.nextWeather = Date.now() + WEATHER_EVERY
+    } catch { /* the last known weather stays until the next attempt */ }
+  }
+
+  private async measure(): Promise<void> {
+    const now = cpu()
+    const load = 1 - (now.idle - this.before.idle) / Math.max(1, now.total - this.before.total)
+    this.before = now
+    const disk = await statfs(os.homedir()).catch(() => null)
+    const gb = (blocks: number) => Math.round(blocks * (disk?.bsize ?? 0) / 1024 ** 3)
+    this.load = { cpu: percent(load), ram: percent(1 - os.freemem() / os.totalmem()), disk: disk ? percent(1 - disk.bavail / disk.blocks) : 0, diskFreeGb: gb(disk?.bavail ?? 0), diskGb: gb(disk?.blocks ?? 0) }
+  }
+
+  /** Runs every two seconds, and at once after a change in a tab. */
+  async tick(measure = true): Promise<void> {
+    const { data, keys, tools, assistant, agents, updates, settings, visible, emit } = this.s
+    if (!visible()) return
+    const { city, muted, address, ai, voice } = settings()
+    if (city !== this.weatherCity) { this.weatherCity = city; this.weather = null; this.nextWeather = 0 }
+    if (city && net.isOnline() && Date.now() > this.nextWeather) void this.refreshWeather(city)
+    if (measure) await this.measure()
+    const now = Date.now()
+    const upcoming = [
+      ...data.reminders.get().map(({ text, dueAt }) => ({ text, dueAt, done: false })),
+      ...data.todos.get().flatMap((t) => t.dueAt && t.dueAt > now - DAY ? [{ text: t.text, dueAt: t.dueAt, done: t.done }] : [])
+    ].toSorted((a, b) => a.dueAt - b.dueAt).slice(0, 40)
+    emit({
+      type: 'hud',
+      data: {
+        cpu: this.load.cpu, ram: this.load.ram, disk: this.load.disk,
+        memories: data.memories.get().length, todos: data.todos.get().filter((t) => !t.done).length, tools: tools.specs().length,
+        exchanges: data.conversation.get().filter((l) => l.role === 'user').length, turns: assistant.answered, toolCalls: tools.calls + agents.calls,
+        ai: keys.has(ai) && !health.has(SERVICE_NAMES[ai]), voice: keys.has(voice) && keys.has(VOICE_ID[voice]) && !health.has(SERVICE_NAMES[voice]), listening: listeners(ai, voice, keys).length > 0,
+        muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + agents.revision,
+        upcoming, agents: agents.list().map(({ id, status }) => ({ id, status })), feed: buildFeed(this.facts()).slice(0, 6), services: this.services(), weather: this.weather
+      }
+    })
+  }
+}
+
+const percent = (n: number): number => Math.max(0, Math.min(100, Math.round(n * 100)))
+const cpu = () => os.cpus().reduce((sum, { times }) => ({ idle: sum.idle + times.idle, total: sum.total + times.user + times.nice + times.sys + times.idle + times.irq }), { idle: 0, total: 0 })

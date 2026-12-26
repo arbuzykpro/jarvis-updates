@@ -1,0 +1,40 @@
+{
+  "name": "jarvis-assistant",
+  "productName": "JARVIS",
+  "version": "1.1.0",
+  "description": "JARVIS desktop voice assistant",
+  "author": "JARVIS",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "bundle": "electron-vite build",
+    "build": "npm run typecheck && npm run bundle && electron-builder --publish never",
+    "build:dir": "npm run typecheck && npm run bundle && electron-builder --dir --publish never"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/rajdhani": "^6.0.0",
+    "@fontsource/red-hat-display": "^6.0.0",
+    "@fontsource/share-tech-mono": "^6.0.0",
+    "@ricky0123/vad-web": "^0.0.31",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "dotenv": "^18.0.10",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "electron-vite": "^6.0.0",
+    "lucide-static": "^1.96.0",
+    "onnxruntime-web": "^1.31.1",
+    "openwakeword-wasm-browser": "^0.1.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}

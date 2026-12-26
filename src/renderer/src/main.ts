@@ -1,0 +1,342 @@
+import './style.css'
+import './hud.css'
+import { SERVICE_NAMES, type AiName, type AppEvent, type InitData, type JarvisApi, type VoiceName } from '../../shared/types'
+import { Hud } from './hud'
+import type { FromWorker } from './listen.worker'
+import { Microphone } from './mic'
+import { Player } from './player'
+import { SettingsPanel } from './settings-panel'
+import { Stage, type Mood } from './stage'
+import { Views, VIEWS, type ViewName } from './views'
+
+declare global { interface Window { jarvis: JarvisApi } }
+
+const api = window.jarvis
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+let data: InitData
+let mood: Mood = 'boot'
+let voiceFailed = false
+let micLevel = 0
+let voiceTurn = false
+/** A reminder that arrives while the user is talking is shown instead of spoken. */
+let shownOnlyTurn = 0
+let preview: Mood | null = null
+let revision = -1
+
+const hud = new Hud($('hud'), onHud)
+const stage = new Stage(hud)
+const views = new Views($('view'), { api, act: onHud, ask: send, notice: (text) => notice(text), update: () => data.update })
+const player = new Player({
+  onSentence: (text) => {
+    setMood('speaking')
+    subtitle('jarvis', text)
+    if (data.settings.bargeIn && !data.settings.muted && (voiceTurn || data.settings.wakeWord) && mic.mode !== 'barge') void setMic('barge', true)
+  },
+  onDone: (_turn, expectsReply) => {
+    hideSubtitles(2200)
+    if (expectsReply && data.settings.followUp && !data.settings.muted) listen(true)
+    else rest()
+  }
+})
+const mic = new Microphone(onMic, () => api.requestMicrophone(), () => { if (mood === 'listening') rest(); notice(micMessage(), true) })
+const panel = new SettingsPanel($<HTMLDialogElement>('settings'), api, () => data)
+
+stage.readLevel = () => {
+  if (preview) return 0.35 + 0.35 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 370)
+  return mood === 'speaking' ? player.level() : micLevel
+}
+
+const WORDS: Record<Mood, [string, string]> = {
+  boot: ['Starting…', 'Starting…'], idle: ['Ready', 'Ready when you are'], listening: ['Listening…', 'I am listening…'],
+  thinking: ['Thinking…', 'One moment…'], speaking: ['Speaking…', 'Speaking…'], error: ['Attention', 'Something needs attention']
+}
+
+function setMood(next: Mood): void {
+  mood = next
+  if (next !== 'listening') micLevel = 0
+  if (!preview) stage.setMood(next)
+  document.body.dataset.mood = next
+  const [state, bar] = WORDS[next]
+  if (data?.settings.muted && next === 'idle') hud.say('Muted', 'Muted')
+  else hud.say(state, bar)
+}
+
+const micMessage = () => `I can't hear the microphone, ${data.settings.address}. Please check that it is connected and that access is allowed.`
+
+async function setMic(mode: 'off' | 'wake' | 'listen' | 'barge', quiet = false): Promise<boolean> {
+  try {
+    await mic.setMode(mode, data.settings.microphoneId, data.settings.wakeSensitivity)
+    return true
+  } catch (error) {
+    console.warn('microphone:', (error as Error).message)
+    if (!quiet) fail(micMessage())
+    return false
+  }
+}
+
+function rest(): void {
+  setMood('idle')
+  void setMic(data.settings.wakeWord && !data.settings.muted ? 'wake' : 'off', true)
+}
+
+function listen(quietly = false): void {
+  if (data.settings.muted) { notice(`I'm muted at the moment, ${data.settings.address}. Unmute me first and I'll listen.`); return }
+  quiet = quietly
+  voiceTurn = true
+  setMood('listening')
+  void setMic('listen')
+}
+/** Whether running out of time without speech deserves a remark. */
+let quiet = false
+
+function interrupt(): void { api.cancel(player.stop()) }
+
+function pushToTalk(): void {
+  if (mood === 'boot') return
+  if (mood === 'listening') { mic.finish(); return }
+  if (mood === 'speaking' || mood === 'thinking') interrupt()
+  listen()
+}
+
+function onMic(message: FromWorker): void {
+  switch (message.type) {
+    case 'level': micLevel = Math.min(1, message.level * 9); break
+    case 'wake': if (mood === 'idle') listen(); break
+    case 'barge':
+      if (mood !== 'speaking') break
+      interrupt()
+      voiceTurn = true
+      setMood('listening')
+      break
+    case 'utterance':
+      if (mood !== 'listening') break
+      setMood('thinking')
+      api.sendVoice(message.wav)
+      break
+    case 'timeout':
+      if (mood !== 'listening') break
+      if (!quiet) notice(`I didn't catch anything, ${data.settings.address}.`)
+      rest()
+      break
+    case 'failed':
+      console.error('listening:', message.message)
+      fail(`Speech detection could not start, ${data.settings.address}. You can still type to me.`)
+      break
+  }
+}
+
+function onEvent(event: AppEvent): void {
+  switch (event.type) {
+    case 'hud':
+      hud.update(event.data)
+      if (event.data.revision !== revision) { revision = event.data.revision; void views.refresh() }
+      break
+    case 'notice': notice(event.message, event.action ?? false, event.action === 'restart'); break
+    case 'update': data.update = event.update; views.updated(); panel.updated(); break
+    case 'turn-start':
+      if (mood === 'listening') { shownOnlyTurn = event.source === 'system' ? event.turn : 0; break }
+      player.begin(event.turn)
+      voiceFailed = false
+      voiceTurn = event.source === 'voice'
+      subtitle('you', event.userText)
+      subtitle('jarvis', '')
+      if (event.source !== 'system') setMood('thinking')
+      break
+    case 'sentence':
+      if (event.turn === shownOnlyTurn) notice(event.text)
+      else player.add(event.turn, event.index, event.text, event.audio)
+      break
+    case 'turn-end': player.finish(event.turn, event.count, event.expectsReply); break
+    case 'ignored': if (mood === 'thinking') rest(); break
+    case 'error':
+      // When only the voice failed, the reply carries on as text.
+      if (event.voiceOnly) { voiceFailed = true; notice(event.message, true) }
+      else fail(event.message)
+      break
+    case 'settings': {
+      const before = data.settings
+      data.settings = event.settings
+      applySettings()
+      const micChanged = before.wakeWord !== event.settings.wakeWord || before.microphoneId !== event.settings.microphoneId || before.wakeSensitivity !== event.settings.wakeSensitivity
+      if (event.settings.muted && !before.muted) {
+        if (mood === 'speaking' || mood === 'thinking') interrupt()
+        if (mood !== 'boot') rest()
+      } else if (mood === 'idle' && (micChanged || before.muted !== event.settings.muted)) rest()
+      break
+    }
+    case 'keys': data.keys = event.keys; if (!missingKeys().length) $('notice').hidden = true; break
+    case 'push-to-talk': pushToTalk(); break
+    case 'open-settings': void panel.open(); break
+    case 'visible': stage.setVisible(event.visible); break
+  }
+}
+
+function applySettings(): void {
+  player.volume = data.settings.voiceVolume
+  void player.setSpeaker(data.settings.speakerId)
+  stage.intensity = data.settings.animationIntensity
+  hud.root.querySelector('#focus')!.setAttribute('aria-pressed', String(data.settings.muted))
+  if (!data.settings.subtitles) hideSubtitles(0)
+}
+
+// --- subtitles and notices ---
+let subtitleTimer = 0
+function subtitle(who: 'you' | 'jarvis', text: string): void {
+  // Without sound, the text is the only way to follow the reply, so it always shows.
+  const silent = data.settings.muted || missingKeys('voice').length > 0 || voiceFailed
+  clearTimeout(subtitleTimer)
+  $(who).textContent = text
+  $('subtitles').hidden = !(data.settings.subtitles || silent) || !($('you').textContent || $('jarvis').textContent)
+}
+function hideSubtitles(delay: number): void {
+  clearTimeout(subtitleTimer)
+  subtitleTimer = window.setTimeout(() => { $('subtitles').hidden = true; $('you').textContent = $('jarvis').textContent = '' }, delay)
+}
+let noticeTimer = 0
+let noticeAction: 'settings' | 'restart' = 'settings'
+function notice(text: string, action: boolean | 'settings' | 'restart' = false, sticky = false): void {
+  const box = $('notice')
+  box.querySelector('p')!.textContent = text
+  const button = box.querySelector('button')!
+  button.hidden = !action
+  noticeAction = action === 'restart' ? 'restart' : 'settings'
+  button.textContent = action === 'restart' ? 'Restart now' : 'Settings'
+  box.hidden = false
+  clearTimeout(noticeTimer)
+  if (!sticky) noticeTimer = window.setTimeout(() => { box.hidden = true }, Math.max(5000, text.length * 75))
+}
+let errorCount = 0
+function fail(message: string): void {
+  const id = ++errorCount
+  player.stop()
+  hideSubtitles(0)
+  setMood('error')
+  notice(message, true)
+  void setMic('off', true)
+  setTimeout(() => { if (mood === 'error' && id === errorCount) rest() }, 1700)
+}
+
+// --- controls ---
+let awakeTimer = 0
+addEventListener('mousemove', () => {
+  document.body.classList.add('awake')
+  clearTimeout(awakeTimer)
+  awakeTimer = window.setTimeout(() => { if (!document.querySelector('.window:hover')) document.body.classList.remove('awake') }, 2500)
+})
+document.addEventListener('mouseleave', () => document.body.classList.remove('awake'))
+$('notice').querySelector('button')!.onclick = () => {
+  $('notice').hidden = true
+  if (noticeAction === 'restart') api.installUpdate()
+  else void panel.open('keys')
+}
+
+/** Every tab, row and button of the interface ends up here with its data-act. */
+function onHud(act: string): void {
+  if (mood === 'boot' && !act.startsWith('window:')) return
+  const [kind, name = '', detail = ''] = act.split(':')
+  if (kind === 'view' && (VIEWS as readonly string[]).includes(name)) show(name as ViewName, detail)
+  else if (kind === 'agent') show('agents', name)
+  else if (kind === 'settings') void panel.open(name === 'keys' || name === 'voice' || name === 'general' || name === 'updates' ? name : 'top')
+  else if (kind === 'service') void useService(name as AiName | VoiceName)
+  else if (kind === 'talk') pushToTalk()
+  else if (kind === 'type') toggleTyping(true)
+  else if (act === 'window:minimize') api.windowAction('minimize')
+  else if (act === 'window:close') api.windowAction('close')
+  else if (kind === 'fullscreen') api.windowAction('fullscreen')
+  else if (kind === 'focus') void api.updateSettings({ muted: !data.settings.muted })
+  else if (kind === 'briefing' || kind === 'weather') { player.stop(); void setMic('off', true); setMood('thinking'); api.tell(kind) }
+}
+
+function show(view: ViewName, detail = ''): void {
+  hud.show(view)
+  if (view !== 'search') $<HTMLInputElement>('query').value = ''
+  if (view === 'home') views.current = 'home'
+  else void views.open(view, detail)
+}
+
+/** Switches to a service whose key is saved, otherwise opens the place to add it. */
+async function useService(name: AiName | VoiceName): Promise<void> {
+  const patch = name === 'elevenlabs' || name === 'fish' ? { voice: name } : { ai: name }
+  const ready = data.keys[name] !== 'missing' && (name !== 'elevenlabs' || data.keys.elevenlabsVoice !== 'missing') && (name !== 'fish' || data.keys.fishModel !== 'missing')
+  if (!ready) { void panel.open('keys', name); return }
+  await api.updateSettings(patch)
+  notice(`${SERVICE_NAMES[name]} is now ${'ai' in patch ? 'the AI' : 'the voice'}.`)
+}
+
+const query = $<HTMLInputElement>('query')
+query.oninput = () => {
+  if (mood === 'boot') return
+  if (query.value.trim()) { hud.show('search'); views.search(query.value) }
+  else if (views.current === 'search') show('home')
+}
+query.onkeydown = (event) => {
+  if (event.key === 'Enter') views.searchEnter()
+  else if (event.key === 'Escape') { event.stopPropagation(); query.blur(); if (views.current === 'search') show('home') }
+}
+
+function toggleTyping(open = $('typing').hidden): void {
+  $('typing').hidden = !open
+  if (open) $('message').focus()
+}
+$('typing').onsubmit = (event) => {
+  event.preventDefault()
+  const input = $<HTMLInputElement>('message')
+  const text = input.value.trim()
+  if (!text) return
+  input.value = ''
+  toggleTyping(false)
+  send(text)
+}
+
+function send(text: string): void {
+  api.cancel(player.stop())
+  void setMic('off', true)
+  setMood('thinking')
+  api.sendText(text)
+}
+
+const MOODS: Mood[] = ['boot', 'idle', 'listening', 'thinking', 'speaking', 'error']
+addEventListener('keydown', (event) => {
+  const command = event.ctrlKey || event.metaKey
+  if (event.key === 'F11') { event.preventDefault(); api.windowAction('fullscreen') }
+  else if ($<HTMLDialogElement>('settings').open) return
+  else if (command && !event.shiftKey && event.code === 'KeyK') { event.preventDefault(); toggleTyping() }
+  else if (command && !event.shiftKey && event.code === 'KeyF') { event.preventDefault(); query.focus(); query.select() }
+  else if (event.key === 'Escape') {
+    if (!$('typing').hidden) toggleTyping(false)
+    else if (['speaking', 'thinking', 'listening'].includes(mood)) { interrupt(); hideSubtitles(0); rest() }
+    else if (views.current !== 'home') show('home')
+  } else if (!data?.packaged && command && /^Digit[0-6]$/.test(event.code)) {
+    // Developer preview: Ctrl/Cmd+1 to 6 hold one state, Ctrl/Cmd+0 returns to normal.
+    event.preventDefault()
+    preview = MOODS[Number(event.code.slice(5)) - 1] ?? null
+    stage.setMood(preview ?? mood)
+  }
+})
+
+function missingKeys(only?: 'voice'): string[] {
+  const { ai, voice } = data.settings
+  const id = voice === 'fish' ? 'fishModel' : 'elevenlabsVoice'
+  const names: string[] = []
+  if (only !== 'voice' && data.keys[ai] === 'missing') names.push(`${SERVICE_NAMES[ai]} key`)
+  if (data.keys[voice] === 'missing') names.push(`${SERVICE_NAMES[voice]} key`)
+  if (data.keys[id] === 'missing') names.push(`${SERVICE_NAMES[voice]} voice ID`)
+  return names
+}
+
+async function start(): Promise<void> {
+  data = await api.init()
+  api.onEvent(onEvent)
+  applySettings()
+  await document.fonts.ready
+  stage.setMood('boot')
+  await wait(2600)
+  rest()
+  api.ready()
+  const missing = missingKeys()
+  if (missing.length) notice(`Still needed: ${missing.join(', ')}.`, true, true)
+  else if (data.shortcutError) notice(data.shortcutError, true)
+}
+void start()

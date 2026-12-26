@@ -1,0 +1,193 @@
+import { z } from 'zod'
+
+export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai'] as const
+export const VOICE_NAMES = ['elevenlabs', 'fish'] as const
+export type AiName = (typeof AI_NAMES)[number]
+export type VoiceName = (typeof VOICE_NAMES)[number]
+export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
+export type ServiceName = (typeof SERVICE_NAMES)[AiName | VoiceName] | 'network'
+
+export const settingsSchema = z.object({
+  shortcut: z.string().min(1).max(60),
+  wakeWord: z.boolean(),
+  wakeSensitivity: z.number().min(0).max(1),
+  bargeIn: z.boolean(),
+  followUp: z.boolean(),
+  microphoneId: z.string().max(300),
+  speakerId: z.string().max(300),
+  voiceVolume: z.number().min(0).max(1),
+  subtitles: z.boolean(),
+  address: z.string().trim().min(1).max(40),
+  animationIntensity: z.number().min(0).max(1.5),
+  openAtLogin: z.boolean(),
+  muted: z.boolean(),
+  city: z.string().trim().max(80),
+  ai: z.enum(AI_NAMES),
+  voice: z.enum(VOICE_NAMES),
+  disabledTools: z.array(z.string().max(60)).max(100),
+  /** The GitHub repository that holds new versions, as owner/name. */
+  updateRepo: z.string().trim().regex(/^$|^[A-Za-z0-9-]{1,39}\/[\w.-]{1,100}$/)
+})
+export type Settings = z.infer<typeof settingsSchema>
+
+export const defaultSettings: Settings = {
+  shortcut: 'CommandOrControl+Shift+J',
+  wakeWord: false,
+  wakeSensitivity: 0.5,
+  bargeIn: true,
+  followUp: true,
+  microphoneId: 'default',
+  speakerId: 'default',
+  voiceVolume: 0.9,
+  subtitles: true,
+  address: 'sir',
+  animationIntensity: 1,
+  openAtLogin: false,
+  muted: false,
+  city: '',
+  ai: 'groq',
+  voice: 'fish',
+  disabledTools: [],
+  updateRepo: ''
+}
+
+const keyField = z.string().trim().min(1).max(400).regex(/^[\x21-\x7e]+$/)
+export const KEY_NAMES = ['claude', 'groq', 'gemini', 'openai', 'elevenlabs', 'elevenlabsVoice', 'fish', 'fishModel'] as const
+export const keyNameSchema = z.enum(KEY_NAMES)
+const oneKey = keyField.optional()
+export const keysSchema = z.object({ claude: oneKey, groq: oneKey, gemini: oneKey, openai: oneKey, elevenlabs: oneKey, elevenlabsVoice: oneKey, fish: oneKey, fishModel: oneKey }).strict()
+export type KeyInput = z.infer<typeof keysSchema>
+export type KeyName = keyof KeyInput
+/** Only says where a key comes from. The key itself never leaves the main process. */
+export type KeyStatus = Record<KeyName, 'missing' | 'env' | 'saved'>
+
+export interface Memory { id: string; text: string; createdAt: number }
+export interface Note { id: string; text: string; createdAt: number }
+export interface Todo { id: string; text: string; done: boolean; createdAt: number; dueAt?: number }
+export interface Reminder { id: string; kind: 'timer' | 'reminder'; text: string; dueAt: number }
+export interface Workflow { id: string; name: string; steps: string[] }
+export interface ChatLine { role: 'user' | 'assistant'; content: string; at?: number }
+export interface Agent {
+  id: string; name: string; description: string; example: string; tools: string[]
+  status: 'standby' | 'working' | 'done' | 'failed'
+  task: string; result: string; steps: string[]; at: number
+}
+/** One line of the intelligence feed. `act` is what a click opens. */
+export interface FeedItem { icon: string; title: string; sub: string; tag: 'INFO' | 'WARN' | 'TIP' | 'LIVE' | ''; tone: 'cyan' | 'amber' | 'green' | 'red' | 'blue' | 'purple'; act: string }
+export interface ServiceCard { id: string; name: string; state: string; on: boolean }
+export interface UpdateStatus { state: 'unsupported' | 'unset' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'failed'; version: string; next: string; percent: number; message: string }
+
+/** Everything the tabs show. */
+export interface Snapshot {
+  memories: Memory[]; notes: Note[]; todos: Todo[]; reminders: Reminder[]; workflows: Workflow[]; conversation: ChatLine[]
+  agents: Agent[]; feed: FeedItem[]
+  tools: { name: string; description: string; on: boolean; uses: number }[]
+  system: { name: string; value: string }[]
+  models: { name: string; model: string }[]
+}
+
+const id = z.string().min(1).max(60)
+const text = z.string().trim().min(1).max(4000)
+const when = z.number().int().positive().max(8.64e15)
+/** Every change the tabs can make. */
+export const changeSchema = z.discriminatedUnion('do', [
+  z.object({ do: z.literal('todo.add'), text, dueAt: when.optional() }),
+  z.object({ do: z.literal('todo.set'), id, done: z.boolean() }),
+  z.object({ do: z.literal('todo.delete'), id }),
+  z.object({ do: z.literal('reminder.add'), text: z.string().trim().min(1).max(300), dueAt: when }),
+  z.object({ do: z.literal('reminder.delete'), id }),
+  z.object({ do: z.literal('memory.add'), text: z.string().trim().min(2).max(300) }),
+  z.object({ do: z.literal('memory.delete'), id }),
+  z.object({ do: z.literal('note.save'), id: id.optional(), text }),
+  z.object({ do: z.literal('note.delete'), id }),
+  z.object({ do: z.literal('workflow.save'), id: id.optional(), name: z.string().trim().min(1).max(80), steps: z.array(z.string().trim().min(1).max(500)).min(1).max(20) }),
+  z.object({ do: z.literal('workflow.delete'), id }),
+  z.object({ do: z.literal('conversation.clear') }),
+  z.object({ do: z.literal('agent.run'), id, task: text }),
+  z.object({ do: z.literal('agent.stop'), id }),
+  z.object({ do: z.literal('tool.set'), id, on: z.boolean() })
+])
+export type Change = z.infer<typeof changeSchema>
+export type TurnSource = 'voice' | 'text' | 'system'
+export type ErrorKind = 'offline' | 'auth' | 'rate' | 'credit' | 'timeout' | 'server' | 'voice' | 'microphone' | 'missing-key' | 'unknown'
+
+/** Real values for the interface, sent every two seconds while the window is visible. */
+export interface HudData {
+  cpu: number; ram: number; disk: number
+  memories: number; todos: number; tools: number; exchanges: number; turns: number; toolCalls: number
+  ai: boolean; voice: boolean; listening: boolean; muted: boolean; online: boolean; address: string; version: string
+  /** Changes whenever a tab has something new to show. */
+  revision: number
+  upcoming: { text: string; dueAt: number; done: boolean }[]
+  agents: { id: string; status: Agent['status'] }[]
+  feed: FeedItem[]
+  services: ServiceCard[]
+  weather: { place: string; celsius: number; sky: string } | null
+}
+
+export type AppEvent =
+  | { type: 'hud'; data: HudData }
+  | { type: 'turn-start'; turn: number; source: TurnSource; userText: string }
+  | { type: 'sentence'; turn: number; index: number; text: string; audio: Uint8Array | null }
+  | { type: 'turn-end'; turn: number; count: number; expectsReply: boolean }
+  | { type: 'ignored' }
+  /** `voiceOnly` means the reply carries on as text. */
+  | { type: 'error'; kind: ErrorKind; message: string; voiceOnly?: boolean }
+  | { type: 'notice'; message: string; action?: 'restart' | 'settings' }
+  | { type: 'update'; update: UpdateStatus }
+  | { type: 'settings'; settings: Settings }
+  | { type: 'keys'; keys: KeyStatus }
+  | { type: 'push-to-talk' }
+  | { type: 'open-settings' }
+  | { type: 'visible'; visible: boolean }
+
+export interface InitData {
+  settings: Settings
+  keys: KeyStatus
+  platform: string
+  packaged: boolean
+  shortcutError: string | null
+  update: UpdateStatus
+  listener: string | null
+}
+
+export interface KeyTest { name: KeyName; ok: boolean; message: string }
+
+export const LINKS = {
+  claude: 'https://platform.claude.com/settings/keys',
+  groq: 'https://console.groq.com/keys',
+  gemini: 'https://aistudio.google.com/apikey',
+  openai: 'https://platform.openai.com/api-keys',
+  elevenlabs: 'https://elevenlabs.io/app/settings/api-keys',
+  elevenlabsVoice: 'https://elevenlabs.io/app/voice-library',
+  fish: 'https://fish.audio/app/developers/get-started/',
+  fishModel: 'https://fish.audio/app/my-voices/',
+  github: 'https://github.com/new'
+} as const
+export type LinkName = keyof typeof LINKS
+
+export interface JarvisApi {
+  init(): Promise<InitData>
+  ready(): void
+  updateSettings(patch: Partial<Settings>): Promise<{ settings: Settings; error: string | null }>
+  saveKeys(keys: KeyInput): Promise<KeyStatus>
+  removeKeys(names: KeyName[]): Promise<KeyStatus>
+  testKeys(names: KeyName[]): Promise<KeyTest[]>
+  /** The service that turns speech into text with the current choices, or null. */
+  listener(): Promise<string | null>
+  sendText(text: string): void
+  sendVoice(wav: ArrayBuffer): void
+  /** Stops the current reply. `spoken` is how many sentences were actually heard. */
+  cancel(spoken: number): void
+  requestMicrophone(): Promise<boolean>
+  snapshot(): Promise<Snapshot>
+  change(change: Change): Promise<{ snapshot: Snapshot; error: string | null }>
+  /** Speaks a summary made from real data, without using the AI. */
+  tell(what: 'briefing' | 'weather'): void
+  checkForUpdates(): void
+  installUpdate(): void
+  editPersonality(): void
+  openLink(link: LinkName): void
+  windowAction(action: 'minimize' | 'close' | 'fullscreen'): void
+  onEvent(listener: (event: AppEvent) => void): void
+}
