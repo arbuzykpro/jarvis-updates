@@ -104,6 +104,9 @@ if ($do -eq 'click' -or ($do -eq 'type' -and $q)) {
   if (-not $t.on) { Say @{ state='disabled'; name=$t.name } }
 }
 if ($do -eq 'click') {
+  # Judged by the name on the control itself, because a request such as "all" can match "Delete all".
+  if ($env:JARVIS_APPROVED) { if ($t.name -ne $env:JARVIS_APPROVED) { Say @{ state='changed'; name=$t.name } } }
+  elseif (-not $env:JARVIS_RISKY -or $t.name -match $env:JARVIS_RISKY) { Say @{ state='ask'; name=$t.name } }
   $e = $t.e; $x = $null; $twice = $env:JARVIS_DOUBLE -eq '1'
   # Pressing an entry of a list can open it, so it is only selected unless a double click was asked for.
   if (-not $twice -and $t.type -in 'ListItem','TreeItem','DataItem','TabItem' -and $e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$x)) { $x.Select() }
@@ -134,7 +137,7 @@ if ($do -eq 'type') {
 if ($do -eq 'keys') { Say @{ state=$(if ([D]::Press([int[]]($env:JARVIS_KEYS -split ','))) {'ok'} else {'failed'}) } }`
 
 export type Action = 'focus' | 'minimize' | 'maximize' | 'restore' | 'read' | 'click' | 'type' | 'keys'
-interface Details { control?: string; which?: number; double?: boolean; text?: string; enter?: boolean; keys?: number[] }
+interface Details { control?: string; which?: number; double?: boolean; approved?: string; text?: string; enter?: boolean; keys?: number[] }
 interface Outcome { state: string; name?: string; items?: string[] | string; seen?: boolean | null }
 
 /** Whatever is typed here would run as a command, so JARVIS never writes into these. */
@@ -178,6 +181,8 @@ export function readOutcome(o: Outcome, w: Win, control = ''): Outcome {
     case 'ok':
       if (o.seen === false) throw new Error(`I typed, but nothing appeared in ${program}. A text field probably has to be selected first`)
       return { ...o, items }
+    case 'ask': return o
+    case 'changed': throw new Error(`"${control}" in ${program} now belongs to something else, "${o.name}", so I did not click`)
     case 'several': throw new Error(`Several things in ${program} match "${control}": ${items!.join('; ')}. Give the exact name, or its number with "which"`)
     case 'missing': throw new Error(`I can't find "${control}" in ${program}${items?.length ? `. What can be clicked there: ${items.join('; ')}` : ''}`)
     case 'disabled': throw new Error(`"${o.name}" in ${program} is greyed out. Something may have to be selected first, or it is already running`)
@@ -191,7 +196,7 @@ export function readOutcome(o: Outcome, w: Win, control = ''): Outcome {
 export async function act(w: Win, action: Action, d: Details = {}): Promise<Outcome> {
   assertAllowed(w, action)
   const raw = await powershell(ACT, {
-    JARVIS_HANDLE: w.handle, JARVIS_PID: String(w.pid), JARVIS_DO: action, JARVIS_CONTROL: d.control ?? '', JARVIS_WHICH: String(d.which ?? 0), JARVIS_DOUBLE: d.double ? '1' : '',
+    JARVIS_HANDLE: w.handle, JARVIS_PID: String(w.pid), JARVIS_DO: action, JARVIS_CONTROL: d.control ?? '', JARVIS_WHICH: String(d.which ?? 0), JARVIS_DOUBLE: d.double ? '1' : '', JARVIS_APPROVED: d.approved ?? '', JARVIS_RISKY: RISKY.source,
     JARVIS_TEXT: (d.text ?? '').replace(/\r\n?/g, '\n'), JARVIS_ENTER: d.enter ? '1' : '', JARVIS_KEYS: (d.keys ?? []).join(',')
   }, 40_000)
   return readOutcome(JSON.parse(raw) as Outcome, w, d.control)
@@ -207,5 +212,6 @@ export function parseKeys(text: string): number[] {
 }
 /** Keys that can send, delete or close something. */
 export const riskyKeys = (codes: number[]): boolean => codes.includes(13) || codes.includes(0x2e) || (codes.includes(0x12) && codes.includes(0x73))
-/** Controls that can send, spend or destroy, in English, Russian and Ukrainian. */
-export const riskyControl = (name: string): boolean => /\bkill\b|end task|delet|remov|eras|format|uninstall|reset|discard|don.?t save|send|submit|post|publish|share|buy|pay|purchas|order|checkout|subscrib|confirm|accept|agree|allow|sign out|log ?out|shut ?down|restart|overwrit|replac|clear|empty|удал|очист|сброс|отправ|опублик|куп|оплат|заказ|подтверд|принять|соглас|разреш|выйти|не сохран|замен|видал|очист|скин|надісл|опубл|придб|сплат|замов|підтверд|прийня|погод|дозвол|вийти|не збер|замін/i.test(name)
+/** Controls that can send, spend or destroy, in English, Russian and Ukrainian. The Windows script uses the same pattern. */
+const RISKY = /\bkill\b|end task|delet|remov|eras|format|uninstall|reset|discard|don.?t save|send|submit|post|publish|share|buy|pay|purchas|order|checkout|subscrib|confirm|accept|agree|allow|sign out|log ?out|shut ?down|restart|overwrit|replac|clear|empty|удал|очист|сброс|отправ|опублик|куп|оплат|заказ|подтверд|принять|соглас|разреш|выйти|не сохран|замен|видал|очист|скин|надісл|опубл|придб|сплат|замов|підтверд|прийня|погод|дозвол|вийти|не збер|замін/i
+export const riskyControl = (name: string): boolean => RISKY.test(name)
