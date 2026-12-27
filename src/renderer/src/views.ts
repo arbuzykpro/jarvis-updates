@@ -1,5 +1,5 @@
 import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
-import { workflowPrompt, type Change, type JarvisApi, type Schedule, type Snapshot, type UpdateStatus } from '../../shared/types'
+import { workflowPrompt, type Change, type JarvisApi, type Schedule, type ServiceCard, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
 import { MemoryMap } from './map'
@@ -8,7 +8,7 @@ export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', '
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI CORE', agents: 'AGENTS', tasks: 'TASKS', calendar: 'CALENDAR', memory: 'MEMORY', talks: 'CONVERSATIONS', notes: 'KNOWLEDGE BASE', tools: 'TOOLS & SKILLS', workflows: 'WORKFLOWS', alerts: 'INTELLIGENCE', system: 'SYSTEM', weather: 'WEATHER', search: 'SEARCH' }
+const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', weather: 'Weather', search: 'Search' }
 
 interface Host {
   api: JarvisApi
@@ -17,6 +17,7 @@ interface Host {
   ask: (text: string) => void
   notice: (text: string) => void
   update: () => UpdateStatus
+  services: () => ServiceCard[]
 }
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 const moment = (ms: number) => new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -52,7 +53,7 @@ export class Views {
     this.data = await this.host.api.snapshot()
     if (this.current !== name) return
     const body = el('div', { className: 'body' })
-    this.root.replaceChildren(el('h2', {}, TITLES[name]), button('Command Center', () => this.host.act('view:home'), 'back'), body)
+    this.root.replaceChildren(el('h2', {}, TITLES[name]), button('Home', () => this.host.act('view:home'), 'back'), body)
     this.root.ariaLabel = TITLES[name]
     this.draw = name === 'search' ? this.found(body) : this[name](body, detail)
     this.draw(this.data)
@@ -97,9 +98,11 @@ export class Views {
   private core(body: HTMLElement): (d: Snapshot) => void {
     const services = el('ul')
     const counts = el('ul')
-    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'In use now'), services, el('div', { className: 'bar' }, button('Choose AI and voice', () => this.host.act('settings:keys'), 'main'), button('Edit personality', () => this.host.api.editPersonality()))), el('div', {}, el('h3', {}, 'What he can draw on'), counts)))
+    const others = el('ul')
+    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'In use now'), services, el('div', { className: 'bar' }, button('Choose AI and voice', () => this.host.act('settings:keys'), 'main'), button('Edit personality', () => this.host.api.editPersonality())), el('h3', {}, 'What he can draw on'), counts), el('div', {}, el('h3', {}, 'Switch with one click'), others)))
     return (d) => {
       services.replaceChildren(...d.models.map((m) => item(m.name, m.model)))
+      others.replaceChildren(...this.host.services().slice(0, 6).map((s) => { const row = item(s.name, s.state, button(s.on ? 'Use' : 'Add key', () => this.host.act(`service:${s.id}`))); row.className = s.on ? 'green' : ''; row.prepend(el('i', { className: 'dot' })); if (s.on) (row.firstChild as HTMLElement).dataset.state = 'done'; return row }))
       counts.replaceChildren(
         item(`${d.memories.length} memories`, 'Used in every answer', button('Open', () => this.host.act('view:memory'))),
         item(`${d.tools.filter((t) => t.on).length} of ${d.tools.length} tools switched on`, 'What he can do on this computer', button('Open', () => this.host.act('view:tools'))),
@@ -204,7 +207,7 @@ export class Views {
       list.querySelectorAll('.on').forEach((n) => n.classList.remove('on'))
       if (row) { row.classList.add('on'); row.scrollIntoView({ block: 'nearest' }) }
     })
-    const HOW = 'Blue stars are memories, purple ones are notes. Lines join those that share words. Click a star to read it.'
+    const HOW = 'Bright stars are memories, orange ones are notes. Lines join those that share words. Click a star to read it.'
     about.textContent = HOW
     body.append(el('div', { className: 'columns memory' }, el('div', {}, map.canvas, about), list))
     return (d) => { map.set([...d.memories.map((m) => ({ id: m.id, text: m.text, kind: 'memory' as const })), ...d.notes.map((n) => ({ id: n.id, text: n.text, kind: 'note' as const }))]); list.replaceChildren(...(d.memories.length ? d.memories.toReversed().map((m) => { const row = item(m.text, `Since ${day(m.createdAt)}`, twice('Forget', () => void this.change({ do: 'memory.delete', id: m.id }), `Forget ${m.text}`)); row.dataset.id = m.id; return row }) : [empty('Nothing remembered yet. Add something above, or say “Remember that…”.')])) }
@@ -328,7 +331,7 @@ export class Views {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     if (!words.length) return []
     const all: [string, string, string][] = [
-      ...Object.entries(TITLES).filter(([k]) => k !== 'search').map(([k, t]): [string, string, string] => [t.charAt(0) + t.slice(1).toLowerCase(), 'Tab', `view:${k}`]),
+      ...Object.entries(TITLES).filter(([k]) => k !== 'search').map(([k, t]): [string, string, string] => [t, 'Tab', `view:${k}`]),
       ['Settings', 'AI, voice, keys, microphone, updates', 'settings:'],
       ...COMMANDS,
       ...d.todos.map((t): [string, string, string] => [t.text, t.done ? 'Task, done' : 'Task', 'view:tasks']),

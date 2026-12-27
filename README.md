@@ -11,7 +11,7 @@ Run `JARVIS-Setup-<version>.exe`, or run from source with Node 22 or newer:
     npm test         # unit tests
     npm run build    # installer in dist/
 
-Keep the project in a short path such as `C:\Projects\jarvis`. In very deep folders (about 200 characters) Chromium's graphics process crashes, so the globe is missing, and the installer cannot be built.
+Keep the project in a short path such as `C:\Projects\jarvis`. In very deep folders (about 200 characters) Chromium's graphics process crashes, so JARVIS himself is missing, and the installer cannot be built.
 
 ## Keys
 
@@ -41,7 +41,7 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Workflows** can run by themselves at a set time while JARVIS is open or in the tray. They use the AI key. If the computer was off for more than two hours after that time, the run is skipped.
 - **Daily briefing** is spoken once a day, at the first start or unlock. Turn it off in Settings.
 - **Memory** shows a map of memories and notes. Those that share words are joined.
-- **Small orb:** the first window button shrinks JARVIS to an orb above all windows. Click it to talk; double-click it or use its corner button to return.
+- **Small orb:** the picture-in-picture button at the top shrinks JARVIS to an orb above all windows. Click it to talk; double-click it or use its corner button to return.
 - **Look at the screen** is off until you allow it in Settings. One picture is taken when you ask, goes to the chosen AI and is not stored.
 - **Control the computer** (Windows) is off until you allow it in Settings. JARVIS can then list and arrange windows, read what is in them, click, type and press shortcuts. He asks before Enter, Delete, Alt+F4 and buttons such as Send, Buy or Delete. He never types into terminals, and Windows keeps him out of programs that run as administrator. This needs an AI key.
 - **Closing programs:** he checks whether it really closed and says so if not. "Force close Notepad" ends it completely, after asking.
@@ -87,7 +87,7 @@ Each agent is the chosen AI with its own instructions and a few of JARVIS's tool
 
 - **Personality:** `prompts/jarvis.md`, or Settings > Edit personality.
 - **Models:** `config/models.json`.
-- **Interface:** in `src/renderer/src/`: `hud.ts` (Command Center), `views.ts` (tabs), `hud.css` (style), `core.ts` (globe), `lights.ts` (moving light), `stage.ts` (states).
+- **Interface:** in `src/renderer/src/`: `hud.ts` (home screen), `views.ts` (tabs), `style.css` and `hud.css` (style and colours), `light.ts` and `shaders.ts` (JARVIS himself and the 24-hour ring), `stage.ts` (states).
 - **Services:** `src/main/chat.ts` (AIs), `listen.ts`, `speak.ts`. **Agents:** `agents.ts`. **Feed and briefing:** `feed.ts`.
 
 ### Add a tool

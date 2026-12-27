@@ -1,6 +1,7 @@
 import './style.css'
 import './hud.css'
-import { SERVICE_NAMES, type AiName, type AppEvent, type InitData, type JarvisApi, type VoiceName } from '../../shared/types'
+import { SERVICE_NAMES, type AiName, type AppEvent, type InitData, type JarvisApi, type Todo, type VoiceName } from '../../shared/types'
+import { el } from './dom'
 import { Hud } from './hud'
 import type { FromWorker } from './listen.worker'
 import { Microphone } from './mic'
@@ -18,6 +19,7 @@ const api = window.jarvis
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
+const talkButton = $('talk')
 let data: InitData
 let mood: Mood = 'boot'
 let voiceFailed = false
@@ -30,7 +32,8 @@ let revision = -1
 
 const hud = new Hud($('hud'), onHud)
 const stage = new Stage(hud)
-const views = new Views($('view'), { api, act: onHud, ask: send, notice: (text) => notice(text), update: () => data.update })
+stage.onFrame = light
+const views = new Views($('view'), { api, act: onHud, ask: send, notice: (text) => notice(text), update: () => data.update, services: () => hud.services })
 const sounds = new Sounds()
 const chime = (name: Parameters<Sounds['play']>[0]) => { if (!data.settings.muted) sounds.play(name) }
 const player = new Player({
@@ -54,19 +57,15 @@ stage.readLevel = () => {
   return mood === 'speaking' ? player.level() : micLevel
 }
 
-const WORDS: Record<Mood, [string, string]> = {
-  boot: ['Starting…', 'Starting…'], idle: ['Ready', 'Ready when you are'], listening: ['Listening…', 'I am listening…'],
-  thinking: ['Thinking…', 'One moment…'], speaking: ['Speaking…', 'Speaking…'], error: ['Attention', 'Something needs attention']
-}
+const WORDS: Record<Mood, string> = { boot: 'Starting', idle: 'Tap me to talk', listening: 'Listening', thinking: 'Thinking', speaking: 'Tap me to stop', error: 'Something needs attention' }
 
 function setMood(next: Mood): void {
   mood = next
   if (next !== 'listening') micLevel = 0
   if (!preview) stage.setMood(next)
   document.body.dataset.mood = next
-  const [state, bar] = WORDS[next]
-  if (data?.settings.muted && next === 'idle') hud.say('Muted', 'Muted')
-  else hud.say(state, bar)
+  hud.say(data?.settings.muted && next === 'idle' ? 'Muted' : WORDS[next])
+  talkButton.ariaLabel = next === 'speaking' || next === 'thinking' ? 'Stop' : 'Talk to JARVIS'
 }
 
 const micMessage = () => `I can't hear the microphone, ${data.settings.address}. Please check that it is connected and that access is allowed.`
@@ -143,7 +142,7 @@ function onEvent(event: AppEvent): void {
     case 'hud':
       hud.update(event.data)
       views.measured(event.data.cpu, event.data.ram)
-      if (event.data.revision !== revision) { revision = event.data.revision; void views.refresh() }
+      if (event.data.revision !== revision) { revision = event.data.revision; void views.refresh(); void refreshTodos() }
       break
     case 'notice': {
       const text = event.snooze
@@ -196,7 +195,13 @@ function onEvent(event: AppEvent): void {
   }
 }
 
+async function refreshTodos(): Promise<void> {
+  const show = (all: Todo[]) => hud.todos(all, (todo) => void api.change({ do: 'todo.set', id: todo.id, done: true }).then(({ snapshot, error }) => { show(snapshot.todos); if (error) notice(error) }))
+  show((await api.snapshot()).todos)
+}
+
 function applySettings(): void {
+  hud.muted(data.settings.muted)
   player.volume = data.settings.voiceVolume
   void player.setSpeaker(data.settings.speakerId)
   stage.intensity = data.settings.animationIntensity
@@ -212,12 +217,36 @@ function subtitle(who: 'you' | 'jarvis', text: string): void {
   // Without sound, the text is the only way to follow the reply, so it always shows.
   const silent = data.settings.muted || missingKeys('voice').length > 0 || voiceFailed
   clearTimeout(subtitleTimer)
-  $(who).textContent = text
-  $('subtitles').hidden = !(data.settings.subtitles || silent) || !($('you').textContent || $('jarvis').textContent)
+  if (who === 'you') $('you').textContent = text
+  else {
+    // Each word lights up at about the moment he says it.
+    words = text.split(/\s+/).filter(Boolean).map((word) => el('s', {}, word))
+    $('jarvis').replaceChildren(...words.flatMap((word) => [word, ' ']))
+    $('jarvis').classList.toggle('long', text.length > 95)
+    began = performance.now()
+    lit = 0
+    due = 0
+  }
+  showSubtitles((data.settings.subtitles || silent) && !!($('you').textContent || words.length))
+}
+let words: HTMLElement[] = []
+let began = 0
+let lit = 0
+let due = 0
+function light(): void {
+  while (lit < words.length && (mood !== 'speaking' || performance.now() - began >= due)) {
+    const word = words[lit++]!
+    word.classList.add('lit')
+    due += 95 + word.textContent!.length * 52
+  }
+}
+function showSubtitles(on: boolean): void {
+  $('subtitles').hidden = !on
+  document.body.classList.toggle('said', on)
 }
 function hideSubtitles(delay: number): void {
   clearTimeout(subtitleTimer)
-  subtitleTimer = window.setTimeout(() => { $('subtitles').hidden = true; $('you').textContent = $('jarvis').textContent = '' }, delay)
+  subtitleTimer = window.setTimeout(() => { showSubtitles(false); words = []; $('you').textContent = $('jarvis').textContent = '' }, delay)
 }
 let noticeTimer = 0
 interface Action { label: string; run: () => void }
@@ -251,7 +280,7 @@ let awakeTimer = 0
 addEventListener('mousemove', () => {
   document.body.classList.add('awake')
   clearTimeout(awakeTimer)
-  awakeTimer = window.setTimeout(() => { if (!document.querySelector('.window:hover')) document.body.classList.remove('awake') }, 2500)
+  awakeTimer = window.setTimeout(() => { if (!document.querySelector('#tools:hover, #menu:hover, #chips:hover')) document.body.classList.remove('awake') }, 2500)
 })
 document.addEventListener('mouseleave', () => document.body.classList.remove('awake'))
 $('notice').querySelector('button')!.onclick = () => {
@@ -262,8 +291,8 @@ $('notice').querySelector('button')!.onclick = () => {
 // --- the small orb ---
 $('orb-back').innerHTML = icon('maximize-2')
 $('orb-back').onclick = () => api.windowAction('mini')
-$('orb-talk').onclick = () => { if (['speaking', 'thinking'].includes(mood)) { interrupt(); hideSubtitles(0); rest() } else pushToTalk() }
-$('orb-talk').ondblclick = () => api.windowAction('mini')
+talkButton.onclick = () => { if (['speaking', 'thinking'].includes(mood)) { interrupt(); hideSubtitles(0); rest() } else pushToTalk() }
+talkButton.ondblclick = () => { if (isMini()) api.windowAction('mini') }
 function setMini(on: boolean): void {
   document.body.classList.toggle('mini', on)
   if (on) { $<HTMLDialogElement>('settings').close(); toggleTyping(false) }
@@ -325,8 +354,9 @@ query.onkeydown = (event) => {
 
 const HINTS = ['remind me every weekday at 8 am to take my bag', 'start focus for 45 minutes', 'what is 15 percent of 240?', 'set a timer for 10 minutes', 'what\'s the news?', 'add call the dentist to my tasks', 'will it rain tomorrow?', 'open YouTube', 'brief me']
 let hint = Math.floor(Math.random() * HINTS.length)
-function toggleTyping(open = $('typing').hidden): void {
+function toggleTyping(open = !!$('typing').hidden): void {
   $('typing').hidden = !open
+  document.body.classList.toggle('typing', open)
   if (!open) return
   $<HTMLInputElement>('message').placeholder = isMini() ? 'Type to JARVIS' : `Type to JARVIS, for example: ${HINTS[hint = (hint + 1) % HINTS.length]}`
   $('message').focus()

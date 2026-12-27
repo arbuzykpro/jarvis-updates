@@ -1,5 +1,5 @@
 import { connect, type Star } from '../../shared/graph'
-import { tint } from './theme'
+import { colour } from './theme'
 
 interface Node extends Star { x: number; y: number; vx: number; vy: number; links: number; phase: number }
 const MOST = 160
@@ -94,20 +94,22 @@ export class MemoryMap {
     if (this.heat > 0.02) this.settle(width / height)
     const g = this.canvas.getContext('2d')!
     const unit = width / 460
+    const main = colour('--a')
+    const warm = colour('--h')
     const time = this.calm ? 0 : now / 1000
     g.clearRect(0, 0, width, height)
     const spot = (n: Node) => [n.x * width + Math.sin(time * 0.5 + n.phase) * unit * 1.2, n.y * height + Math.cos(time * 0.4 + n.phase) * unit * 1.2] as const
     const focus = this.hover >= 0 ? this.hover : this.nodes.findIndex((n) => n.id === this.picked)
     for (const [a, b] of this.links) {
       const lit = a === focus || b === focus
-      g.strokeStyle = `rgb(${tint('84 205 240')} / ${lit ? 0.9 : focus >= 0 ? 0.12 : 0.3})`
+      g.strokeStyle = `rgb(${main} / ${lit ? 0.9 : focus >= 0 ? 0.12 : 0.3})`
       g.lineWidth = unit * (lit ? 1.1 : 0.6)
       g.beginPath(); g.moveTo(...spot(this.nodes[a]!)); g.lineTo(...spot(this.nodes[b]!)); g.stroke()
     }
     this.nodes.forEach((n, i) => {
       const [x, y] = spot(n)
       const size = unit * (2 + Math.min(4, n.links) * 0.55) * (i === focus ? 1.5 : 1)
-      const color = n.kind === 'note' ? '166 120 240' : tint('110 226 245')
+      const color = n.kind === 'note' ? warm : main
       const glow = g.createRadialGradient(x, y, 0, x, y, size * 4)
       glow.addColorStop(0, `rgb(${color} / ${0.42 + 0.14 * Math.sin(time * 1.4 + n.phase)})`)
       glow.addColorStop(1, `rgb(${color} / 0)`)
@@ -125,7 +127,7 @@ export class MemoryMap {
     const left = Math.max(4, Math.min(width - w - 4, x - w / 2))
     const top = y > 34 * unit ? y - 28 * unit : y + 12 * unit
     g.fillStyle = 'rgb(1 8 16 / 0.92)'
-    g.strokeStyle = `rgb(${tint('84 205 240')} / 0.6)`
+    g.strokeStyle = `rgb(${main} / 0.6)`
     g.lineWidth = unit * 0.7
     g.beginPath(); g.roundRect(left, top, w, 17 * unit, 4 * unit); g.fill(); g.stroke()
     g.fillStyle = '#e8f7fc'

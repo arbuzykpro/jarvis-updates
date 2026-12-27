@@ -1,13 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-t="arc">
   <head>
     <meta charset="utf-8" />
     <title>JARVIS</title>
   </head>
   <body>
-    <main id="hud" class="off"></main>
+    <div id="glow"></div>
+    <canvas id="points" aria-hidden="true"></canvas>
+    <canvas id="lines" aria-hidden="true"></canvas>
     <div id="drag"></div>
-    <div id="orb-controls"><button id="orb-talk" type="button" aria-label="Talk to JARVIS"></button><button id="orb-back" type="button" aria-label="Full window" title="Full window"></button></div>
+    <button id="talk" type="button" aria-label="Talk to JARVIS"></button>
+    <main id="hud" class="off"></main>
+    <button id="orb-back" type="button" aria-label="Full window" title="Full window"></button>
     <div id="subtitles" aria-live="polite" hidden><p id="you"></p><p id="jarvis"></p></div>
     <form id="typing" hidden><input id="message" type="text" maxlength="4000" autocomplete="off" aria-label="Message to JARVIS" placeholder="Type to JARVIS" /></form>
     <div id="notice" role="alert" hidden><p></p><button type="button">Settings</button></div>
