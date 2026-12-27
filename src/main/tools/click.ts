@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { act, assertAllowed, findWindow, riskyControl } from '../desktop'
+import { act, assertAllowed, findWindow } from '../desktop'
 import { defineTool, NeedsConfirmation } from '../toolbox'
 
 export default defineTool({
@@ -9,7 +9,11 @@ export default defineTool({
   async run({ window, control, which, double }) {
     const w = await findWindow(window)
     assertAllowed(w, 'click')
-    const click = async () => { const { name } = await act(w, 'click', { control, which, double }); return { said: `I ${double ? 'double-clicked' : 'clicked'} ${name} in ${w.app || w.title}.` } }
-    return riskyControl(control) ? new NeedsConfirmation(`Click "${control}" in ${w.app || w.title}`, click) : click()
+    const program = w.app || w.title
+    const said = (name = control) => ({ said: `I ${double ? 'double-clicked' : 'clicked'} ${name} in ${program}.` })
+    const { state, name } = await act(w, 'click', { control, which, double })
+    if (state !== 'ask') return said(name)
+    // Nothing was clicked yet. The user hears the name that is really on it, and only that one is clicked.
+    return new NeedsConfirmation(`${double ? 'Double-click' : 'Click'} "${name}" in ${program}`, async () => said((await act(w, 'click', { control, which, double, approved: name })).name))
   }
 })
