@@ -197,7 +197,9 @@ export interface InitData {
 export interface PhoneStatus { on: boolean; error: string | null; lastSeen: number }
 /** What the phone scans: the text itself, and the squares of its picture. */
 export interface PhoneCode { value: string; size: number; path: string }
-export interface PhoneAnswer { status: PhoneStatus; code: PhoneCode | null }
+/** Whether the phone can reach this computer from another network. */
+export interface Away { state: 'missing' | 'signed-out' | 'off' | 'no-phone' | 'ready'; phoneOnline?: boolean }
+export interface PhoneAnswer { status: PhoneStatus; code: PhoneCode | null; away: Away }
 
 export interface KeyTest { name: KeyName; ok: boolean; message: string }
 
@@ -244,6 +246,6 @@ export interface JarvisApi {
   /** Saves, restores or clears the user's data. Returns what to tell the user. */
   backup(action: 'save' | 'restore' | 'clear'): Promise<string>
   /** Shows the pairing code, makes a new one, switches the connection off, or only asks how it is. */
-  phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy'): Promise<PhoneAnswer>
+  phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy' | 'tailscale'): Promise<PhoneAnswer>
   onEvent(listener: (event: AppEvent) => void): void
 }

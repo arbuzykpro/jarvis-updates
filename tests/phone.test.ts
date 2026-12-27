@@ -4,18 +4,20 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { z } from 'zod'
 import { DataStore } from '../src/main/data'
-import { isPrivate, Phone, PORT } from '../src/main/phone'
+import { isPrivate, Phone } from '../src/main/phone'
+import { readStatus } from '../src/main/tailscale'
 import { defineTool, NeedsConfirmation } from '../src/main/toolbox'
 import { keyBytes, readPairing, seal, unseal } from '../src/shared/seal'
 import { defaultSettings } from '../src/shared/types'
 
+const PORT = 47829
 const data = new DataStore(mkdtempSync(join(tmpdir(), 'jp-')))
 const ran: string[] = []
 let secret: string | null = null
 let mediaOn = true
 const tool = (name: string, run: (i: any) => unknown) => defineTool({ name, description: '', input: z.object({ action: z.string().optional() }), run: async (i) => { ran.push(name); return run(i) } })
 const phone = new Phone({
-  data, version: '9', settings: () => defaultSettings, enabled: () => mediaOn, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
+  data, version: '9', port: PORT, settings: () => defaultSettings, enabled: () => mediaOn, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
   tools: [tool('media', () => ({ sent: 1 })), tool('see_screen', () => ({})), tool('power', () => new NeedsConfirmation('sleep', async () => { ran.push('REALLY'); return {} }))],
   secret: { load: () => secret, save: (key) => { secret = key } }
 })
@@ -30,6 +32,7 @@ test('the code pairs a phone, and changes go straight into the lists', async () 
   const at = Date.now()
   const answer = await call('sync', { ops: [{ list: 'todos', id: 't1', item: { id: 't1', text: 'Milk', done: false, createdAt: at } }] })
   expect(answer.result).toMatchObject({ waiting: 0, jarvis: { running: true, version: '9' } })
+  expect(answer.result.hosts[0]).toMatch(/\.local$/)
   expect(answer.result.lists.memories[0].text).toBe('Likes tea')
   expect(data.todos.get().map((t) => t.text)).toEqual(['Milk'])
   expect(ran).toContain('connected')
@@ -54,4 +57,13 @@ test('strangers, web pages, replays and old codes are refused', async () => {
   expect((await post(body)).status).toBe(409)
   for (const no of ['8.8.8.8', '172.32.0.1', '::1']) expect(isPrivate(no)).toBe(false)
   phone.renew(); expect(await call('ping')).toBe(403)
+})
+test('the state of Tailscale is understood', () => {
+  const status = (BackendState: string, Peer: object | null = null) => readStatus(JSON.stringify({ BackendState, Self: { TailscaleIPs: ['fd7a:115c::1', '100.101.102.103'] }, Peer }))
+  expect(status('NeedsLogin').state).toBe('signed-out')
+  expect(status('Stopped').state).toBe('off')
+  expect(status('Running').state).toBe('no-phone')
+  expect(status('Running', { a: { OS: 'windows', Online: true } }).state).toBe('no-phone')
+  expect(status('Running', { a: { OS: 'iOS', Online: false } })).toEqual({ state: 'ready', phoneOnline: false })
+  expect(status('Running', { a: { OS: 'iOS', Online: true } })).toEqual({ state: 'ready', phoneOnline: true })
 })

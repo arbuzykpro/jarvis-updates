@@ -21,6 +21,7 @@ dialog::backdrop { background: rgb(0 4 10 / 0.6); }
 dialog > header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 12px 22px; background: rgb(3 14 26); border-bottom: 1px solid var(--line); }
 dialog h1 { margin: 0; font-size: 17px; font-weight: 600; }
 dialog h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--core); }
+dialog h3 { margin: 16px 0 4px; font-size: 13px; font-weight: 600; color: inherit; }
 dialog section { padding: 16px 22px; border-bottom: 1px solid rgb(70 235 245 / 0.1); }
 dialog .row { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: center; margin: 8px 0; }
 dialog .row small, dialog p { margin: 4px 0; font-size: 12.5px; color: #8fb6c4; }

@@ -41,6 +41,8 @@ export interface PhoneOptions {
   enabled: (name: string) => boolean
   settings: () => Settings
   version: string
+  /** Another port, for tests beside a running JARVIS. */
+  port?: number
   /** Keeps the secret of the pairing, encrypted. */
   secret: { load(): string | null; save(key: string): void }
   /** The phone changed something, or was heard for the first time in a while. */
@@ -69,7 +71,7 @@ export class Phone {
       this.key = saved ? keyBytes(saved) : this.renew()
       const server = http.createServer((q, r) => void this.answer(q, r))
       server.requestTimeout = 30_000
-      await new Promise<void>((done, fail) => { server.once('error', fail); server.listen(PORT, '0.0.0.0', done) })
+      await new Promise<void>((done, fail) => { server.once('error', fail); server.listen(this.o.port ?? PORT, '0.0.0.0', done) })
       server.on('error', (error) => console.error('[phone]', error.message))
       this.server = server
     } catch (error) {
@@ -179,7 +181,8 @@ export class Phone {
       this.o.changed()
     }
     const { address, city, theme, ai } = this.o.settings()
-    return { lists, waiting: 0, jarvis: { running: true, version: this.o.version }, settings: { address, city, theme, ai } }
+    // The phone keeps these addresses, so it also finds this computer after a move or through Tailscale.
+    return { lists, hosts: hosts(), waiting: 0, jarvis: { running: true, version: this.o.version }, settings: { address, city, theme, ai } }
   }
 }
 

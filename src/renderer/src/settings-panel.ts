@@ -169,7 +169,15 @@ export class SettingsPanel {
     const off = el('button', { type: 'button', onclick: () => void ask('off') }, 'Switch off')
     const renew = twice('Lock out paired phones', () => void ask('renew'))
     renew.className = ''
-    const show = ({ status, code }: PhoneAnswer) => {
+    const far = el('p', { role: 'status' })
+    const steps = el('p', {})
+    const tail = el('button', { type: 'button', onclick: () => void ask('tailscale') }, 'Get Tailscale')
+    const again = el('button', { type: 'button', onclick: () => void ask('status') }, 'Check again')
+    const show = ({ status, code, away }: PhoneAnswer) => {
+      far.textContent = { missing: 'Not set up. The phone only works on the same Wi-Fi.', 'signed-out': 'Tailscale is installed, but nobody is signed in on this computer.', off: 'Tailscale is installed, but not connected on this computer.', 'no-phone': 'This computer is ready. Your iPhone is not in your Tailscale network yet.', ready: away.phoneOnline ? 'Ready. Your iPhone can reach this computer from any network.' : 'Ready on this computer. Tailscale is not connected on your iPhone right now.' }[away.state]
+      steps.textContent = { missing: 'Install Tailscale, which is free, here and on your iPhone. Then sign in to the same account on both.', 'signed-out': 'Open Tailscale and sign in. Use the same account on your iPhone.', off: 'Open Tailscale and connect it.', 'no-phone': 'Install Tailscale from the App Store on your iPhone and sign in to the same account.', ready: 'The phone learns the way by itself the next time it is connected at home. This computer must be on and awake, with JARVIS running.' }[away.state]
+      tail.textContent = away.state === 'missing' ? 'Get Tailscale' : 'Open Tailscale'
+      tail.hidden = away.state === 'ready' || away.state === 'no-phone'
       line.textContent = status.error ?? (!status.on ? 'Off. No phone can connect.' : status.lastSeen ? `On. Your iPhone was last heard at ${new Date(status.lastSeen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : 'On. Waiting for your iPhone.')
       off.hidden = renew.hidden = !status.on
       pair.textContent = status.on ? 'Show the code' : 'Pair iPhone'
@@ -184,12 +192,12 @@ export class SettingsPanel {
       squares.setAttribute('d', code.path)
       qr.append(squares)
       const copy = el('button', { type: 'button', onclick: () => void this.api.phone('copy').then(() => { copy.textContent = 'Copied' }, () => { copy.textContent = 'Copying did not work' }) }, 'Copy the code as text')
-      picture.replaceChildren(el('p', {}, 'On your iPhone, open JARVIS, then PC, and tap “Scan code”. Both must be on the same Wi-Fi. If Windows asks about the firewall, allow private networks.'), qr, el('div', { className: 'buttons' }, copy), el('p', {}, 'Whoever has this code can control this computer, so show it to nobody.'))
+      picture.replaceChildren(el('p', {}, 'On your iPhone, open JARVIS, then PC, and tap “Scan code”. Both must be on the same Wi-Fi, or connected with Tailscale. If Windows asks about the firewall, allow private networks.'), qr, el('div', { className: 'buttons' }, copy), el('p', {}, 'Whoever has this code can control this computer, so show it to nobody.'))
     }
-    const ask = async (action: 'status' | 'pair' | 'renew' | 'off') => { try { show(await this.api.phone(action)) } catch { line.textContent = 'That did not work. Please try again.' } }
+    const ask = async (action: 'status' | 'pair' | 'renew' | 'off' | 'tailscale') => { try { show(await this.api.phone(action)) } catch { line.textContent = 'That did not work. Please try again.' } }
     this.phoneSeen = () => { if (line.isConnected) void ask('status') }
     void ask('status')
-    return el('section', { id: 'set-phone' }, el('h2', {}, 'iPhone'), el('p', {}, 'Your iPhone can control this computer and share memories, notes, tasks and reminders with it, while JARVIS is running here.'), line, picture, el('div', { className: 'buttons' }, pair, off, renew))
+    return el('section', { id: 'set-phone' }, el('h2', {}, 'iPhone'), el('p', {}, 'Your iPhone can control this computer and share memories, notes, tasks and reminders with it, while JARVIS is running here.'), line, picture, el('div', { className: 'buttons' }, pair, off, renew), el('h3', {}, 'Away from home'), far, steps, el('div', { className: 'buttons' }, tail, again))
   }
 
   private look(): HTMLElement {
