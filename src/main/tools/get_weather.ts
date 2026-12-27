@@ -16,7 +16,7 @@ export async function fetchWeather(city: string, country: string | undefined, da
   const f = await get<Forecast>(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&timezone=auto&forecast_days=${days}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max`)
   const c = f.current
   return {
-    place: [place.name, place.admin1, place.country].filter(Boolean).join(', '),
+    place: [...new Set([place.name, place.admin1, place.country])].filter(Boolean).join(', '),
     now: { sky: CODES[c.weather_code!] ?? 'unknown', celsius: c.temperature_2m, feels_like: c.apparent_temperature, humidity_percent: c.relative_humidity_2m, wind_kmh: c.wind_speed_10m },
     days: f.daily.time!.map((date, i) => ({ date, sky: CODES[Number(f.daily.weather_code![i])] ?? 'unknown', high: f.daily.temperature_2m_max![i], low: f.daily.temperature_2m_min![i], rain_chance_percent: f.daily.precipitation_probability_max![i] }))
   }

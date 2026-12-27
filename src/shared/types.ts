@@ -1,10 +1,13 @@
 import { z } from 'zod'
+import { REPEATS, type Repeat } from './repeat'
 
 export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai'] as const
 export const VOICE_NAMES = ['elevenlabs', 'fish'] as const
 export type AiName = (typeof AI_NAMES)[number]
 export type VoiceName = (typeof VOICE_NAMES)[number]
 export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
+export const THEMES = { arc: 'Arc Blue', gold: 'Mark Gold', emerald: 'Emerald', violet: 'Violet' } as const
+export type ThemeName = keyof typeof THEMES
 export type ServiceName = (typeof SERVICE_NAMES)[AiName | VoiceName] | 'network'
 
 export const settingsSchema = z.object({
@@ -25,6 +28,14 @@ export const settingsSchema = z.object({
   ai: z.enum(AI_NAMES),
   voice: z.enum(VOICE_NAMES),
   disabledTools: z.array(z.string().max(60)).max(100),
+  /** How long a focus session lasts, in minutes. */
+  focusMinutes: z.number().int().min(1).max(240),
+  dailyBriefing: z.boolean(),
+  /** Loudness of the small interface sounds. Zero is off. */
+  sounds: z.number().min(0).max(1),
+  theme: z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]),
+  /** Whether JARVIS may look at the screen when asked. */
+  screen: z.boolean(),
   /** The GitHub repository that holds new versions, as owner/name. */
   updateRepo: z.string().trim().regex(/^$|^[A-Za-z0-9-]{1,39}\/[\w.-]{1,100}$/)
 })
@@ -48,8 +59,16 @@ export const defaultSettings: Settings = {
   ai: 'groq',
   voice: 'fish',
   disabledTools: [],
-  updateRepo: ''
+  updateRepo: '',
+  focusMinutes: 25,
+  dailyBriefing: true,
+  sounds: 0.4,
+  theme: 'arc',
+  screen: false
 }
+
+/** Looking at the screen has its own setting, because it is off until the user allows it. */
+export const toolOn = (s: Settings, name: string): boolean => name === 'see_screen' ? s.screen : !s.disabledTools.includes(name)
 
 const keyField = z.string().trim().min(1).max(400).regex(/^[\x21-\x7e]+$/)
 export const KEY_NAMES = ['claude', 'groq', 'gemini', 'openai', 'elevenlabs', 'elevenlabsVoice', 'fish', 'fishModel'] as const
@@ -64,8 +83,10 @@ export type KeyStatus = Record<KeyName, 'missing' | 'env' | 'saved'>
 export interface Memory { id: string; text: string; createdAt: number }
 export interface Note { id: string; text: string; createdAt: number }
 export interface Todo { id: string; text: string; done: boolean; createdAt: number; dueAt?: number }
-export interface Reminder { id: string; kind: 'timer' | 'reminder'; text: string; dueAt: number }
-export interface Workflow { id: string; name: string; steps: string[] }
+export interface Reminder { id: string; kind: 'timer' | 'reminder'; text: string; dueAt: number; repeat?: Repeat }
+export interface Schedule { time: string; repeat: 'daily' | 'weekdays' }
+export interface Workflow { id: string; name: string; steps: string[]; schedule?: Schedule; lastRun?: number }
+export const workflowPrompt = (w: Workflow): string => `Run my workflow "${w.name}". Carry out every step in order with your tools, then report briefly.\n${w.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
 export interface ChatLine { role: 'user' | 'assistant'; content: string; at?: number }
 export interface Agent {
   id: string; name: string; description: string; example: string; tools: string[]
@@ -74,6 +95,7 @@ export interface Agent {
 }
 /** One line of the intelligence feed. `act` is what a click opens. */
 export interface FeedItem { icon: string; title: string; sub: string; tag: 'INFO' | 'WARN' | 'TIP' | 'LIVE' | ''; tone: 'cyan' | 'amber' | 'green' | 'red' | 'blue' | 'purple'; act: string }
+export interface Forecast { place: string; now: { sky: string; celsius: number; feels: number; humidity: number; wind: number }; days: { date: string; sky: string; high: number; low: number; rain: number }[] }
 export interface ServiceCard { id: string; name: string; state: string; on: boolean }
 export interface UpdateStatus { state: 'unsupported' | 'unset' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'failed'; version: string; next: string; percent: number; message: string }
 
@@ -84,6 +106,7 @@ export interface Snapshot {
   tools: { name: string; description: string; on: boolean; uses: number }[]
   system: { name: string; value: string }[]
   models: { name: string; model: string }[]
+  forecast: Forecast | null
 }
 
 const id = z.string().min(1).max(60)
@@ -94,13 +117,13 @@ export const changeSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('todo.add'), text, dueAt: when.optional() }),
   z.object({ do: z.literal('todo.set'), id, done: z.boolean() }),
   z.object({ do: z.literal('todo.delete'), id }),
-  z.object({ do: z.literal('reminder.add'), text: z.string().trim().min(1).max(300), dueAt: when }),
+  z.object({ do: z.literal('reminder.add'), text: z.string().trim().min(1).max(300), dueAt: when, repeat: z.enum(REPEATS).optional() }),
   z.object({ do: z.literal('reminder.delete'), id }),
   z.object({ do: z.literal('memory.add'), text: z.string().trim().min(2).max(300) }),
   z.object({ do: z.literal('memory.delete'), id }),
   z.object({ do: z.literal('note.save'), id: id.optional(), text }),
   z.object({ do: z.literal('note.delete'), id }),
-  z.object({ do: z.literal('workflow.save'), id: id.optional(), name: z.string().trim().min(1).max(80), steps: z.array(z.string().trim().min(1).max(500)).min(1).max(20) }),
+  z.object({ do: z.literal('workflow.save'), id: id.optional(), name: z.string().trim().min(1).max(80), steps: z.array(z.string().trim().min(1).max(500)).min(1).max(20), schedule: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional() }),
   z.object({ do: z.literal('workflow.delete'), id }),
   z.object({ do: z.literal('conversation.clear') }),
   z.object({ do: z.literal('agent.run'), id, task: text }),
@@ -123,6 +146,10 @@ export interface HudData {
   feed: FeedItem[]
   services: ServiceCard[]
   weather: { place: string; celsius: number; sky: string } | null
+  /** The running focus session. */
+  focus: { from: number; until: number } | null
+  /** The newest memories and notes, and which of them belong together. */
+  stars: { count: number; links: [number, number][] }
 }
 
 export type AppEvent =
@@ -133,7 +160,9 @@ export type AppEvent =
   | { type: 'ignored' }
   /** `voiceOnly` means the reply carries on as text. */
   | { type: 'error'; kind: ErrorKind; message: string; voiceOnly?: boolean }
-  | { type: 'notice'; message: string; action?: 'restart' | 'settings' }
+  | { type: 'notice'; message: string; action?: 'restart' | 'settings'; snooze?: string }
+  | { type: 'alert' }
+  | { type: 'mini'; on: boolean }
   | { type: 'update'; update: UpdateStatus }
   | { type: 'settings'; settings: Settings }
   | { type: 'keys'; keys: KeyStatus }
@@ -188,6 +217,10 @@ export interface JarvisApi {
   installUpdate(): void
   editPersonality(): void
   openLink(link: LinkName): void
-  windowAction(action: 'minimize' | 'close' | 'fullscreen'): void
+  windowAction(action: 'minimize' | 'close' | 'fullscreen' | 'mini'): void
+  /** Starts a focus session, or ends the running one. */
+  focus(): void
+  /** Saves or restores everything except keys. Returns what to tell the user. */
+  backup(action: 'save' | 'restore'): Promise<string>
   onEvent(listener: (event: AppEvent) => void): void
 }

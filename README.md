@@ -30,6 +30,21 @@ Every service keeps its own key, so you can switch at any time, also by clicking
 
 **Listening** needs no choice. JARVIS uses the chosen AI if it can hear. Claude cannot, so then another saved key does it, at the latest the one of your voice. If one fails, the next takes over.
 
+## Without any key
+
+Clear English commands are carried out on this computer at once, for free: "set a timer for 10 minutes", "remind me every weekday at 8 am to take my bag", "snooze", "add milk to my tasks", "open YouTube", "volume 30", "what is 15% of 240", "will it rain tomorrow", "what's the news", "brief me", "start focus for 45 minutes". Type them, because speech needs a listening key. Anything else goes to the chosen AI. The rules are in `src/main/instant.ts`.
+
+## Everyday
+
+- **Reminders** can repeat daily, on weekdays or weekly, and offer a 10-minute snooze.
+- **Focus Mode** counts down (25 minutes by default) and keeps reminders and finished agents for afterwards. Timers still ring.
+- **Workflows** can run by themselves at a set time while JARVIS is open or in the tray. They use the AI key. If the computer was off for more than two hours after that time, the run is skipped.
+- **Daily briefing** is spoken once a day, at the first start or unlock. Turn it off in Settings.
+- **Memory** shows a map of memories and notes. Those that share words are joined.
+- **Small orb:** the first window button shrinks JARVIS to an orb above all windows. Click it to talk; double-click it or use its corner button to return.
+- **Look at the screen** is off until you allow it in Settings. One picture is taken when you ask, goes to the chosen AI and is not stored.
+- **Settings** also holds colour themes, interface sounds, and **Your data** for saving and restoring a backup. A backup never contains keys, but it is not encrypted.
+
 ## Updates
 
 The installer does everything: it installs JARVIS, updates an older version in place, or, if nothing in it is newer, opens JARVIS, which then looks online. Keys, settings and memory are stored elsewhere (`%APPDATA%\JARVIS`) and stay.
@@ -57,7 +72,7 @@ JARVIS checks at the start, every six hours, when you press **Check for updates*
 | Search everything stored | `Ctrl/Cmd+F`. Enter opens the first result, or asks JARVIS if there is none |
 | Stop, or leave a tab | `Esc` |
 | Full screen | `F11` |
-| Mute the microphone and voice | Focus Mode or the tray menu |
+| Mute the microphone and voice | `Ctrl/Cmd+M`, Settings or the tray menu |
 | Preview states (source only) | `Ctrl/Cmd+1` to `6`: boot, idle, listening, thinking, speaking, error. `0` returns to normal |
 
 Closing the window hides it in the tray. Quit from the tray menu.
@@ -95,7 +110,7 @@ For anything destructive, return `new NeedsConfirmation('What will happen', asyn
 
 ## Privacy
 
-Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, and looked-up topics go to Wikipedia. Memories, notes, tasks and history are plain JSON files in the app's data folder.
+Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
 
 Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free tier may use what you send to improve Google's products.
 

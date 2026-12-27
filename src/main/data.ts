@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type { ChatLine, Memory, Note, Reminder, Todo, Workflow } from '../shared/types'
+import type { Repeat } from '../shared/repeat'
 import { JsonFile } from './store'
 
 export interface AgentRun { agent: string; task: string; result: string; ok: boolean; steps: string[]; at: number }
@@ -20,6 +21,8 @@ export class DataStore {
   readonly conversation: JsonFile<ChatLine[]>
   readonly workflows: JsonFile<Workflow[]>
   readonly agentRuns: JsonFile<AgentRun[]>
+  /** The reminder that came due last, so it can be snoozed. */
+  lastDue = ''
   /** Goes up with every change, so the interface knows when to reload. */
   revision = 0
   constructor(dir: string) {
@@ -42,6 +45,11 @@ export class DataStore {
     const memory = { id: newId(), text, createdAt: Date.now() }
     this.memories.update((all) => [...all, memory])
     return memory
+  }
+  addReminder(text: string, dueAt: number, repeat?: Repeat): Reminder {
+    const reminder: Reminder = { id: newId(), kind: 'reminder', text, dueAt, ...(repeat ? { repeat } : {}) }
+    this.reminders.update((all) => [...all, reminder])
+    return reminder
   }
   addLines(...lines: ChatLine[]): void {
     this.conversation.update((all) => [...all, ...lines.map((l) => ({ at: Date.now(), ...l }))].slice(-HISTORY_LIMIT))

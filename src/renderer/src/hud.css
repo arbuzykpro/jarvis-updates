@@ -202,3 +202,27 @@
 /* Window buttons appear when the mouse moves */
 #hud .window { opacity: 0; transition: opacity 0.2s; } .awake #hud .window, #hud .window:focus-visible { opacity: 1; }
 #hud .aside { z-index: 1; }
+
+/* Focus countdown */
+#hud #focus { position: relative; overflow: hidden; } #focus::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--done, 0%); background: #eda53a26; transition: width 1s linear; } #focus > * { position: relative; }
+#hud #focus-text { font-variant-numeric: tabular-nums; }
+
+/* Newer tabs */
+#view select { padding: 3.4px 4px; border: 0.7px solid #1c3d57; border-radius: 3px; outline: 0; background: #020f1b; color: #dcebf4; font: 500 6.9px/1.4 'Red Hat Display', sans-serif; color-scheme: dark; } #view select:focus { border-color: #35c2d2; }
+#view .columns.memory { grid-template-columns: 1.7fr 1fr; } #view .columns.memory > ul { max-height: 292px; overflow: auto; scrollbar-width: thin; scrollbar-color: #14606f transparent; } #view .memory .on { border-color: #35c2d2; background: #0a3b51; }
+#view .map { display: block; width: 100%; height: 272px; margin-bottom: 5px; border: 0.7px solid #153a50; border-radius: 4px; background: radial-gradient(circle at 50% 45%, #06263c, #020d17 75%); }
+#view .graphs { margin-bottom: 9px; } #view .graphs div { margin-bottom: 5px; } #view .graphs small { display: block; margin-bottom: 2px; font-size: 5.8px; color: #7f9bac; }
+#view .graphs svg { width: 100%; height: 42px; border: 0.7px solid #153a50; border-radius: 3px; background: #020f1b; fill: none; stroke: #2cc4ea; stroke-width: 1.2; } #view .graphs .ram { stroke: #8b52dd; } #view .graphs polyline { vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
+#view .now { display: flex; align-items: center; gap: 10px; margin: 4px 0 11px; } #view .now > i svg { width: 34px; height: 34px; color: #eda53a; stroke-width: 1.3; } #view .now > b { font: 700 32px/1 Rajdhani, sans-serif; color: #e4f7fc; } #view .now h3 { font-size: 10px; margin-bottom: 3px; } #view .now p { margin: 0; }
+#view .days li { display: grid; grid-template-columns: 74px 13px 110px 52px 24px 1fr 24px; gap: 8px; padding: 7px 9px; } #view .days li small { margin: 0; font-size: 6.3px; } #view .days li small::first-letter { text-transform: uppercase; } #view .days li > i:not(.span) { color: #7cc4dc; } #view .days li > i svg { width: 11px; height: 11px; } #view .days span { text-align: right; color: #dcebf4; } #view .days span:last-child { text-align: left; }
+#view .span { position: relative; height: 3px; border-radius: 2px; background: #0d2c42; } #view .span::after { content: ''; position: absolute; inset: 0 var(--to) 0 var(--from); min-width: 3px; border-radius: 2px; background: linear-gradient(90deg, #2fc7e6, #eda53a); }
+
+/* The small orb */
+.mini #hud > :not(.backdrop, #core, #title) { display: none; } .mini #hud { overflow: visible; } .mini #hud > :is(#core, #title) { visibility: visible; } .mini #title small { display: none; }
+#orb-controls { display: none; } .mini #orb-controls { display: block; }
+#orb-talk { position: fixed; inset: 26px 0 0; border: 0; background: none; cursor: pointer; } #orb-talk:focus-visible { outline: 1px solid var(--core); outline-offset: -5px; border-radius: 12px; }
+#orb-back { position: fixed; right: 5px; top: 5px; width: 24px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 5px; background: #04182bcc; color: #a9c1d0; opacity: 0; cursor: pointer; -webkit-app-region: no-drag; transition: opacity 0.2s; } #orb-back svg { width: 13px; height: 13px; } .awake #orb-back, #orb-back:focus-visible { opacity: 1; }
+.mini #drag { height: 26px; }
+.mini #subtitles { bottom: 5px; width: auto; max-width: none; left: 5px; right: 5px; transform: none; padding: 5px 7px; } .mini #you { display: none; } .mini #jarvis { font-size: 11px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mini #notice { left: 5px; right: 5px; top: auto; bottom: 5px; transform: none; max-width: none; padding: 6px 8px; gap: 5px; flex-wrap: wrap; font-size: 11px; line-height: 1.3; } .mini #notice p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; } .mini #notice button { padding: 2px 6px; font-size: 11px; }
+.mini #typing { left: 6px; right: 6px; bottom: 6px; width: auto; transform: none; } .mini #typing input { padding: 7px 9px; font-size: 12px; }

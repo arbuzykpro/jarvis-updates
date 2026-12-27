@@ -1,4 +1,4 @@
-import { AI_NAMES, SERVICE_NAMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type Settings, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { AI_NAMES, SERVICE_NAMES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type Settings, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
 import { el, twice } from './dom'
 import { updateText } from './views'
 
@@ -18,13 +18,13 @@ export class SettingsPanel {
 
   private updateLine = el('p')
 
-  async open(section: 'top' | 'keys' | 'voice' | 'general' | 'updates' = 'top', focus?: AiName | VoiceName): Promise<void> {
+  async open(section: 'top' | 'keys' | 'voice' | 'general' | 'data' | 'updates' = 'top', focus?: AiName | VoiceName): Promise<void> {
     if (!this.dialog.open) this.dialog.showModal()
     const [devices, listener] = await Promise.all([navigator.mediaDevices.enumerateDevices().catch(() => []), this.api.listener()])
     const close = el('button', { type: 'button', onclick: () => this.dialog.close() }, 'Done')
     const ai = el('section', { id: 'set-keys' })
     this.services(ai, listener, focus)
-    this.dialog.replaceChildren(el('header', {}, el('h1', {}, 'Settings'), close), ai, this.voice(devices), this.look(), this.updates())
+    this.dialog.replaceChildren(el('header', {}, el('h1', {}, 'Settings'), close), ai, this.voice(devices), this.look(), this.data(), this.updates())
     if (section === 'top') { this.dialog.scrollTop = 0; close.focus() }
     else this.dialog.querySelector(`#set-${section}`)?.scrollIntoView()
     if (focus) this.dialog.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus()
@@ -34,11 +34,11 @@ export class SettingsPanel {
   private async change(patch: Partial<Settings>): Promise<string | null> {
     return (await this.api.updateSettings(patch)).error
   }
-  private check(key: 'wakeWord' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin', label: string, hint = ''): HTMLElement {
+  private check(key: 'wakeWord' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen', label: string, hint = ''): HTMLElement {
     const input = el('input', { type: 'checkbox', checked: this.state().settings[key], onchange: () => void this.change({ [key]: input.checked }) })
     return row(label, input, hint)
   }
-  private slide(key: 'voiceVolume' | 'animationIntensity' | 'wakeSensitivity', label: string, max: number): HTMLElement {
+  private slide(key: 'voiceVolume' | 'animationIntensity' | 'wakeSensitivity' | 'sounds', label: string, max: number): HTMLElement {
     const input = el('input', { type: 'range', min: '0', max: String(max), step: '0.05', oninput: () => void this.change({ [key]: Number(input.value) }) })
     input.value = String(this.state().settings[key])
     return row(label, input)
@@ -144,14 +144,28 @@ export class SettingsPanel {
       this.check('followUp', 'Listen after a question'),
       this.device('microphoneId', 'Microphone', devices.filter((d) => d.kind === 'audioinput')),
       this.device('speakerId', 'Speaker', devices.filter((d) => d.kind === 'audiooutput')),
-      this.slide('voiceVolume', 'Voice volume', 1))
+      this.slide('voiceVolume', 'Voice volume', 1), this.slide('sounds', 'Interface sounds', 1),
+      this.check('muted', 'Mute JARVIS', 'He neither listens nor speaks. Ctrl+M does the same.'))
+  }
+
+  private data(): HTMLElement {
+    const message = el('p', { role: 'status' })
+    const run = (action: 'save' | 'restore') => () => void this.api.backup(action).then((text) => { message.textContent = text })
+    return el('section', { id: 'set-data' }, el('h2', {}, 'Your data'), el('p', {}, 'Memories, notes, tasks, reminders, workflows and conversation, in one file. Keys are never included.'),
+      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: run('save') }, 'Save a backup'), el('button', { type: 'button', onclick: run('restore') }, 'Restore a backup')), message)
   }
 
   private look(): HTMLElement {
+    const theme = el('select', { onchange: () => void this.change({ theme: theme.value as ThemeName }) }, ...Object.entries(THEMES).map(([value, name]) => el('option', { value }, name)))
+    theme.value = this.state().settings.theme
+    const minutes = el('input', { type: 'number', min: '1', max: '240', value: String(this.state().settings.focusMinutes), onchange: () => { const n = Math.round(Number(minutes.value)); if (n >= 1 && n <= 240) void this.change({ focusMinutes: n }); else minutes.value = String(this.state().settings.focusMinutes) } })
     const address = el('input', { type: 'text', maxLength: 40, value: this.state().settings.address, onchange: () => { if (address.value.trim()) void this.change({ address: address.value.trim() }) } })
     const city = el('input', { type: 'text', maxLength: 80, value: this.state().settings.city, onchange: () => void this.change({ city: city.value.trim() }) })
     return el('section', { id: 'set-general' }, el('h2', {}, 'General'),
-      row('How to address you', address), row('City for the weather', city), this.check('subtitles', 'Subtitles'), this.slide('animationIntensity', 'Animation intensity', 1.5),
+      row('How to address you', address), row('City for the weather', city), row('Colour theme', theme), row('Focus session, minutes', minutes),
+      this.check('dailyBriefing', 'Daily briefing', 'Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.'),
+      this.check('screen', 'May look at the screen', 'When you ask about something on your screen, he takes one picture and sends it to your chosen AI. It is never stored.'),
+      this.check('subtitles', 'Subtitles'), this.slide('animationIntensity', 'Animation intensity', 1.5),
       this.check('openAtLogin', 'Start at login', this.state().packaged ? '' : 'Takes effect in the installed app.'),
       el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.editPersonality() }, 'Edit personality')))
   }

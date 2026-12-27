@@ -5,6 +5,12 @@
     "gemini": { "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.8-flash", "effort": "low", "maxTokens": 6000 },
     "openai": { "baseUrl": "https://api.openai.com/v1", "model": "gpt-6.1-terra", "effort": "low", "maxTokens": 6000 }
   },
+  "look": {
+    "claude": "claude-opus-5-6",
+    "groq": "qwen/qwen3.8-27b",
+    "gemini": "gemini-3.8-flash",
+    "openai": "gpt-6.1-terra"
+  },
   "listen": {
     "groq": "whisper-large-v3-turbo",
     "openai": "gpt-transcribe",

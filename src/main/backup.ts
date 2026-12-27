@@ -1,0 +1,45 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { z } from 'zod'
+import { REPEATS } from '../shared/repeat'
+import type { DataStore } from './data'
+
+const id = z.string().min(1).max(60)
+const time = z.number().finite()
+const PARTS = {
+  memories: z.array(z.object({ id, text: z.string().max(4000), createdAt: time })),
+  notes: z.array(z.object({ id, text: z.string().max(20_000), createdAt: time })),
+  todos: z.array(z.object({ id, text: z.string().max(4000), done: z.boolean(), createdAt: time, dueAt: time.optional() })),
+  reminders: z.array(z.object({ id, kind: z.enum(['timer', 'reminder']), text: z.string().max(1000), dueAt: time, repeat: z.enum(REPEATS).optional() })),
+  workflows: z.array(z.object({ id, name: z.string().max(200), steps: z.array(z.string().max(2000)).max(50), schedule: z.object({ time: z.string().regex(/^\d\d:\d\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional(), lastRun: time.optional() })),
+  conversation: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(100_000), at: time.optional() }))
+}
+const file = z.object({ app: z.literal('JARVIS'), data: z.object(PARTS) })
+export type Backup = z.infer<typeof file>['data']
+
+/** Everything the user has collected. Keys are left out on purpose. */
+export function makeBackup(data: DataStore): string {
+  const parts = Object.fromEntries((Object.keys(PARTS) as (keyof Backup)[]).map((name) => [name, data[name].get()]))
+  return JSON.stringify({ app: 'JARVIS', savedAt: new Date().toISOString(), data: parts }, null, 2)
+}
+
+/** Returns null when the text is not a complete JARVIS backup. */
+export function readBackup(text: string): Backup | null {
+  try { return file.parse(JSON.parse(text)).data } catch { return null }
+}
+
+/** Replaces the current data, after keeping a copy of it. Returns where that copy is. */
+export function restoreBackup(backup: Backup, data: DataStore, dir: string): string {
+  const folder = join(dir, 'backups')
+  mkdirSync(folder, { recursive: true })
+  const copy = join(folder, `before-restore-${new Date().toISOString().replace(/[:.]/g, '-')}.json`)
+  writeFileSync(copy, makeBackup(data), { mode: 0o600 })
+  data.memories.set(backup.memories)
+  data.notes.set(backup.notes)
+  data.todos.set(backup.todos)
+  data.reminders.set(backup.reminders)
+  // A schedule from an old backup must not start at once.
+  data.workflows.set(backup.workflows.map((w) => (w.schedule ? { ...w, lastRun: Date.now() } : w)))
+  data.conversation.set(backup.conversation)
+  return copy
+}

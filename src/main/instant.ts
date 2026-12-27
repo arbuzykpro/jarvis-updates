@@ -1,0 +1,196 @@
+import type { Repeat } from '../shared/repeat'
+import { calculate } from './calc'
+
+/** What a clear command means: either a tool with its input, or a line JARVIS can say at once. */
+export type Instant =
+  | { tool: string; input: Record<string, unknown>; say: (result: any) => string }
+  | { special: 'briefing' | 'weather' | 'help' }
+  | { line: string }
+
+interface Situation { now: number; city: string; address: string; waiting: boolean }
+
+const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, 'twenty-five': 25, 'twenty five': 25, thirty: 30, forty: 40, 'forty-five': 45, 'forty five': 45, fifty: 50, sixty: 60, ninety: 90 }
+const NUMBER = `(?:\\d+(?:\\.\\d+)?|${Object.keys(NUMBERS).toSorted((a, b) => b.length - a.length).join('|')})`
+const UNIT = '(?:seconds?|secs?|minutes?|mins?|hours?|hrs?)'
+const DURATION = `(?:half an hour|(?:${NUMBER}[ -]and a half|${NUMBER})[ -]${UNIT}(?: and a half)?(?:(?:,? and |,? )${NUMBER}[ -]${UNIT})?)`
+const TIME = '(?:noon|midnight|\\d{1,2}(?:[:.]\\d{2})? ?(?:a\\.?m\\.?|p\\.?m\\.?)|\\d{1,2}[:.]\\d{2})'
+const DAY = '(?:today|tonight|tomorrow(?: morning| evening)?|every day|daily|every weekday|on weekdays)'
+const rule = (source: string) => new RegExp(`^${source}$`, 'i')
+const number = (s: string) => NUMBERS[s.toLowerCase()] ?? Number(s)
+
+/** "an hour and a half" or "2 minutes and 30 seconds", in seconds. */
+export function duration(text: string): number {
+  const s = text.toLowerCase()
+  if (s === 'half an hour') return 1800
+  let total = 0
+  for (const [, n, half, unit, later] of s.matchAll(new RegExp(`(${NUMBER})([ -]and a half)?[ -](${UNIT})( and a half)?`, 'g'))) {
+    const size = unit!.startsWith('h') ? 3600 : unit!.startsWith('m') ? 60 : 1
+    total += (number(n!) + (half || later ? 0.5 : 0)) * size
+  }
+  return Math.round(total)
+}
+
+/** The next moment a spoken time means. Null when it could be morning or evening, or has passed today. */
+export function moment(time: string, day: string, now: number): { at: number; repeat?: Repeat } | null {
+  const t = time.toLowerCase().replaceAll('.', (c, i: number, all: string) => (/\d/.test(all[i + 1] ?? '') ? ':' : ''))
+  const d = day.toLowerCase()
+  let hours: number
+  let minutes = 0
+  if (t === 'noon') hours = 12
+  else if (t === 'midnight') hours = 0
+  else {
+    const [, h, m, half] = /^(\d{1,2})(?::(\d{2}))? ?(am|pm)?$/.exec(t) ?? []
+    if (!h) return null
+    hours = Number(h)
+    minutes = Number(m ?? 0)
+    if (half) { if (hours < 1 || hours > 12) return null; hours = (hours % 12) + (half === 'pm' ? 12 : 0) }
+    else if (hours >= 1 && hours <= 12 && !/^0/.test(h)) {
+      if (/tonight|evening/.test(d)) hours = hours === 12 ? 0 : hours + 12
+      else if (!/morning/.test(d)) return null
+    }
+  }
+  if (hours > 23 || minutes > 59) return null
+  const at = new Date(now)
+  at.setHours(hours, minutes, 0, 0)
+  const midnight = t === 'midnight' || (/tonight/.test(d) && hours === 0)
+  if (/^tomorrow/.test(d) || midnight) at.setDate(at.getDate() + 1)
+  const repeat: Repeat | undefined = /weekday/.test(d) ? 'weekdays' : /every day|daily/.test(d) ? 'daily' : undefined
+  if (at.getTime() <= now) {
+    if (/^(today|tonight)/.test(d)) return null
+    at.setDate(at.getDate() + 1)
+  }
+  while (repeat === 'weekdays' && (at.getDay() === 0 || at.getDay() === 6)) at.setDate(at.getDate() + 1)
+  return { at: at.getTime(), ...(repeat ? { repeat } : {}) }
+}
+
+const local = (ms: number) => { const d = new Date(ms); const two = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}` }
+const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })
+export function spokenDuration(seconds: number): string {
+  const parts = ([['hour', Math.floor(seconds / 3600)], ['minute', Math.floor(seconds / 60) % 60], ['second', seconds % 60]] as const).filter(([, n]) => n > 0).map(([unit, n]) => `${n} ${unit}${n === 1 ? '' : 's'}`)
+  return parts.join(' and ') || 'no time'
+}
+const spokenDay = (ms: number, now: number) => {
+  const days = Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000)
+  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `on ${new Date(ms).toLocaleDateString('en-GB', { weekday: 'long' })}`
+}
+const list = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+export const SITES: Record<string, string> = { youtube: 'https://www.youtube.com', gmail: 'https://mail.google.com', google: 'https://www.google.com', 'google maps': 'https://maps.google.com', 'google drive': 'https://drive.google.com', github: 'https://github.com', wikipedia: 'https://www.wikipedia.org', reddit: 'https://www.reddit.com', netflix: 'https://www.netflix.com', whatsapp: 'https://web.whatsapp.com', chatgpt: 'https://chatgpt.com', claude: 'https://claude.ai', amazon: 'https://www.amazon.com', facebook: 'https://www.facebook.com', instagram: 'https://www.instagram.com', twitter: 'https://x.com', x: 'https://x.com', linkedin: 'https://www.linkedin.com' }
+
+type Rule = [RegExp, (m: string[], s: Situation) => Instant | null]
+const RULES: Rule[] = [
+  [/^(?:what(?:'s| is) the time|what time is it|tell me the time|the time|time)(?: right)?(?: now)?$/i, (_m, s) => ({ line: `It is ${clock(s.now)}, ${s.address}.` })],
+  [/^(?:what(?:'s| is) (?:the date|today's date)(?: today)?|what day is (?:it|today)(?: today)?|(?:the )?date|today's date)$/i, (_m, s) => ({ line: `It is ${new Date(s.now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.` })],
+
+  [rule(`(?:set |start |create )?(?:a |an |my )?(?:timer (?:for )?(${DURATION})|(${DURATION}) timer)(?: (?:for|called|named) (?:the |my )?(.{1,60}))?`), ([, a, b, label]) => {
+    const seconds = duration(a ?? b!)
+    return seconds > 0 && seconds <= 604_800 ? { tool: 'set_timer', input: { seconds, ...(label ? { label } : {}) }, say: () => `${label ? `The ${label} timer` : 'Your timer'} is set for ${spokenDuration(seconds)}.` } : null
+  }],
+  [/^(?:cancel|stop) (?:the |my )?(?:(.{1,60}) )?timer$/i, ([, label]) => ({ tool: 'cancel_reminder', input: { which: label ?? 'timer' }, say: () => 'Done.' })],
+  [rule(`remind me in (${DURATION}) (?:to|about|that) (.{1,280})`), ([, d, text], s) => remindIn(d!, text!, s)],
+  [rule(`remind me (?:to|about|that) (.{1,280}?) in (${DURATION})`), ([, text, d], s) => remindIn(d!, text!, s)],
+  [rule(`remind me (${DAY})(?: at (${TIME}))? (?:to|about|that) (.{1,280})`), ([, day, time, text], s) => time ? remindAt(time, day!, text!, s) : null],
+  [rule(`remind me at (${TIME})(?: (${DAY}))? (?:to|about|that) (.{1,280})`), ([, time, day, text], s) => remindAt(time!, day ?? '', text!, s)],
+  [rule(`remind me (?:to|about|that) (.{1,280}?) (${DAY}) at (${TIME})`), ([, text, day, time], s) => remindAt(time!, day!, text!, s)],
+  [rule(`remind me (?:to|about|that) (.{1,280}?) at (${TIME})(?: (${DAY}))?`), ([, text, time, day], s) => remindAt(time!, day ?? '', text!, s)],
+  [rule(`snooze(?: (?:it|that|this|the reminder))?(?: for (${DURATION}))?`), ([, d]) => { const minutes = d ? Math.max(1, Math.round(duration(d) / 60)) : 10; return minutes <= 1440 ? { tool: 'snooze_reminder', input: { minutes }, say: (r) => `I'll bring it back in ${count(r.minutes, 'minute')}.` } : null }],
+  [/^(?:what are|what're|list|show(?: me)?|read(?: me)?|tell me) my reminders(?: and timers)?$|^what(?:'s| is) on my calendar$/i, (_m, s) => ({ tool: 'list_reminders', input: {}, say: (r: { text: string; seconds_left: number }[]) => r.length ? `You have ${count(r.length, 'entry').replace('entrys', 'entries')}: ${list(r.slice(0, 5).map((x) => { const at = s.now + x.seconds_left * 1000; return `${x.text === 'timer' ? 'a timer' : x.text}, ${spokenDay(at, s.now)} at ${clock(at)}` }))}.` : 'Nothing is planned.' })],
+
+  [/^(?:add|put) (.{1,280}) (?:to|on) (?:my |the )?(?:to-?do|to do|task)s?(?: list)?$/i, ([, text]) => todo(text!)],
+  [/^(?:add (?:a )?(?:new )?(?:task|to-?do)|new task|create a task)(?: to|:| called)? (.{1,280})$/i, ([, text]) => todo(text!)],
+  [/^(?:what are|list|show(?: me)?|read(?: me)?|tell me) (?:my |the )(?:to-?dos?|to do|tasks)(?: list)?$|^what(?:'s| is) on my (?:to-?do|to do|task) list$/i, () => ({ tool: 'list_todos', input: {}, say: (r: { text: string; done: boolean; overdue?: boolean }[]) => {
+    const open = r.filter((t) => !t.done).toSorted((a, b) => Number(!!b.overdue) - Number(!!a.overdue))
+    return open.length ? `You have ${count(open.length, 'open task')}: ${list(open.slice(0, 5).map((t) => t.text))}${open.length > 5 ? ', to begin with' : ''}.` : 'Your to-do list is clear.'
+  } })],
+  [/^(?:mark|check off|tick off) (?:the )?(.{1,200}?)(?: task)?(?: as)? (?:done|complete|completed|finished)$|^(?:tick|check) off (?:the )?(.{1,200})$/i, ([, a, b]) => ({ tool: 'complete_todo', input: { which: a ?? b }, say: (r) => r.ambiguous ? `Several tasks match: ${list(r.ambiguous.slice(0, 4).map((t: { text: string }) => t.text))}. Which one?` : `Done: ${r.text}.` })],
+  [/^(?:take|make|write|add) a note(?: that| to|:|,)? (.{1,2000})$|^note(?: that|:) (.{1,2000})$/i, ([, a, b]) => ({ tool: 'add_note', input: { text: capital(a ?? b!) }, say: () => 'Noted.' })],
+  [/^remember that (.{2,290})$/i, ([, fact]) => ({ tool: 'remember', input: { fact: capital(fact!) }, say: () => "I'll remember that." })],
+
+  [/^(?:(?:set|turn|change) )?(?:the )?volume (?:to |at |up to |down to )?(\d{1,3})(?: ?%| percent)?$/i, ([, n]) => Number(n) <= 100 ? volume({ level: Number(n) }) : null],
+  [/^(?:turn (?:it |the volume |the sound )?up|turn up the (?:volume|sound)|volume up|louder)$/i, () => volume({ change: 10 })],
+  [/^(?:turn (?:it |the volume |the sound )?down|turn down the (?:volume|sound)|volume down|quieter)$/i, () => volume({ change: -10 })],
+  [/^(un)?mute (?:the )?(?:volume|sound|computer|pc|speakers?)$/i, ([, un]) => volume({ mute: !un })],
+  [/^(?:play|pause|resume|unpause)(?: (?:the )?(?:music|video|song|playback))?$/i, () => media('play_pause')],
+  [/^(?:next|skip)(?: (?:this|the))?(?: (?:song|track|video))?$/i, () => media('next')],
+  [/^(?:previous|last)(?: (?:song|track|video))$|^go back a (?:song|track)$/i, () => media('previous')],
+
+  [/^(?:google|search (?:the web|google|online|the internet) for) (.{1,280})$/i, ([, search]) => ({ tool: 'open_website', input: { search }, say: () => `Here is what the web says about ${search}.` })],
+  [/^(?:open|launch)(?: up)? (?:the )?(.{1,60}?)(?: app| website)?$/i, ([, name]) => {
+    const n = name!.toLowerCase()
+    if (/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/.test(n)) return { tool: 'open_website', input: { url: name }, say: (r) => `Opening ${r.opened}.` }
+    if (SITES[n]) return { tool: 'open_website', input: { url: SITES[n] }, say: () => `Opening ${name}.` }
+    // More than an application name, so the AI has to work it out.
+    if (n.split(' ').length > 4 || /\b(?:and|then|my|a|for|in|on|file|folder|tab|page)\b/.test(n)) return null
+    return { tool: 'open_app', input: { name }, say: (r) => `Opening ${r.opened}.` }
+  }],
+  [/^(?:close|quit|exit) (?:the )?(.{1,60}?)(?: app)?$/i, ([, name]) => /^(?:it|this|that|everything|jarvis|yourself)$|\b(?:and|then|my|tab|window|file)\b/i.test(name!) ? null : { tool: 'close_app', input: { name }, say: () => `Closing ${name}.` }],
+
+  [/^(?:what(?:'s| is) the weather(?: like)?|how(?:'s| is) the weather|(?:the )?weather(?: report| forecast)?)(?: today| now| right now| outside)?$/i, () => ({ special: 'weather' })],
+  [/^(?:what(?:'s| is) the weather(?: like)?|how(?:'s| is) the weather|(?:the )?weather)(?: today| now)? in ([\p{L} .'-]{2,60})$/iu, ([, city]) => ({ tool: 'get_weather', input: { city, days: 1 }, say: weather })],
+  [/^(?:will it rain|is it going to rain|do i need an umbrella)(?: (today|tomorrow))?$/i, ([, day], s) => s.city ? { tool: 'get_weather', input: { city: s.city, days: 2 }, say: (r) => {
+    const d = r.days[day?.toLowerCase() === 'tomorrow' ? 1 : 0]
+    const chance = Number(d.rain_chance_percent)
+    return `${chance >= 60 ? 'Very likely' : chance >= 30 ? 'Possibly' : 'Unlikely'}. The chance of rain ${day?.toLowerCase() ?? 'today'} is ${chance} percent, with ${d.sky}.`
+  } } : null],
+  [/^how(?:'s| is) (?:my|the|this) (?:computer|pc|laptop|system)(?: doing| running)?$|^(?:system status|status report)$/i, () => ({ tool: 'system_status', input: {}, say: (r) => `The processor is at ${r.cpu_percent} percent and memory at ${r.memory.percent} percent${typeof r.battery === 'object' ? `, with the battery at ${r.battery.percent} percent` : ''}. ${r.cpu_percent > 85 || r.memory.percent > 92 ? 'It is under some strain.' : 'All is well.'}` })],
+  [/^(?:how much battery(?: do i have| is)?(?: left)?|battery(?: level| status)?|what(?:'s| is) my battery(?: level)?)$/i, () => ({ tool: 'system_status', input: {}, say: (r) => typeof r.battery === 'object' ? `The battery is at ${r.battery.percent} percent${r.battery.plugged_in ? ' and plugged in' : ''}.` : 'This computer reports no battery.' })],
+  [/^(?:(?:give me|read me|start) )?(?:my |the |a )?(?:daily |morning |executive )?briefing$|^brief me$/i, () => ({ special: 'briefing' })],
+  [/^(?:what(?:'s| is) (?:in )?(?:the )?news(?: today)?|(?:(?:give|read|tell) me )?(?:the )?(?:latest |today's )?(?:news|headlines))$/i, () => ({ tool: 'news', input: {}, say: (r) => `From the BBC: ${r.items.slice(0, 4).map((i: { title: string }) => i.title.replace(/[.!?]*$/, '.')).join(' ')}` })],
+
+  [rule(`(?:(?:start|begin|enter)(?: a| my)? )?focus(?: mode| session)?(?: for (${DURATION}))?`), ([, d]) => { const minutes = d ? Math.round(duration(d) / 60) : undefined; return minutes === undefined || (minutes >= 1 && minutes <= 240) ? { tool: 'focus_session', input: { action: 'start', ...(minutes ? { minutes } : {}) }, say: (r) => r.state } : null }],
+  [/^(?:stop|end|cancel|leave|exit)(?: my| the)? focus(?: mode| session)?$/i, () => ({ tool: 'focus_session', input: { action: 'stop' }, say: (r) => r.state })],
+
+  [/^(?:flip|toss) a coin$/i, () => ({ line: Math.random() < 0.5 ? 'Heads.' : 'Tails.' })],
+  [/^roll (?:a|the) (?:die|dice)$/i, () => ({ line: `${1 + Math.floor(Math.random() * 6)}.` })],
+  [/^(?:help|what can you do(?: for me)?|what can i (?:say|ask))$/i, () => ({ special: 'help' })],
+  [/^(?:(?:what(?:'s| is)|calculate|work out|how much is) )?(.*\d.*)$/i, ([, sum]) => {
+    if (!/[-+*/^×÷x%√]|plus|minus|times|divided|percent of|squared|cubed|power|root/i.test(sum!) || /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(sum!.trim())) return null
+    const value = calculate(sum!)
+    return value === null ? null : { line: `${value.toLocaleString('en-GB', { maximumFractionDigits: 6 }).replace(/^-/, 'Minus ')}.` }
+  }]
+]
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const todo = (text: string): Instant => ({ tool: 'add_todo', input: { text: capital(text) }, say: () => `Added: ${text}.` })
+const volume = (input: Record<string, unknown>): Instant => ({ tool: 'volume', input, say: (r) => 'mute' in input ? (input.mute ? 'The sound is off.' : 'The sound is back on.') : `The volume is at ${r.volume} percent.` })
+const media = (action: string): Instant => ({ tool: 'media', input: { action }, say: () => 'Done.' })
+const weather = (r: any) => `It is ${Math.round(r.now.celsius)} degrees with ${r.now.sky} in ${r.place.split(',')[0]}, between ${Math.round(r.days[0].low)} and ${Math.round(r.days[0].high)} today.`
+/** Turns "call my mother" into words JARVIS can say back. */
+const back = (text: string) => text.replace(/\bmy\b/gi, 'your').replace(/\bI\b/g, 'you').replace(/\bme\b/gi, 'you')
+function remindIn(d: string, text: string, s: Situation): Instant | null {
+  const seconds = duration(d)
+  if (seconds < 5) return null
+  return { tool: 'set_reminder', input: { text: capital(text), at: local(s.now + seconds * 1000 + 999) }, say: () => `I'll remind you in ${spokenDuration(seconds)}: ${back(text)}.` }
+}
+function remindAt(time: string, day: string, text: string, s: Situation): Instant | null {
+  const m = moment(time, day, s.now)
+  if (!m) return null
+  return { tool: 'set_reminder', input: { text: capital(text), at: local(m.at), ...(m.repeat ? { repeat: m.repeat } : {}) }, say: () => `I'll remind you ${m.repeat === 'daily' ? 'every day' : m.repeat === 'weekdays' ? 'every weekday' : spokenDay(m.at, s.now)} at ${clock(m.at)}: ${back(text)}.` }
+}
+
+const YES = /^(?:yes|yes please|yeah|yep|sure|ok|okay|go ahead|do it|please do|confirm|confirmed|yes do it|yes go ahead)$/i
+const NO = /^(?:no|no thanks|no thank you|nope|cancel|cancel that|don't|never ?mind|leave it)$/i
+
+/**
+ * Understands short, unmistakable English commands on this computer: at once, for free and without any key.
+ * Returns null for everything else, which then goes to the AI.
+ */
+export function understand(text: string, s: Situation): Instant | null {
+  const clean = text.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
+    .replace(/^(?:(?:hey|ok|okay) )?jarvis[,.!:]? +/i, '').replace(/^(?:please |(?:can|could|would|will) you (?:please )?)/i, '')
+    .replace(/[.!?]+$/, '').replace(/,? (?:please|jarvis|thanks|thank you)$/i, '').replace(/[.,!?]+$/, '').trim()
+  if (!clean || clean.length > 320) return null
+  if (s.waiting) {
+    if (YES.test(clean)) return { tool: 'confirm_action', input: { approved: true }, say: (r) => `Done: ${r.done}.` }
+    if (NO.test(clean)) return { line: 'Very well, I will leave it.' }
+  }
+  for (const [pattern, make] of RULES) {
+    const m = pattern.exec(clean)
+    const found = m && make(m, s)
+    if (found) return found
+  }
+  return null
+}
+
+export const HELP = 'Without any key I can set timers and reminders, keep your tasks and notes, open apps and websites, control volume and music, do sums, run focus sessions, and read you the weather, the news and your briefing. With an AI key you can ask me anything, in your own words.'

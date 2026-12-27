@@ -2,6 +2,7 @@ import { SERVICE_NAMES, type AppEvent, type ChatLine, type Settings, type TurnSo
 import { converse, type ChatMessage, type Instructions } from './chat'
 import type { DataStore } from './data'
 import { AppError, spokenError } from './errors'
+import { HELP, understand, type Instant } from './instant'
 import { transcribe } from './listen'
 import { SentenceSplitter, speakable } from './sentences'
 import type { KeyStore } from './keys'
@@ -19,6 +20,8 @@ interface Deps {
   settings: () => Settings
   personality: () => string
   emit: (event: AppEvent) => void
+  /** Spoken summaries made from real data, without the AI. */
+  line: (what: 'briefing' | 'weather') => Promise<string>
 }
 
 interface Turn { id: number; abort: AbortController; sentences: string[]; userText: string; saved: boolean }
@@ -50,10 +53,11 @@ export class Assistant {
     }
   }
 
-  async text(text: string): Promise<void> {
+  /** `byUser` is false for a workflow that starts on its own. */
+  async text(text: string, byUser = true): Promise<void> {
     this.cancel(0)
     const turn = this.begin()
-    try { await this.run(turn, text, 'text') } catch (error) { this.fail(turn, error) }
+    try { await this.run(turn, text, 'text', byUser) } catch (error) { this.fail(turn, error) }
   }
 
   /** Speaks a fixed line: the greeting, or a reminder that has come due. */
@@ -158,15 +162,44 @@ export class Assistant {
     return { stable, situation }
   }
 
-  private async run(turn: Turn, userText: string, source: TurnSource): Promise<void> {
+  /** Carries out a clear command without the AI. Null means the AI should try after all. */
+  private async instantly(found: Instant, signal: AbortSignal, hasKey: boolean): Promise<string | null> {
+    if ('line' in found) return found.line
+    if ('special' in found) return found.special === 'help' ? HELP : this.deps.line(found.special)
+    const result = JSON.parse(await this.deps.tools.run(found.tool, JSON.stringify(found.input), signal, Infinity))
+    if (result?.status === 'confirmation_required') return `${result.not_done_yet}? Please say yes or no.`
+    if (result?.error) return hasKey ? null : `${String(result.error).replace(/[.!?]*$/, '')}, ${this.deps.settings().address}.`
+    return found.say(result)
+  }
+
+  /** Speaks a finished reply and keeps both sides of the exchange. */
+  private async answer(turn: Turn, reply: string, source: TurnSource): Promise<void> {
+    const voice = new VoiceQueue(turn, this.deps)
+    new SentenceSplitter().push(`${reply}\n`).forEach((s) => voice.add(s))
+    await voice.done()
+    if (turn.abort.signal.aborted) return
+    this.answered++
+    turn.saved = true
+    this.lastReply = [...turn.sentences]
+    this.deps.data.addLines({ role: 'user', content: turn.userText }, { role: 'assistant', content: reply })
+    this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: source === 'voice' && /\?|yes or no/.test(reply) })
+    this.finish(turn)
+  }
+
+  private async run(turn: Turn, userText: string, source: TurnSource, byUser = true): Promise<void> {
     const { signal } = turn.abort
     turn.userText = userText
     this.lastReply = []
     this.deps.emit({ type: 'turn-start', turn: turn.id, source, userText })
-    this.deps.tools.newUserMessage(userText)
+    const { ai, city, address } = this.deps.settings()
+    const waiting = this.deps.tools.waiting !== null
+    this.deps.tools.newUserMessage(userText, byUser)
 
-    const { ai } = this.deps.settings()
     const key = this.deps.keys.get(ai)
+    const instant = byUser ? understand(userText, { now: Date.now(), city, address, waiting }) : null
+    const quick = instant && await this.instantly(instant, signal, !!key)
+    if (signal.aborted) return
+    if (quick) { await this.answer(turn, quick, source); return }
     if (!key) throw new AppError('missing-key', SERVICE_NAMES[ai], `the ${SERVICE_NAMES[ai]} key is`)
     const messages: ChatMessage[] = [...this.history(), { role: 'user', content: userText }]
     const voice = new VoiceQueue(turn, this.deps)
