@@ -119,3 +119,7 @@ Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free t
 ## Licences
 
 The bundled "Hey Jarvis" model comes from openWakeWord, whose pre-trained models are licensed CC BY-NC-SA 4.0 (non-commercial). Replace it before any commercial use.
+
+## iPhone
+
+Open **Settings > iPhone** and press **Pair iPhone**, then scan the code in the PC tab of the iPhone app. The connection is off until you do this. It works on the home network, or through a private one such as Tailscale, while JARVIS is running. Messages are encrypted with the key in the code, and the phone can only use a fixed list of actions (`src/main/phone.ts`). Closing apps, sleep, restart and shutdown ask on the phone first. **Lock out paired phones** makes a new code.

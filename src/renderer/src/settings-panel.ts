@@ -1,4 +1,4 @@
-import { AI_NAMES, SERVICE_NAMES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type Settings, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { AI_NAMES, SERVICE_NAMES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
 import { el, twice } from './dom'
 import { updateText } from './views'
 
@@ -18,13 +18,13 @@ export class SettingsPanel {
 
   private updateLine = el('p')
 
-  async open(section: 'top' | 'keys' | 'voice' | 'general' | 'data' | 'updates' = 'top', focus?: AiName | VoiceName): Promise<void> {
+  async open(section: 'top' | 'keys' | 'voice' | 'general' | 'data' | 'updates' | 'phone' = 'top', focus?: AiName | VoiceName): Promise<void> {
     if (!this.dialog.open) this.dialog.showModal()
     const [devices, listener] = await Promise.all([navigator.mediaDevices.enumerateDevices().catch(() => []), this.api.listener()])
     const close = el('button', { type: 'button', onclick: () => this.dialog.close() }, 'Done')
     const ai = el('section', { id: 'set-keys' })
     this.services(ai, listener, focus)
-    this.dialog.replaceChildren(el('header', {}, el('h1', {}, 'Settings'), close), ai, this.voice(devices), this.look(), this.data(), this.updates())
+    this.dialog.replaceChildren(el('header', {}, el('h1', {}, 'Settings'), close), ai, this.phone(), this.voice(devices), this.look(), this.data(), this.updates())
     if (section === 'top') { this.dialog.scrollTop = 0; close.focus() }
     else this.dialog.querySelector(`#set-${section}`)?.scrollIntoView()
     if (focus) this.dialog.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus()
@@ -153,6 +153,39 @@ export class SettingsPanel {
     const run = (action: 'save' | 'restore' | 'clear') => () => void this.api.backup(action).then((text) => { message.textContent = text })
     return el('section', { id: 'set-data' }, el('h2', {}, 'Your data'), el('p', {}, 'Memories, notes, tasks, reminders, workflows and conversation, in one file. Keys are never included.'),
       el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: run('save') }, 'Save a backup'), el('button', { type: 'button', onclick: run('restore') }, 'Restore a backup'), el('button', { type: 'button', onclick: run('clear') }, 'Clear data')), message)
+  }
+
+  /** Refreshes the phone section when a phone was heard. */
+  phoneSeen: () => void = () => {}
+
+  private phone(): HTMLElement {
+    const line = el('p', { role: 'status' })
+    const picture = el('div')
+    const pair = el('button', { type: 'button', onclick: () => void ask('pair') }, 'Pair iPhone')
+    const off = el('button', { type: 'button', onclick: () => void ask('off') }, 'Switch off')
+    const renew = twice('Lock out paired phones', () => void ask('renew'))
+    renew.className = ''
+    const show = ({ status, code }: PhoneAnswer) => {
+      line.textContent = status.error ?? (!status.on ? 'Off. No phone can connect.' : status.lastSeen ? `On. Your iPhone was last heard at ${new Date(status.lastSeen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : 'On. Waiting for your iPhone.')
+      off.hidden = renew.hidden = !status.on
+      pair.textContent = status.on ? 'Show the code' : 'Pair iPhone'
+      if (!code) { picture.replaceChildren(); return }
+      const ns = 'http://www.w3.org/2000/svg'
+      const qr = document.createElementNS(ns, 'svg')
+      qr.setAttribute('viewBox', `-4 -4 ${code.size + 8} ${code.size + 8}`)
+      qr.setAttribute('class', 'qr')
+      qr.setAttribute('role', 'img')
+      qr.setAttribute('aria-label', 'Pairing code')
+      const squares = document.createElementNS(ns, 'path')
+      squares.setAttribute('d', code.path)
+      qr.append(squares)
+      const copy = el('button', { type: 'button', onclick: () => void this.api.phone('copy').then(() => { copy.textContent = 'Copied' }, () => { copy.textContent = 'Copying did not work' }) }, 'Copy the code as text')
+      picture.replaceChildren(el('p', {}, 'On your iPhone, open JARVIS, then PC, and tap “Scan code”. Both must be on the same Wi-Fi. If Windows asks about the firewall, allow private networks.'), qr, el('div', { className: 'buttons' }, copy), el('p', {}, 'Whoever has this code can control this computer, so show it to nobody.'))
+    }
+    const ask = async (action: 'status' | 'pair' | 'renew' | 'off') => { try { show(await this.api.phone(action)) } catch { line.textContent = 'That did not work. Please try again.' } }
+    this.phoneSeen = () => { if (line.isConnected) void ask('status') }
+    void ask('status')
+    return el('section', { id: 'set-phone' }, el('h2', {}, 'iPhone'), el('p', {}, 'Your iPhone can control this computer and share memories, notes, tasks and reminders with it, while JARVIS is running here.'), line, picture, el('div', { className: 'buttons' }, pair, off, renew))
   }
 
   private look(): HTMLElement {

@@ -1,0 +1,196 @@
+import { randomBytes } from 'node:crypto'
+import { statfsSync } from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
+import QRCode from 'qrcode'
+import { z } from 'zod'
+import { nextDue } from '../shared/repeat'
+import { keyBytes, keyText, pairingCode, seal, unseal, type Pairing } from '../shared/seal'
+import { applyOps, LISTS, type Lists, type Op } from '../shared/sync'
+import type { PhoneCode, PhoneStatus, Reminder, Settings } from '../shared/types'
+import type { DataStore } from './data'
+import { NeedsConfirmation, type Tool, type ToolContext } from './toolbox'
+
+export const PORT = 47821
+const FRESH_MS = 5 * 60_000
+/** Everything a phone may do here. Closing apps and power still need a yes on the phone. */
+const ALLOWED = ['open_app', 'close_app', 'volume', 'media', 'power', 'system_status', 'copy_text', 'open_website']
+
+const text = z.string().min(1).max(4000)
+const base = { id: z.string().regex(/^[\w-]{1,60}$/), text }
+const when = z.number().positive().max(8.64e15)
+const ITEMS = {
+  memories: z.object({ ...base, createdAt: when }),
+  notes: z.object({ ...base, createdAt: when }),
+  todos: z.object({ ...base, done: z.boolean(), createdAt: when, dueAt: when.optional() }),
+  reminders: z.object({ ...base, kind: z.enum(['timer', 'reminder']), dueAt: when, repeat: z.enum(['daily', 'weekdays', 'weekly']).optional() })
+}
+const opsSchema = z.array(z.object({ list: z.enum(LISTS), id: base.id, item: z.unknown().optional() }).transform((o, c): Op => {
+  if (o.item == null) return { list: o.list, id: o.id }
+  const item = ITEMS[o.list].safeParse(o.item)
+  if (item.success && item.data.id === o.id) return { list: o.list, id: o.id, item: item.data }
+  c.addIssue('That entry is not valid.')
+  return z.NEVER
+})).max(5000)
+const messageSchema = z.object({ id: z.string().min(8).max(80), at: z.number(), op: z.enum(['ping', 'sync', 'status', 'tool', 'confirm']), input: z.record(z.string(), z.unknown()).default({}) })
+
+export interface PhoneOptions {
+  data: DataStore
+  tools: Tool[]
+  context: Omit<ToolContext, 'signal' | 'pending' | 'pages'>
+  enabled: (name: string) => boolean
+  settings: () => Settings
+  version: string
+  /** Keeps the secret of the pairing, encrypted. */
+  secret: { load(): string | null; save(key: string): void }
+  /** The phone changed something, or was heard for the first time in a while. */
+  changed: () => void
+  connected: () => void
+}
+
+/** Lets the user's iPhone talk to this JARVIS over the home network. Only encrypted messages made with the scanned code are accepted. */
+export class Phone {
+  private key: Uint8Array | null = null
+  private server: http.Server | null = null
+  private error: string | null = null
+  private lastSeen = 0
+  private readonly seen = new Map<string, number>()
+  private readonly confirmations = new Map<string, { until: number; execute: () => Promise<unknown> }>()
+
+  constructor(private readonly o: PhoneOptions) {}
+
+  status(): PhoneStatus { return { on: this.server !== null, error: this.error, lastSeen: this.lastSeen } }
+
+  async start(): Promise<PhoneStatus> {
+    if (this.server) return this.status()
+    this.error = null
+    try {
+      const saved = this.o.secret.load()
+      this.key = saved ? keyBytes(saved) : this.renew()
+      const server = http.createServer((q, r) => void this.answer(q, r))
+      server.requestTimeout = 30_000
+      await new Promise<void>((done, fail) => { server.once('error', fail); server.listen(PORT, '0.0.0.0', done) })
+      server.on('error', (error) => console.error('[phone]', error.message))
+      this.server = server
+    } catch (error) {
+      this.error = (error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? 'Another program uses the connection for the phone. If the separate JARVIS Link window is open, close it and try again.' : (error as Error).message
+    }
+    return this.status()
+  }
+  stop(): void {
+    this.server?.close()
+    this.server?.closeAllConnections()
+    this.server = null
+    this.error = null
+    this.confirmations.clear()
+  }
+  /** Makes a new secret, so phones paired before are no longer accepted. */
+  renew(): Uint8Array {
+    this.key = new Uint8Array(randomBytes(32))
+    this.o.secret.save(keyText(this.key))
+    this.confirmations.clear()
+    this.lastSeen = 0
+    return this.key
+  }
+  code(): PhoneCode | null {
+    if (!this.server || !this.key) return null
+    const pairing: Pairing = { name: os.hostname(), hosts: hosts(), port: PORT, key: keyText(this.key) }
+    const value = pairingCode(pairing)
+    const { modules } = QRCode.create(value, { errorCorrectionLevel: 'L' })
+    let path = ''
+    for (let y = 0; y < modules.size; y++) for (let x = 0; x < modules.size; x++) if (modules.get(y, x)) path += `M${x} ${y}h1v1h-1z`
+    return { value, size: modules.size, path }
+  }
+
+  private async answer(q: http.IncomingMessage, r: http.ServerResponse): Promise<void> {
+    const end = (code: number, body = '') => { r.writeHead(code, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); r.end(body) }
+    // Web pages always name their origin, the app never does. Neither may anything outside the home or a private network ask.
+    if (!this.key || q.method !== 'POST' || q.url !== '/jarvis' || q.headers.origin || !isPrivate(q.socket.remoteAddress ?? '')) { end(404); return }
+    const parts: Buffer[] = []
+    let size = 0
+    try {
+      for await (const part of q) { parts.push(part as Buffer); size += (part as Buffer).length; if (size > 4_000_000) { end(413); q.destroy(); return } }
+    } catch { return }
+    const key = this.key
+    let message: z.infer<typeof messageSchema>
+    try { message = messageSchema.parse(unseal(key, 'phone', Buffer.concat(parts).toString('utf8'))) } catch { end(403); return }
+    const now = Date.now()
+    for (const [id, at] of this.seen) if (at < now - 2 * FRESH_MS) this.seen.delete(id)
+    const reply = (value: object) => end(200, seal(key, 'pc', { id: message.id, ...value }))
+    if (Math.abs(now - message.at) > FRESH_MS) { reply({ ok: false, error: 'The clocks of the phone and the computer differ too much. Set both to automatic.' }); return }
+    if (this.seen.has(message.id)) { end(409); return }
+    this.seen.set(message.id, now)
+    const first = !this.lastSeen
+    this.lastSeen = now
+    if (first) this.o.connected()
+    try { reply({ ok: true, result: await this.run(message.op, message.input) }) } catch (error) {
+      reply({ ok: false, error: error instanceof z.ZodError ? 'The computer did not understand that request.' : error instanceof Error ? error.message : 'That did not work.' })
+    }
+  }
+
+  private async run(op: string, input: Record<string, unknown>): Promise<unknown> {
+    if (op === 'ping') return {}
+    if (op === 'sync') return this.sync(opsSchema.parse(input.ops ?? []))
+    if (op === 'status') {
+      const disk = statfsSync(os.homedir())
+      return { ...(await this.tool('system_status').run({}, this.context()) as object), disk_percent: Math.round(100 * (1 - disk.bavail / disk.blocks)) }
+    }
+    if (op === 'confirm') {
+      const token = String(input.token)
+      const action = this.confirmations.get(token)
+      this.confirmations.delete(token)
+      if (!action || action.until < Date.now()) throw new Error('That question has expired. Please ask again.')
+      return action.execute()
+    }
+    const tool = this.tool(String(input.name))
+    const result = await tool.run(tool.input.parse(input.input ?? {}), this.context())
+    if (!(result instanceof NeedsConfirmation)) return { result: result ?? { ok: true } }
+    const token = randomBytes(16).toString('hex')
+    this.confirmations.set(token, { until: Date.now() + 3 * 60_000, execute: result.execute })
+    return { confirm: result.summary, token }
+  }
+  private tool(name: string): Tool {
+    const tool = ALLOWED.includes(name) ? this.o.tools.find((t) => t.name === name) : undefined
+    if (!tool) throw new Error('The computer does not know that action.')
+    if (name !== 'system_status' && !this.o.enabled(name)) throw new Error('That ability is switched off in JARVIS on the computer.')
+    return tool
+  }
+  /** Things that belong to a conversation here, such as pages the user named, are not offered to the phone. */
+  private context(): ToolContext {
+    return { ...this.o.context, signal: AbortSignal.timeout(20_000), pending: { take: () => null, drop: () => false }, pages: { allow: () => {}, has: () => false } }
+  }
+
+  /** Both sides now have the same memories, notes, tasks and reminders. */
+  private sync(ops: Op[]) {
+    const { data } = this.o
+    const lists = Object.fromEntries(LISTS.map((l) => [l, data[l].get()])) as unknown as Lists
+    if (ops.length) {
+      const now = Date.now()
+      const after = applyOps(lists, ops)
+      // Whatever came due before it arrived here has already rung on the phone.
+      const late = new Set(ops.filter((o) => o.list === 'reminders' && o.item && (o.item as Reminder).dueAt <= now).map((o) => o.id))
+      after.reminders = after.reminders.flatMap((r) => !late.has(r.id) ? [r] : r.repeat ? [{ ...r, dueAt: nextDue(r.dueAt, r.repeat, now) }] : [])
+      const touched = new Set(ops.map((o) => o.list))
+      if (touched.has('memories')) data.memories.set(after.memories)
+      if (touched.has('notes')) data.notes.set(after.notes)
+      if (touched.has('todos')) data.todos.set(after.todos)
+      if (touched.has('reminders')) data.reminders.set(after.reminders)
+      Object.assign(lists, after)
+      this.o.changed()
+    }
+    const { address, city, theme, ai } = this.o.settings()
+    return { lists, waiting: 0, jarvis: { running: true, version: this.o.version }, settings: { address, city, theme, ai } }
+  }
+}
+
+/** This computer's addresses: the name first, because it stays the same, then Wi-Fi, cable and Tailscale. */
+function hosts(): string[] {
+  const found = Object.entries(os.networkInterfaces()).filter(([name]) => !/vEthernet|VirtualBox|VMware|WSL|Loopback/i.test(name))
+    .flatMap(([, list]) => (list ?? []).filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')).map((a) => a.address))
+  return [`${os.hostname().toLowerCase()}.local`, ...new Set(found)].slice(0, 10)
+}
+export function isPrivate(address: string): boolean {
+  const a = address.replace(/^::ffff:/, '')
+  const [x = 0, y = 0] = a.split('.').map(Number)
+  return /^\d+\.\d+\.\d+\.\d+$/.test(a) && (x === 10 || x === 127 || (x === 192 && y === 168) || (x === 172 && y >= 16 && y < 32) || (x === 100 && y >= 64 && y < 128))
+}

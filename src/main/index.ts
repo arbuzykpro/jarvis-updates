@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { readFile, stat, writeFile } from 'node:fs/promises'
-import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { workflowPrompt, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type Settings, type VoiceName } from '../shared/types'
+import { workflowPrompt, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type PhoneAnswer, type Settings, type VoiceName } from '../shared/types'
 import { Agents } from './agents'
 import { Assistant } from './assistant'
 import { clearData, makeBackup, readBackup, restoreBackup } from './backup'
@@ -19,6 +19,7 @@ import { spokenDuration } from './instant'
 import { KeyStore } from './keys'
 import { listeners } from './listen'
 import { keepRunning } from './log'
+import { Phone } from './phone'
 import { startReminders } from './reminders'
 import { capture } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
@@ -46,7 +47,8 @@ else void app.whenReady().then(() => {
 })
 
 function start(): void {
-  app.setAppUserModelId('com.jarvis.assistant')
+  // Only the installed app: a test run would otherwise put a wrong entry into the Start menu.
+  if (app.isPackaged) app.setAppUserModelId('com.jarvis.assistant')
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null)
   serveFiles()
   secureSession()
@@ -142,6 +144,21 @@ function start(): void {
 
   const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
+  const phoneFile = new JsonFile<{ key?: string }>(join(dir, 'phone.json'), {})
+  const phone = new Phone({
+    data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name),
+    secret: {
+      load: () => { try { const { key } = phoneFile.get(); return key ? safeStorage.decryptString(Buffer.from(key, 'base64')) : null } catch { return null } },
+      save: (key) => {
+        if (!safeStorage.isEncryptionAvailable()) throw new Error('Encrypted storage is not available on this computer, so a phone cannot be paired.')
+        phoneFile.set({ key: safeStorage.encryptString(key).toString('base64') })
+      }
+    },
+    changed: () => void hud.tick(false),
+    connected: () => { emit({ type: 'phone' }); emit({ type: 'notice', message: 'Your iPhone is connected.' }) }
+  })
+  if (settings().phone) void phone.start().then(({ error }) => { if (error) console.error('[phone]', error) })
+
   // --- shortcut, login item, tray ---
   const bindShortcut = (accelerator: string): boolean => {
     try { return globalShortcut.register(accelerator, () => emit({ type: 'push-to-talk' })) } catch { return false }
@@ -178,6 +195,7 @@ function start(): void {
     { label: 'Small orb', click: () => { win.show(); void mini(!isMini()) } },
     { label: 'Focus session', click: () => { announceFocus() } },
     { label: 'Mute', type: 'checkbox', checked: settings().muted, click: (item) => { update({ muted: item.checked }) } },
+    { label: 'Pair iPhone', click: () => { show(); emit({ type: 'open-settings', section: 'phone' }) } },
     { label: 'Settings', click: () => { show(); emit({ type: 'open-settings' }) } },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() }
@@ -322,6 +340,16 @@ function start(): void {
       void hud.tick(false)
       return 'The backup is restored. What was there before is kept in the backups folder beside your data.'
     } catch { return 'That did not work. The file or the folder may be locked, or the disk full.' }
+  })
+  handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy']), async (action): Promise<PhoneAnswer> => {
+    if (action === 'copy') { const code = phone.code(); if (code) clipboard.writeText(code.value) }
+    if (action === 'off') { phone.stop(); update({ phone: false }) }
+    if (action === 'pair' || action === 'renew') {
+      const { on } = await phone.start()
+      if (on) { if (action === 'renew') phone.renew(); if (!settings().phone) update({ phone: true }) }
+      return { status: phone.status(), code: phone.code() }
+    }
+    return { status: phone.status(), code: null }
   })
   on('update:check', nothing, () => updates.check('user'))
   on('update:install', nothing, () => updates.install())

@@ -36,6 +36,8 @@ export const settingsSchema = z.object({
   theme: z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]),
   /** Whether JARVIS may look at the screen when asked. */
   screen: z.boolean(),
+  /** Whether the user's paired iPhone may connect over the home network. */
+  phone: z.boolean(),
   /** Whether JARVIS may use other programs' windows: clicking, typing and pressing keys. */
   control: z.boolean(),
   /** The GitHub repository that holds new versions, as owner/name. */
@@ -67,6 +69,7 @@ export const defaultSettings: Settings = {
   sounds: 0.4,
   theme: 'arc',
   screen: false,
+  phone: false,
   control: false
 }
 
@@ -171,7 +174,8 @@ export type AppEvent =
   | { type: 'settings'; settings: Settings }
   | { type: 'keys'; keys: KeyStatus }
   | { type: 'push-to-talk' }
-  | { type: 'open-settings' }
+  | { type: 'open-settings'; section?: 'phone' }
+  | { type: 'phone' }
   | { type: 'visible'; visible: boolean }
 
 export interface InitData {
@@ -183,6 +187,11 @@ export interface InitData {
   update: UpdateStatus
   listener: string | null
 }
+
+export interface PhoneStatus { on: boolean; error: string | null; lastSeen: number }
+/** What the phone scans: the text itself, and the squares of its picture. */
+export interface PhoneCode { value: string; size: number; path: string }
+export interface PhoneAnswer { status: PhoneStatus; code: PhoneCode | null }
 
 export interface KeyTest { name: KeyName; ok: boolean; message: string }
 
@@ -228,5 +237,7 @@ export interface JarvisApi {
   focus(): void
   /** Saves, restores or clears the user's data. Returns what to tell the user. */
   backup(action: 'save' | 'restore' | 'clear'): Promise<string>
+  /** Shows the pairing code, makes a new one, switches the connection off, or only asks how it is. */
+  phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy'): Promise<PhoneAnswer>
   onEvent(listener: (event: AppEvent) => void): void
 }
