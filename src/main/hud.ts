@@ -50,7 +50,7 @@ export class HudSource {
   private facts(): Facts {
     const { data, agents, updates } = this.s
     return {
-      now: Date.now(), todos: data.todos.get(), reminders: data.reminders.get(), agents: agents.list(), update: updates.status, ...this.load,
+      now: Date.now(), suggestions: data.suggestions.get().filter((s) => !s.dropped).length, todos: data.todos.get(), reminders: data.reminders.get(), agents: agents.list(), update: updates.status, ...this.load,
       online: net.isOnline(), weather: this.weather, missing: this.missing(),
       declined: [...health].map(([service, kind]) => kind === 'credit' ? `${service} is out of credit` : `${service} declined its key`)
     }
@@ -63,6 +63,16 @@ export class HudSource {
     if (what === 'briefing') { await this.measure(); return briefing(this.facts(), address, opening) }
     return this.weather ? weatherLine(this.weather) : city ? `I have no weather for ${city} at the moment, ${address}.` : `Tell me your city in Settings, ${address}, and I will watch its weather.`
   }
+
+  /** A fresh look at this computer, also while the window is hidden. */
+  async health(): Promise<{ cpu: number; ram: number; disk: number; freeGb: number }> {
+    const now = cpu(), before = this.watched
+    this.watched = now
+    const load = percent(1 - (now.idle - before.idle) / Math.max(1, now.total - before.total))
+    const disk = await statfs(os.homedir()).catch(() => null)
+    return { cpu: load, ram: percent(1 - os.freemem() / os.totalmem()), disk: disk ? percent(1 - disk.bavail / disk.blocks) : 0, freeGb: Math.round((disk?.bavail ?? 0) * (disk?.bsize ?? 0) / 1024 ** 3) }
+  }
+  private watched = cpu()
 
   private services(): ServiceCard[] {
     const { keys, settings, updates } = this.s
@@ -90,7 +100,7 @@ export class HudSource {
     const hours = os.uptime() / 3600
     const listener = listeners(ai, voice, this.s.keys)[0]
     return {
-      memories: data.memories.get(), notes: data.notes.get(), todos: data.todos.get(), reminders: data.reminders.get(), workflows: data.workflows.get(), conversation: data.conversation.get(),
+      memories: data.memories.get(), suggestions: data.suggestions.get().filter((s) => !s.dropped), notes: data.notes.get(), todos: data.todos.get(), reminders: data.reminders.get(), workflows: data.workflows.get(), conversation: data.conversation.get(),
       agents: agents.list(), feed: buildFeed(this.facts()),
       tools: tools.all().map(({ name, description }) => ({ name, description, on: toolOn(settings(), name), uses: tools.uses.get(name) ?? 0 })),
       forecast: this.forecast,

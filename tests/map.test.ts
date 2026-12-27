@@ -1,3 +1,4 @@
+import { partOf, readYear, yearAt, yearText } from '../src/shared/year'
 import { afterEach, expect, it, vi } from 'vitest'
 import { understand } from '../src/main/instant'
 import { plan } from '../src/main/places'
@@ -63,4 +64,24 @@ it('asks a second service when the first does not answer', async () => {
   const { story } = await plan('', [{ place: 'Spareland' }, { place: 'Spareland two' }], false)
   expect(story.stops[0]).toEqual({ name: 'Ukraine', full: 'Ukraine', lon: 31, lat: 49, box: [22, 44, 40, 52], country: 'UA' })
   expect(asked.filter((h) => h.includes('photon'))).toHaveLength(1)
+})
+
+it('travels to another year', () => {
+  const ask = (text: string) => understand(text, { now: Date.now(), city: '', address: 'sir', waiting: false }) as any
+  expect(ask('show me the world in 1914')).toMatchObject({ tool: 'show_map', input: { year: 1914, stops: [] } })
+  expect(ask('go back in time to 500 BC')).toMatchObject({ tool: 'show_map', input: { year: -500 } })
+  expect(ask('show me Europe in 1648')).toMatchObject({ tool: 'show_map', input: { year: 1648, stops: [{ place: 'Europe' }] } })
+  expect(ask('show me Lviv in 1700 on the map')).toMatchObject({ tool: 'show_map', input: { year: 1700, stops: [{ place: 'Lviv' }] } })
+  expect(ask('back to today')).toEqual({ special: 'map' })
+  expect(ask('show me photos in 2020')).toBeNull()
+  expect(ask('go back to sleep')).toBeNull()
+  expect(readYear('3000')).toBeNull(); expect(readYear('AD 800')).toBe(800); expect(yearText(-44)).toBe('44 BC')
+  for (const y of [-500, 117, 1499, 1500, 1914, 2020]) expect(Math.abs(yearAt(partOf(y)) - y)).toBeLessThanOrEqual(1)
+})
+it('asks for old borders only by tile number', async () => {
+  const asked = vi.fn(async (url: string) => new Response(url)); vi.stubGlobal('fetch', asked)
+  expect((await mapFile('/map/past/2/2/1.pbf'))?.status).toBe(200)
+  expect(String(asked.mock.calls[0]![0])).toBe('https://vtiles.openhistoricalmap.org/maps/ohm_admin/2/2/1.pbf')
+  expect((await mapFile('/map/past/2/2/../1.pbf'))?.status).toBe(404); expect((await mapFile('/map/past/12/2/1.pbf'))?.status).toBe(404)
+  expect(asked).toHaveBeenCalledTimes(1)
 })

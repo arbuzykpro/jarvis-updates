@@ -1,3 +1,5 @@
+import { readYear, yearText } from '../shared/year'
+import { spokenRoutine } from '../shared/routine'
 import type { Repeat } from '../shared/repeat'
 import { scaleOf } from '../shared/scale'
 import { calculate } from './calc'
@@ -118,7 +120,11 @@ const RULES: Rule[] = [
 
   [/^(minimi[sz]e|hide|restore|bring back|unminimi[sz]e) (?:everything|(?:all|every)(?: of)?(?: (?:the|my))?(?: (?:open|single|running))*(?: (?:windows?|apps?|applications?|programs?))?)(?: at once| again)?(?: on (?:my |the )?(?:pc|computer|laptop))?$|^(bring) (?:everything|(?:all )?(?:the |my )?(?:windows|apps)|them all) back$|^(bring back) (?:my|the) windows$|^(?:show|go to)(?: me)? (?:the |my )?desktop$/i, ([, a, b, c]) => minimize(/^(?:re|bring|un)/i.test(a ?? b ?? c ?? '') ? 'restore' : 'minimize')],
   [/^(minimi[sz]e|unminimi[sz]e) (?:the )?(.{1,60}?)(?: app| window)?$/i, ([, verb, app]) => /^(?:it|this|that|them|jarvis|yourself)$|\b(?:and|then|except|but)\b/i.test(app!) ? null : minimize(/^un/i.test(verb!) ? 'restore' : 'minimize', app)],
+  [/^send (?:me )?(?:an? |some |the |this |my )?(?:files?|photos?|pictures?|documents?) (?:to|over to|onto) (?:my |the )?(?:i?phone|mobile)$/i, () => ({ tool: 'send_file', input: {}, say: (r) => r.said })],
   [/^(?:open|show)(?: me)?(?: the| my| your)? (?:world )?map$/i, () => ({ special: 'map' })],
+  [/^(?:(?:show|open)(?: me)?|take me to|go to) (?:the |a )?(?:map|world|earth|borders)(?: of the world)? (?:in|of|from|as it was in) (.{1,20}?)(?: on the map)?$|^(?:travel|go) back (?:in time )?to (.{1,20})$/i, ([, a, b]) => pastMap('', a ?? b!)],
+  [/^(?:show|find|open)(?: me)? (.{2,60}?) (?:in|from|as it was in) (.{1,20}) on (?:the |a |your )?map$|^(?:show|open)(?: me)? (europe|asia|africa|america|north america|south america|the middle east) (?:in|from|as it was in) (.{1,20})$/i, ([, a, b, c, d]) => /^(?:what|where|how|who|when|why)\b|\bhappen/i.test(a ?? '') ? null : pastMap(a ?? c!, b ?? d!)],
+  [/^(?:go )?back to (?:today|the present|now)(?: on the map)?$/i, () => ({ special: 'map' })],
   [/^(?:close|hide) (?:the |your )?map$/i, () => ({ special: 'close-map' })],
   [/^(?:show|open|fly to|go to|zoom (?:in |out )?to|take me to)(?: me)? (.{2,60}?)(?: on (?:the|a|your) map)?$/i, ([, name]) => { const s = scaleOf(name!); return s && { tool: 'show_scale', input: { stops: [s.id] }, say: () => `${s.name}. ${s.text}` } }],
   [/^(?:show|find|open)(?: me)? (?:where )?(.{2,80}?)(?: is)? on (?:the |a |your )?map$/i, ([, place]) => /^(?:it|this|that|them|these|those|what|how)\b|\b(?:and|then|happen\w*)\b/i.test(place!) ? null : { tool: 'show_map', input: { title: capital(place!), stops: [{ place }] }, say: (r) => `Here is ${r.shown[0]}.` }],
@@ -162,6 +168,12 @@ const RULES: Rule[] = [
   }]
 ]
 
+/** Borders of another year, or null when that is no year. */
+function pastMap(place: string, when: string): Instant | null {
+  const year = readYear(when)
+  if (year === null) return null
+  return { tool: 'show_map', input: { title: place ? `${capital(place)}, ${yearText(year)}` : `The world, ${yearText(year)}`, stops: place ? [{ place }] : [], year }, say: () => `Here are the borders of ${yearText(year)}${year < 1200 ? ', as far as they are known' : ''}.` }
+}
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const todo = (text: string): Instant => ({ tool: 'add_todo', input: { text: capital(text) }, say: () => `Added: ${text}.` })
 const volume = (input: Record<string, unknown>): Instant => ({ tool: 'volume', input, say: (r) => 'mute' in input ? (input.mute ? 'The sound is off.' : 'The sound is back on.') : `The volume is at ${r.volume} percent.` })
@@ -197,6 +209,8 @@ export function understand(text: string, s: Situation): Instant | null {
     if (YES.test(clean)) return { tool: 'confirm_action', input: { approved: true }, say: (r) => r.result?.said ?? `Done: ${r.done}.` }
     if (NO.test(clean)) return { line: 'Very well, I will leave it.' }
   }
+  const routine = spokenRoutine(clean, (step) => understand(step, s) !== null)
+  if (routine) return { tool: 'save_routine', input: routine, say: (r) => `Understood. When you say "${r.say[0]}", I will do ${r.steps.length === 1 ? 'that' : `these ${r.steps.length} things`}: ${r.steps.join('; ')}.` }
   for (const [pattern, make] of RULES) {
     const m = pattern.exec(clean)
     const found = m && make(m, s)
@@ -205,4 +219,4 @@ export function understand(text: string, s: Situation): Instant | null {
   return null
 }
 
-export const HELP = 'Without any key I can set timers and reminders, keep your tasks and notes, open apps and websites, minimise everything, control volume and music, do sums, run focus sessions, and read you the weather, the news and your briefing. With an AI key you can ask me anything, in your own words.'
+export const HELP = 'Without any key I can set timers and reminders, keep your tasks and notes, run your own routines ("When I say good night, set the volume to 10 and pause the music"), open apps and websites, minimise everything, control volume and music, do sums, run focus sessions, and read you the weather, the news and your briefing. With an AI key you can ask me anything, in your own words.'

@@ -8,7 +8,9 @@ import { nextDue } from '../shared/repeat'
 import { keyBytes, keyText, pairingCode, seal, unseal, type Pairing } from '../shared/seal'
 import { applyOps, LISTS, type Lists, type Op } from '../shared/sync'
 import type { PhoneCode, PhoneStatus, Reminder, Settings } from '../shared/types'
+import type { Alerts } from './alerts'
 import type { DataStore } from './data'
+import type { Exchange } from './exchange'
 import { NeedsConfirmation, type Tool, type ToolContext } from './toolbox'
 
 export const PORT = 47821
@@ -23,7 +25,8 @@ const ITEMS = {
   memories: z.object({ ...base, createdAt: when }),
   notes: z.object({ ...base, createdAt: when }),
   todos: z.object({ ...base, done: z.boolean(), createdAt: when, dueAt: when.optional() }),
-  reminders: z.object({ ...base, kind: z.enum(['timer', 'reminder']), dueAt: when, repeat: z.enum(['daily', 'weekdays', 'weekly']).optional() })
+  reminders: z.object({ ...base, kind: z.enum(['timer', 'reminder']), dueAt: when, repeat: z.enum(['daily', 'weekdays', 'weekly']).optional() }),
+  workflows: z.object({ id: base.id, name: z.string().min(1).max(200), steps: z.array(z.string().min(1).max(2000)).min(1).max(50), say: z.array(z.string().max(60)).max(20).optional(), schedule: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional(), lastRun: when.optional() })
 }
 const opsSchema = z.array(z.object({ list: z.enum(LISTS), id: base.id, item: z.unknown().optional() }).transform((o, c): Op => {
   if (o.item == null) return { list: o.list, id: o.id }
@@ -43,6 +46,10 @@ export interface PhoneOptions {
   version: string
   /** One picture of the screen, as a JPEG. Throws when the user has not allowed that. */
   screen: () => Promise<Buffer>
+  /** Files between here and the phone. */
+  files?: Exchange
+  /** News about this computer for the phone. */
+  alerts?: Alerts
   /** Another port, for tests beside a running JARVIS. */
   port?: number
   /** Keeps the secret of the pairing, encrypted. */
@@ -134,7 +141,7 @@ export class Phone {
 
   private async run(op: string, input: Record<string, unknown>): Promise<unknown> {
     if (op === 'ping') return {}
-    if (op === 'sync') return this.sync(opsSchema.parse(input.ops ?? []))
+    if (op === 'sync') return { ...this.sync(opsSchema.parse(input.ops ?? [])), alerts: this.o.alerts?.since(z.number().min(0).catch(0).parse(input.alertsAfter)) ?? [] }
     if (op === 'status') {
       const disk = statfsSync(os.homedir())
       return { ...(await this.tool('system_status').run({}, this.context()) as object), disk_percent: Math.round(100 * (1 - disk.bavail / disk.blocks)) }
@@ -149,6 +156,10 @@ export class Phone {
     if (input.name === 'see_screen') {
       if (!this.o.enabled('see_screen')) throw new Error('That ability is switched off in JARVIS on the computer.')
       return { result: { jpeg: (await this.o.screen()).toString('base64') } }
+    }
+    if (/^file_(?:put|get|done)$/.test(String(input.name)) && this.o.files) {
+      if (!this.o.enabled('send_file')) throw new Error('Sending files is switched off in JARVIS on the computer, under Tools.')
+      return { result: await this.o.files.handle(String(input.name), input.input) }
     }
     const tool = this.tool(String(input.name))
     const result = await tool.run(tool.input.parse(input.input ?? {}), this.context())
@@ -168,7 +179,7 @@ export class Phone {
     return { ...this.o.context, signal: AbortSignal.timeout(20_000), pending: { take: () => null, drop: () => false }, pages: { allow: () => {}, has: () => false } }
   }
 
-  /** Both sides now have the same memories, notes, tasks and reminders. */
+  /** Both sides now have the same memories, notes, tasks, reminders and routines. */
   private sync(ops: Op[]) {
     const { data } = this.o
     const lists = Object.fromEntries(LISTS.map((l) => [l, data[l].get()])) as unknown as Lists
@@ -183,12 +194,17 @@ export class Phone {
       if (touched.has('notes')) data.notes.set(after.notes)
       if (touched.has('todos')) data.todos.set(after.todos)
       if (touched.has('reminders')) data.reminders.set(after.reminders)
+      if (touched.has('workflows')) {
+        // When something last ran is known only here, and a new schedule must not start at once.
+        after.workflows = after.workflows.map((w) => { const old = lists.workflows.find((o) => o.id === w.id); return w.schedule ? { ...w, lastRun: old?.schedule && old.schedule.time === w.schedule.time ? old.lastRun ?? now : now } : w })
+        data.workflows.set(after.workflows)
+      }
       Object.assign(lists, after)
       this.o.changed()
     }
     const { address, city, theme, ai } = this.o.settings()
     // The phone keeps these addresses, so it also finds this computer after a move or through Tailscale.
-    return { lists, hosts: hosts(), waiting: 0, jarvis: { running: true, version: this.o.version }, settings: { address, city, theme, ai } }
+    return { lists, hosts: hosts(), waiting: 0, jarvis: { running: true, version: this.o.version }, settings: { address, city, theme, ai }, files: this.o.enabled('send_file') ? this.o.files?.list() ?? [] : [] }
   }
 }
 

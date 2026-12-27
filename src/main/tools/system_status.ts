@@ -9,12 +9,12 @@ const cpuTimes = () => os.cpus().reduce((sum, { times }) => {
   return { idle: sum.idle + times.idle, total: sum.total + total }
 }, { idle: 0, total: 0 })
 
-async function battery(): Promise<unknown> {
+export async function battery(): Promise<{ percent: number; plugged_in: boolean } | string> {
   try {
     if (isWindows) {
       const out = await powershell('$b = Get-CimInstance Win32_Battery | Select-Object -First 1; if ($b) { "$($b.EstimatedChargeRemaining),$($b.BatteryStatus)" }')
       if (!out) return 'no battery'
-      const [percent, status] = out.split(',').map(Number)
+      const [percent, status] = out.split(',').map(Number) as [number, number]
       return { percent, plugged_in: status !== 1 }
     }
     if (isMac) {

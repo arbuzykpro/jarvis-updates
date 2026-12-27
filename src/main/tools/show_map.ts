@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { plan } from '../places'
+import { clampYear, yearText } from '../../shared/year'
 import { defineTool } from '../toolbox'
 
 export default defineTool({
@@ -11,15 +12,19 @@ export default defineTool({
       place: z.string().min(2).max(120).describe('Name to search for in OpenStreetMap, with the country: "Pompeii, Italy"'),
       what: z.string().max(160).optional().describe('What happens here, in one short sentence'),
       when: z.string().max(40).optional().describe('Date or time, if it matters')
-    })).min(1).max(12),
+    })).max(12).default([]),
+    year: z.number().int().optional().describe('Shows the borders of that year. Negative is BC. Needs no stops.'),
     connect: z.boolean().optional().describe('True if something moves from stop to stop: a journey, a storm, an army, a trade route')
   }),
-  async run({ title, stops, connect = false }, { host, signal }) {
+  async run({ title, stops, year, connect = false }, { host, signal }) {
     if (!host) throw new Error('The map is not available.')
+    if (!stops.length && year === undefined) throw new Error('Give at least one stop, or a year.')
+    const then = year === undefined ? undefined : clampYear(year)
     const { story, missing } = await plan(title, stops, connect, signal)
-    if (!story.stops.length) throw new Error(`The map does not know ${missing.join(', ')}.`)
+    if (then !== undefined) story.year = then
+    if (!story.stops.length && missing.length) throw new Error(`The map does not know ${missing.join(', ')}.`)
     signal.throwIfAborted()
     host.map(story)
-    return { map_is_open: true, shown: story.stops.map((s) => s.full), ...(missing.length ? { not_found: missing } : {}), next: 'Now explain it aloud in the order of the stops, naming each place, so that the map can follow.' }
+    return { map_is_open: true, ...(then === undefined ? {} : { borders_of: yearText(then), note: 'Old borders have gaps, above all before 1200.' }), shown: story.stops.map((s) => s.full), ...(missing.length ? { not_found: missing } : {}), next: 'Now explain it aloud in the order of the stops, naming each place, so that the map can follow.' }
   }
 })

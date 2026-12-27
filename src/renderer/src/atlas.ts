@@ -3,6 +3,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { feature, mesh } from 'topojson-client'
 import type { MapStop, MapStory } from '../../shared/types'
 import { el } from './dom'
+import { Past, type PastLook } from './past'
 import { colour } from './theme'
 import worldUrl from './world.json?url'
 
@@ -84,6 +85,11 @@ function style(): StyleSpecification {
   }
 }
 
+const pastLook = (): PastLook => ({
+  tiles: `${ORIGIN}/map/past/{z}/{x}/{y}.pbf`,
+  fills: [mix('--a', '--bg', 0.34), mix('--b', '--bg', 0.42), mix('--h', '--bg', 0.3), mix('--a', '--b', 0.4), mix('--dim', '--bg', 0.3)], line: mix('--a', '--bg', 0.75), text: mix('--ink', '--ink', 1), halo: mix('--a', '--bg', 0.1)
+})
+
 const RAD = Math.PI / 180
 /** The shortest way over the globe. Longitudes run on past 180 so that the line never jumps across the map. */
 function arc([lon1, lat1]: Point, [lon2, lat2]: Point): Point[] {
@@ -139,12 +145,15 @@ export class Atlas {
   private frame = 0
   private removed = false
   private readonly watch: MutationObserver
+  private readonly past: Past
 
   /** `leave` is called when the user zooms out beyond the globe (true), or in beyond the ground. */
   constructor(root: HTMLElement, leave?: (out: boolean) => void) {
     root.append(this.box, this.panel, this.note, el('small', {}, '© OpenStreetMap, OpenMapTiles, OpenFreeMap. Search by Photon and Nominatim.'))
     const zoom = Number(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1
     this.map = new MapView({ container: this.box, style: style(), center: [20, 25], zoom: 1.3, attributionControl: false, pixelRatio: Math.min(2, devicePixelRatio * zoom), maxPitch: 65, minZoom: 0, maxZoom: 20, fadeDuration: 150 })
+    this.past = new Past(this.map, pastLook, () => this.pause())
+    root.append(this.past.bar)
     this.ready = new Promise((done) => { this.map.once('style.load', () => done()) })
     void this.ready.then(() => this.outlines())
     for (const event of ['mousedown', 'wheel', 'touchstart'] as const) this.map.on(event, () => this.pause())
@@ -219,6 +228,8 @@ export class Atlas {
     this.drawn = 0
     for (const pin of this.pins) pin.remove()
     this.pins = []
+    // Each story has its own time. Without one, it is today.
+    void this.ready.then(() => { if (!this.removed && this.story === story) this.past.go(story.year ?? null) })
     if (!story.stops.length) { this.panel.hidden = true; return }
     this.spin = false
     this.pins = story.stops.map((stop, i) => {
@@ -284,7 +295,7 @@ export class Atlas {
     const points = this.way.length ? this.way : this.story!.stops.map((s): Point => [s.lon, s.lat])
     for (const p of points) bounds.extend(p)
     if (bounds.getEast() - bounds.getWest() > 150) this.map.flyTo({ center: this.middle(), zoom: 1.4, pitch: 0, bearing: 0, duration: 2200, padding: this.padding() })
-    else this.map.fitBounds(bounds, { padding: this.padding(), maxZoom: 12, pitch: 0, bearing: 0, duration: 2200 })
+    else this.map.fitBounds(bounds, { padding: this.padding(), maxZoom: this.story!.year === undefined ? 12 : 5, pitch: 0, bearing: 0, duration: 2200 })
   }
 
   /** The point between all stops, on the side of the globe where most of them are. */
@@ -304,6 +315,11 @@ export class Atlas {
     this.trace(i)
   }
   private camera(stop: MapStop) {
+    const view = this.near(stop)
+    // Old borders are about countries, not streets.
+    return this.story?.year === undefined ? view : { ...view, zoom: Math.min(view.zoom, 4.5), pitch: 0, bearing: 0 }
+  }
+  private near(stop: MapStop) {
     const center: Point = [stop.lon, stop.lat]
     if (stop.box) {
       const [w, s, e, n] = stop.box
@@ -320,6 +336,7 @@ export class Atlas {
     this.panel.querySelectorAll('li').forEach((li, i) => { li.classList.toggle('on', i === this.at); if (i === this.at) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) })
   }
   private redraw(): void {
+    this.past.draw()
     const stops = this.story?.stops ?? []
     this.way = this.story?.connect ? stops.flatMap((s, i): Point[] => i ? arc([stops[i - 1]!.lon, stops[i - 1]!.lat], [s.lon, s.lat]).slice(i > 1 ? 1 : 0) : []) : []
     // Every leg starts where the last one ended, also past 180 degrees.

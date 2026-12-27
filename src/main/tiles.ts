@@ -17,6 +17,14 @@ export async function mapFile(path: string): Promise<Response | null> {
   if (!path.startsWith('/map/')) return null
   const tile = /^\/map\/t\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.pbf$/.exec(path)
   const font = /^\/map\/f\/(Noto(?:%20| )Sans(?:%20| )(?:Regular|Bold))\/(\d{1,5}-\d{1,5})\.pbf$/.exec(path)
+  const past = /^\/map\/past\/([0-8])\/(\d{1,3})\/(\d{1,3})\.pbf$/.exec(path)
+  if (past) {
+    try {
+      const response = await get(`https://vtiles.openhistoricalmap.org/maps/ohm_admin/${past[1]}/${past[2]}/${past[3]}.pbf`)
+      if (!response.ok) return new Response('Not found', { status: response.status === 404 ? 404 : 502 })
+      return new Response(await response.arrayBuffer(), { headers: { 'Content-Type': 'application/x-protobuf', 'X-Content-Type-Options': 'nosniff' } })
+    } catch { return new Response('Offline', { status: 503 }) }
+  }
   if (!tile && !font) return new Response('Not found', { status: 404 })
   try {
     const url = tile ? (await tiles()).replace('{z}', tile[1]!).replace('{x}', tile[2]!).replace('{y}', tile[3]!) : `${HOST}/fonts/${encodeURIComponent(decodeURIComponent(font![1]!))}/${font![2]}.pbf`

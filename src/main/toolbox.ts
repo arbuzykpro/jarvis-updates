@@ -22,6 +22,8 @@ export interface Host {
   see(question: string, signal: AbortSignal): Promise<string>
   /** Shows a story on the map, or closes it with null. */
   map(story: MapStory | null): void
+  /** Lets the user pick files for the iPhone. Returns what to say. */
+  sendFile?(): string
   /** Flies to these stops between the universe and a quark. */
   scale(ids: string[]): void
 }

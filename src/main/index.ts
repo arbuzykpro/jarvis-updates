@@ -1,16 +1,18 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { workflowPrompt, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type VoiceName } from '../shared/types'
+import { toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type VoiceName } from '../shared/types'
 import { Agents } from './agents'
+import { Alerts, alertsSchema, type PcAlert } from './alerts'
 import { Assistant } from './assistant'
 import { clearData, makeBackup, readBackup, restoreBackup } from './backup'
 import { applyChange } from './changes'
 import { checkAi } from './chat'
 import { DataStore } from './data'
 import { AppError, spokenError } from './errors'
+import { Exchange, MAX_FILE, type Outgoing } from './exchange'
 import { iconPath, personalityPath, readPersonality, registerScheme, serveFiles } from './files'
 import { Focus } from './focus'
 import { greeting } from './greeting'
@@ -21,6 +23,7 @@ import { listeners } from './listen'
 import { keepRunning } from './log'
 import { Phone } from './phone'
 import { scaleOf } from '../shared/scale'
+import { readYear } from '../shared/year'
 import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
 import { startReminders } from './reminders'
@@ -30,6 +33,7 @@ import { JsonFile } from './store'
 import { health } from './services'
 import { ToolBox } from './toolbox'
 import { allTools } from './tools'
+import { battery } from './tools/system_status'
 import { findNames, knownNames } from './tools/open_app'
 import { Updates } from './updates'
 import { look } from './vision'
@@ -98,10 +102,10 @@ function start(): void {
     void hud.tick(false)
     return `Focus starts now, for ${spokenDuration(length * 60)}. I'll keep everything else for later.`
   }
-  const notify = (title: string, body: string) => {
+  const notify = (title: string, body: string, open: () => void = show) => {
     if (!Notification.isSupported()) return
     const note = new Notification({ title, body })
-    note.on('click', show)
+    note.on('click', open)
     note.show()
   }
   /** Says something the user did not ask for just now, or keeps it until they have finished focusing. */
@@ -125,6 +129,8 @@ function start(): void {
   const findPlace = async (name: string): Promise<string | null> => {
     const place = name || settings().city
     if (!place) { showMap({ title: '', stops: [], connect: false }); return null }
+    const year = readYear(name)
+    if (year !== null) { showMap({ title: '', stops: [], connect: false, year }); return null }
     const scale = name && scaleOf(name)
     if (scale) { showScale([scale.id]); return null }
     try {
@@ -140,6 +146,7 @@ function start(): void {
       focus: setFocus,
       copy: (text: string) => clipboard.writeText(text),
       map: showMap,
+      sendFile: () => sendFile(),
       scale: showScale,
       see: async (question: string, signal: AbortSignal) => {
         const { ai, screen } = settings()
@@ -155,11 +162,16 @@ function start(): void {
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
   const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what), map: (open) => { if (open) void findPlace(''); else showMap(null); return open ? 'Here is the map.' : 'The map is closed.' }, names: () => toolOn(settings(), 'open_app') ? knownNames() : [] })
   void findNames()
+  const alerts = new Alerts(new JsonFile<PcAlert[]>(join(dir, 'alerts.json'), [], (raw) => alertsSchema.parse(raw)))
   const agents = new Agents({
     data, keys, settings, tools: allTools, context,
-    finished: (agent) => announce(agent.status === 'done' ? `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.` : `The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`)
+    finished: (agent) => { alerts.add(agent.status === 'done' ? `The ${agent.name} has finished` : `The ${agent.name} could not finish`, agent.task.slice(0, 200)); announce(agent.status === 'done' ? `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.` : `The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`) }
   })
-  const updates = new Updates(settings, emit)
+  let readyVersion = ''
+  const updates = new Updates(settings, (event) => {
+    if (event.type === 'update' && event.update.state === 'ready' && event.update.next !== readyVersion) { readyVersion = event.update.next; alerts.add('An update is ready on your computer', `JARVIS ${readyVersion} installs when he is quit there.`) }
+    emit(event)
+  })
   startReminders(data, {
     notify, address: () => settings().address,
     announce: (line, reminder) => {
@@ -171,16 +183,39 @@ function start(): void {
     },
     run: (workflow) => {
       if (assistant.busy || focus.running) return false
-      void assistant.text(workflowPrompt(workflow), false)
+      void assistant.text(`Run ${workflow.name}`, false, workflow)
       return true
     }
   })
 
   const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
+  const received = join(app.getPath('downloads'), 'JARVIS')
+  const exchange = new Exchange({
+    folder: received, temp: join(app.getPath('temp'), 'jarvis-files'),
+    waiting: new JsonFile<Outgoing[]>(join(dir, 'outbox.json'), [], (raw) => z.array(z.object({ id: z.string(), name: z.string(), size: z.number(), path: z.string() })).parse(raw)),
+    received: (name, path) => {
+      emit({ type: 'notice', message: `${name} has arrived from your iPhone. It is in Downloads, in the folder JARVIS.` })
+      notify('From your iPhone', name, () => shell.showItemInFolder(path))
+    },
+    taken: (name) => { emit({ type: 'notice', message: `${name} is on your iPhone.` }); emit({ type: 'phone' }) }
+  })
+  /** Opens the window for picking files, and goes on at once. */
+  const sendFile = (): string => {
+    if (!phone.status().on) return 'No iPhone is paired yet. You can do that in Settings, under iPhone.'
+    show()
+    void dialog.showOpenDialog(win, { title: `Send to your iPhone (up to ${MAX_FILE / 1024 / 1024} MB each)`, properties: ['openFile', 'multiSelections'] }).then(async ({ filePaths }) => {
+      if (!filePaths.length) return
+      const files = await exchange.offer(filePaths)
+      emit({ type: 'notice', message: `${files.length === 1 ? files[0]!.name : `${files.length} files`} will go to your iPhone as soon as JARVIS is open there.` })
+      emit({ type: 'phone' })
+    }).catch((error: Error) => emit({ type: 'notice', message: error.message }))
+    return 'Pick the files, and I will send them to your iPhone.'
+  }
+
   const phoneFile = new JsonFile<{ key?: string }>(join(dir, 'phone.json'), {})
   const phone = new Phone({
-    data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name),
+    data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts,
     screen: async () => {
       if (!settings().screen) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
       return captureForPhone(win, (message, outside) => { emit({ type: 'notice', message }); if (outside) notify('JARVIS', message) })
@@ -195,6 +230,13 @@ function start(): void {
     changed: () => void hud.tick(false),
     connected: () => { emit({ type: 'phone' }); emit({ type: 'notice', message: 'Your iPhone is connected.' }) }
   })
+  // Once a minute, and only while a phone may ask for it.
+  setInterval(() => void (async () => {
+    if (!phone.status().on) return
+    let power: number | null = null
+    if (powerMonitor.isOnBatteryPower()) { const b = await battery(); if (typeof b === 'object' && !b.plugged_in && b.percent > 0) power = b.percent }
+    alerts.look({ ...(await hud.health()), battery: power })
+  })().catch((error: Error) => console.error('[alerts]', error.message)), 60_000)
   if (settings().phone) void phone.start().then(({ error }) => { if (error) console.error('[phone]', error) })
 
   // --- shortcut, login item, tray ---
@@ -380,16 +422,19 @@ function start(): void {
       return 'The backup is restored. What was there before is kept in the backups folder beside your data.'
     } catch { return 'That did not work. The file or the folder may be locked, or the disk full.' }
   })
-  handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy', 'tailscale']), async (action): Promise<PhoneAnswer> => {
+  handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy', 'tailscale', 'send', 'folder', 'unsend']), async (action): Promise<PhoneAnswer> => {
     if (action === 'copy') { const code = phone.code(); if (code) clipboard.writeText(code.value) }
     if (action === 'tailscale') { const app = tailscaleApp(); if (app) await shell.openPath(app); else await shell.openExternal('https://tailscale.com/download') }
+    if (action === 'send') { const said = sendFile(); if (!phone.status().on) emit({ type: 'notice', message: said }) }
+    if (action === 'folder') { await mkdir(received, { recursive: true }); await shell.openPath(received) }
+    if (action === 'unsend') for (const file of exchange.list()) exchange.cancel(file.id)
     if (action === 'off') { phone.stop(); update({ phone: false }) }
     if (action === 'pair' || action === 'renew') {
       const { on } = await phone.start()
       if (on) { if (action === 'renew') phone.renew(); if (!settings().phone) update({ phone: true }) }
-      return { status: phone.status(), code: phone.code(), away: await away() }
+      return { status: phone.status(), code: phone.code(), away: await away(), waiting: exchange.list().map((f) => f.name) }
     }
-    return { status: phone.status(), code: null, away: await away() }
+    return { status: phone.status(), code: null, away: await away(), waiting: exchange.list().map((f) => f.name) }
   })
   on('update:check', nothing, () => updates.check('user'))
   on('update:install', nothing, () => updates.install())

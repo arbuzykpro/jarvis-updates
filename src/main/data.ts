@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import type { ChatLine, Memory, Note, Reminder, Todo, Workflow } from '../shared/types'
+import type { ChatLine, Memory, Note, Reminder, Suggestion, Todo, Workflow } from '../shared/types'
 import type { Repeat } from '../shared/repeat'
 import { JsonFile } from './store'
 
@@ -21,6 +21,7 @@ export class DataStore {
   readonly conversation: JsonFile<ChatLine[]>
   readonly workflows: JsonFile<Workflow[]>
   readonly agentRuns: JsonFile<AgentRun[]>
+  readonly suggestions: JsonFile<Suggestion[]>
   /** The reminder that came due last, so it can be snoozed. */
   lastDue = ''
   /** Goes up with every change, so the interface knows when to reload. */
@@ -38,10 +39,11 @@ export class DataStore {
     this.conversation = list('conversation')
     this.workflows = list('workflows', STARTER_WORKFLOWS)
     this.agentRuns = list('agent-runs')
+    this.suggestions = list('suggestions')
   }
   /** Back to how JARVIS was on the first day. */
   clear(): void {
-    for (const list of [this.memories, this.notes, this.todos, this.reminders, this.conversation, this.agentRuns]) list.set([])
+    for (const list of [this.memories, this.notes, this.todos, this.reminders, this.conversation, this.agentRuns, this.suggestions]) list.set([])
     this.workflows.set(STARTER_WORKFLOWS)
     this.lastDue = ''
   }
@@ -52,6 +54,24 @@ export class DataStore {
     this.memories.update((all) => [...all, memory])
     return memory
   }
+  /** Keeps a fact for the user to decide on. False when it is known, was turned down, or looks like a secret. */
+  suggest(text: string, replaces?: string): boolean {
+    if (SECRET.test(text)) return false
+    const old = replaces ? this.memories.get().find((m) => m.text.toLowerCase() === replaces.trim().toLowerCase()) : undefined
+    if ([...this.memories.get(), ...this.suggestions.get()].some((m) => m !== old && alike(m.text, text))) return false
+    if (this.suggestions.get().filter((s) => !s.dropped).length >= 10) return false
+    this.suggestions.update((all) => [...all, { id: newId(), text, createdAt: Date.now(), ...(old ? { replaces: old.id } : {}) }].slice(-200))
+    return true
+  }
+  /** Only the user can call this, with a button. */
+  decide(id: string, keep: boolean): void {
+    const found = this.suggestions.get().find((s) => s.id === id && !s.dropped)
+    if (!found) return
+    if (!keep) { this.suggestions.update((all) => all.map((s) => (s.id === id ? { ...s, dropped: true } : s))); return }
+    if (found.replaces) this.memories.update((all) => all.filter((m) => m.id !== found.replaces))
+    this.addMemory(found.text)
+    this.suggestions.update((all) => all.filter((s) => s.id !== id))
+  }
   addReminder(text: string, dueAt: number, repeat?: Repeat): Reminder {
     const reminder: Reminder = { id: newId(), kind: 'reminder', text, dueAt, ...(repeat ? { repeat } : {}) }
     this.reminders.update((all) => [...all, reminder])
@@ -60,6 +80,15 @@ export class DataStore {
   addLines(...lines: ChatLine[]): void {
     this.conversation.update((all) => [...all, ...lines.map((l) => ({ at: Date.now(), ...l }))].slice(-HISTORY_LIMIT))
   }
+}
+
+const SECRET = /pass(?:word|code|phrase)|\bpin\b|\bcvv\b|api.?key|secret|token|card number|iban|\d[\d -]{6,}\d/i
+const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter((w) => !/^(?:the|a|an|is|has|have|user|my|their|his|her|they|he|she|i|and|to|in|of|called|named)$/.test(w)) ?? [])
+/** Nearly the same fact in other words. */
+function alike(a: string, b: string): boolean {
+  const [x, y] = [words(a), words(b)]
+  const both = [...x].filter((w) => y.has(w)).length
+  return both > 0 && both / Math.max(x.size, y.size) > 0.79
 }
 
 export const newId = (): string => randomUUID().slice(0, 8)

@@ -1,5 +1,5 @@
 import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
-import { workflowPrompt, type Change, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Snapshot, type UpdateStatus } from '../../shared/types'
+import { type Change, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
 import type { World } from './world'
@@ -209,6 +209,8 @@ export class Views {
     const text = this.input('Something JARVIS should always know')
     const list = el('ul')
     body.append(this.form([text], 'Remember', async () => text.value.trim().length > 1 && this.change({ do: 'memory.add', text: text.value.trim() })))
+    const ideas = el('ul', { className: 'ideas' })
+    body.append(ideas)
     const about = el('p')
     const map = new MemoryMap((star) => {
       about.textContent = star ? `${star.kind === 'note' ? 'Note' : 'Memory'}: ${star.text}` : HOW
@@ -219,7 +221,10 @@ export class Views {
     const HOW = 'Bright stars are memories, orange ones are notes. Lines join those that share words. Click a star to read it.'
     about.textContent = HOW
     body.append(el('div', { className: 'columns memory' }, el('div', {}, map.canvas, about), list))
-    return (d) => { map.set([...d.memories.map((m) => ({ id: m.id, text: m.text, kind: 'memory' as const })), ...d.notes.map((n) => ({ id: n.id, text: n.text, kind: 'note' as const }))]); list.replaceChildren(...(d.memories.length ? d.memories.toReversed().map((m) => { const row = item(m.text, `Since ${day(m.createdAt)}`, twice('Forget', () => void this.change({ do: 'memory.delete', id: m.id }), `Forget ${m.text}`)); row.dataset.id = m.id; return row }) : [empty('Nothing remembered yet. Add something above, or say “Remember that…”.')])) }
+    return (d) => {
+      ideas.hidden = !d.suggestions.length
+      ideas.replaceChildren(...d.suggestions.map((s) => { const old = s.replaces && d.memories.find((m) => m.id === s.replaces); return item(s.text, old ? `Shall I remember this instead of “${old.text}”?` : 'Shall I remember this?', button('Remember', () => void this.change({ do: 'suggestion.keep', id: s.id }), 'main'), button('No thanks', () => void this.change({ do: 'suggestion.drop', id: s.id }))) }))
+      map.set([...d.memories.map((m) => ({ id: m.id, text: m.text, kind: 'memory' as const })), ...d.notes.map((n) => ({ id: n.id, text: n.text, kind: 'note' as const }))]); list.replaceChildren(...(d.memories.length ? d.memories.toReversed().map((m) => { const row = item(m.text, `Since ${day(m.createdAt)}`, twice('Forget', () => void this.change({ do: 'memory.delete', id: m.id }), `Forget ${m.text}`)); row.dataset.id = m.id; return row }) : [empty('Nothing remembered yet. Add something above, or say “Remember that…”.')])) }
   }
 
   private notes(body: HTMLElement): (d: Snapshot) => void {
@@ -260,23 +265,24 @@ export class Views {
     let editing: string | undefined
     const name = this.input('Name', 'text', 80)
     const steps = el('textarea', { rows: 5, maxLength: 4000, placeholder: 'One step per line, in your own words', ariaLabel: 'Steps' })
+    const say = el('input', { type: 'text', maxLength: 300, placeholder: 'When I say… (good night, bedtime)', ariaLabel: 'Phrases that start it, with commas between them' })
     const when = choose('Run by itself', { '': 'Only when I start it', daily: 'Every day at', weekdays: 'Weekdays at' })
     const time = el('input', { type: 'time', value: '08:00', ariaLabel: 'Time' })
     when.onchange = () => { time.hidden = !when.value }
     const save = el('button', { type: 'submit', className: 'main' }, 'Save workflow')
     const cancel = button('Cancel', () => edit())
-    const edit = (id?: string, title = '', lines: string[] = [], schedule?: Schedule) => { when.value = schedule?.repeat ?? ''; time.value = schedule?.time ?? '08:00'; time.hidden = !schedule; editing = id; name.value = title; steps.value = lines.join('\n'); save.textContent = id ? 'Save changes' : 'Save workflow'; cancel.hidden = !id; if (id) steps.focus() }
+    const edit = (id?: string, title = '', lines: string[] = [], schedule?: Schedule, phrases: string[] = []) => { say.value = phrases.join(', '); when.value = schedule?.repeat ?? ''; time.value = schedule?.time ?? '08:00'; time.hidden = !schedule; editing = id; name.value = title; steps.value = lines.join('\n'); save.textContent = id ? 'Save changes' : 'Save workflow'; cancel.hidden = !id; if (id) steps.focus() }
     const list = el('ul')
     edit()
     body.append(el('div', { className: 'columns' }, list, el('form', { className: 'stack', onsubmit: (event) => {
       event.preventDefault()
       const lines = steps.value.split('\n').map((s) => s.trim()).filter(Boolean)
       if (!name.value.trim() || !lines.length) { this.host.notice('A workflow needs a name and at least one step.'); return }
-      void this.change({ do: 'workflow.save', name: name.value.trim(), steps: lines, ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
-    } }, name, steps, el('div', { className: 'bar' }, when, time), el('p', {}, 'A scheduled workflow uses your AI key each time it runs, while JARVIS is open or in the tray.'), el('div', { className: 'bar' }, save, cancel))))
-    return (d) => list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
-      button('Run', () => this.host.ask(workflowPrompt(w)), 'main'),
-      button('Edit', () => edit(w.id, w.name, w.steps, w.schedule)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No workflows yet.')]))
+      void this.change({ do: 'workflow.save', name: name.value.trim(), steps: lines, say: say.value.split(',').map((p) => p.trim()).filter(Boolean).slice(0, 5), ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
+    } }, name, say, steps, el('div', { className: 'bar' }, when, time), el('p', {}, 'Or just tell him: “When I say good night, set the volume to 10 and pause the music.” Clear commands work without a key. Anything else uses your AI key each time.'), el('div', { className: 'bar' }, save, cancel))))
+    return (d) => list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.say?.length ? `When you say ${w.say.map((p) => `“${p}”`).join(' or ')}. ` : ''}${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
+      button('Run', () => this.host.ask(`Run ${w.name}`), 'main'),
+      button('Edit', () => edit(w.id, w.name, w.steps, w.schedule, w.say)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No workflows yet.')]))
   }
 
   private alerts(body: HTMLElement): (d: Snapshot) => void {
