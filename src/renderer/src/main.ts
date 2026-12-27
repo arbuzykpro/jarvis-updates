@@ -3,7 +3,7 @@ import './hud.css'
 import { SERVICE_NAMES, type AiName, type AppEvent, type InitData, type JarvisApi, type Todo, type VoiceName } from '../../shared/types'
 import { el } from './dom'
 import { Hud } from './hud'
-import type { FromWorker } from './listen.worker'
+import type { FromWorker, MicMode } from './listen.worker'
 import { Microphone } from './mic'
 import { icon } from './icons'
 import { Player } from './player'
@@ -40,6 +40,7 @@ const player = new Player({
   onSentence: (text) => {
     setMood('speaking')
     subtitle('jarvis', text)
+    views.heard(text)
     if (data.settings.bargeIn && !data.settings.muted && (voiceTurn || data.settings.wakeWord) && mic.mode !== 'barge') void setMic('barge', true)
   },
   onDone: (turn, expectsReply) => {
@@ -50,7 +51,7 @@ const player = new Player({
   }
 })
 const mic = new Microphone(onMic, () => api.requestMicrophone(), () => { if (mood === 'listening') rest(); notice(micMessage(), true) })
-const panel = new SettingsPanel($<HTMLDialogElement>('settings'), api, () => data)
+const panel = new SettingsPanel($<HTMLDialogElement>('settings'), api, () => data, learnWord)
 
 stage.readLevel = () => {
   if (preview) return 0.35 + 0.35 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 370)
@@ -70,9 +71,9 @@ function setMood(next: Mood): void {
 
 const micMessage = () => `I can't hear the microphone, ${data.settings.address}. Please check that it is connected and that access is allowed.`
 
-async function setMic(mode: 'off' | 'wake' | 'listen' | 'barge', quiet = false): Promise<boolean> {
+async function setMic(mode: MicMode, quiet = false): Promise<boolean> {
   try {
-    await mic.setMode(mode, data.settings.microphoneId, data.settings.wakeSensitivity)
+    await mic.setMode(mode, data.settings.microphoneId, { sensitivity: data.settings.wakeSensitivity, heyJarvis: data.settings.heyJarvis, words: data.settings.wakeWords })
     return true
   } catch (error) {
     console.warn('microphone:', (error as Error).message)
@@ -81,7 +82,22 @@ async function setMic(mode: 'off' | 'wake' | 'listen' | 'barge', quiet = false):
   }
 }
 
+let learned: ((sample: string | null) => void) | null = null
+/** Records one word for the settings. Gives null when the microphone is not available. */
+async function learnWord(): Promise<string | null> {
+  learned?.(null)
+  if (mood === 'speaking' || mood === 'thinking') interrupt()
+  setMood('idle')
+  const answer = new Promise<string | null>((done) => { learned = done })
+  if (!(await setMic('learn', true))) learned?.(null)
+  const sample = await answer
+  learned = null
+  rest()
+  return sample
+}
+
 function rest(): void {
+  learned?.(null)
   setMood('idle')
   void setMic(data.settings.wakeWord && !data.settings.muted ? 'wake' : 'off', true)
 }
@@ -112,6 +128,7 @@ function pushToTalk(): void {
 function onMic(message: FromWorker): void {
   switch (message.type) {
     case 'level': micLevel = Math.min(1, message.level * 9); break
+    case 'learned': learned?.(message.sample); break
     case 'wake': if (mood === 'idle') listen(); break
     case 'barge':
       if (mood !== 'speaking') break
@@ -149,6 +166,10 @@ function onEvent(event: AppEvent): void {
       notice(event.message, text ? { label: 'Snooze 10 min', run: () => void api.change({ do: 'reminder.add', text, dueAt: Date.now() + 600_000 }).then(() => notice('I will bring it back in 10 minutes.')) } : event.action ?? false, event.action === 'restart' || !!text)
       break
     }
+    case 'map':
+      if (event.story) { views.story = event.story; if (views.current === 'map') views.showStory(); else show('map') }
+      else if (views.current === 'map') show('home')
+      break
     case 'alert': chime('alert'); break
     case 'mini': setMini(event.on); break
     case 'update': data.update = event.update; views.updated(); panel.updated(); break
@@ -180,7 +201,7 @@ function onEvent(event: AppEvent): void {
       const before = data.settings
       data.settings = event.settings
       applySettings()
-      const micChanged = before.wakeWord !== event.settings.wakeWord || before.microphoneId !== event.settings.microphoneId || before.wakeSensitivity !== event.settings.wakeSensitivity
+      const micChanged = before.wakeWord !== event.settings.wakeWord || before.microphoneId !== event.settings.microphoneId || before.wakeSensitivity !== event.settings.wakeSensitivity || before.heyJarvis !== event.settings.heyJarvis || JSON.stringify(before.wakeWords) !== JSON.stringify(event.settings.wakeWords)
       if (event.settings.muted && !before.muted) {
         if (mood === 'speaking' || mood === 'thinking') interrupt()
         if (mood !== 'boot') rest()
@@ -328,7 +349,7 @@ async function openSettings(...where: Parameters<SettingsPanel['open']>): Promis
 function show(view: ViewName, detail = ''): void {
   hud.show(view)
   if (view !== 'search') $<HTMLInputElement>('query').value = ''
-  if (view === 'home') views.current = 'home'
+  if (view === 'home') views.close()
   else void views.open(view, detail)
 }
 
@@ -352,7 +373,7 @@ query.onkeydown = (event) => {
   else if (event.key === 'Escape') { event.stopPropagation(); query.blur(); if (views.current === 'search') show('home') }
 }
 
-const HINTS = ['remind me every weekday at 8 am to take my bag', 'start focus for 45 minutes', 'what is 15 percent of 240?', 'set a timer for 10 minutes', 'what\'s the news?', 'add call the dentist to my tasks', 'will it rain tomorrow?', 'open YouTube', 'brief me']
+const HINTS = ['remind me every weekday at 8 am to take my bag', 'start focus for 45 minutes', 'what is 15 percent of 240?', 'set a timer for 10 minutes', 'what\'s the news?', 'add call the dentist to my tasks', 'will it rain tomorrow?', 'open YouTube', 'brief me', 'show me Mount Everest on the map', 'what is on my screen?']
 let hint = Math.floor(Math.random() * HINTS.length)
 function toggleTyping(open = !!$('typing').hidden): void {
   $('typing').hidden = !open

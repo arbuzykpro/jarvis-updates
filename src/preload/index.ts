@@ -17,6 +17,7 @@ const api: JarvisApi = {
   snapshot: () => ipcRenderer.invoke('snapshot'),
   change: (change) => ipcRenderer.invoke('change', change),
   tell: (what) => ipcRenderer.send('tell', what),
+  findPlace: (name) => ipcRenderer.invoke('map:find', name),
   checkForUpdates: () => ipcRenderer.send('update:check'),
   installUpdate: () => ipcRenderer.send('update:install'),
   editPersonality: () => ipcRenderer.send('personality:edit'),

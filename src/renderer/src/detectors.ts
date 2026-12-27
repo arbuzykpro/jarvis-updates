@@ -36,6 +36,10 @@ export class WakeDetector {
   private mel = new Float32Array(WINDOW * MEL).fill(1)
   private features = new Float32Array(HISTORY * EMBEDDING)
   private steps = 0
+  /** Off when only taught words count. */
+  heyJarvis = true
+  /** Everything heard in the last call, for words the user has taught. */
+  heard: Float32Array[] = []
   constructor(private readonly melModel: Session, private readonly embeddingModel: Session, private readonly wakeModel: Session) {}
   reset(): void {
     this.pending = []
@@ -48,6 +52,7 @@ export class WakeDetector {
   async feed(samples: Float32Array): Promise<number> {
     for (const s of samples) this.pending.push(s * 32767)
     let score = 0
+    this.heard = []
     while (this.pending.length >= STEP) score = Math.max(score, await this.step(this.pending.splice(0, STEP)))
     return score
   }
@@ -62,7 +67,8 @@ export class WakeDetector {
     this.features.copyWithin(0, EMBEDDING)
     this.features.set(embedding, this.features.length - EMBEDDING)
     // Until the history is filled with real audio, the score means nothing.
-    if (++this.steps < HISTORY) return 0
+    this.heard.push(embedding)
+    if (++this.steps < HISTORY || !this.heyJarvis) return 0
     return (await one(this.wakeModel, this.features, [1, HISTORY, EMBEDDING]))[0]!
   }
 }

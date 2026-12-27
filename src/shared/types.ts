@@ -18,6 +18,10 @@ export const settingsSchema = z.object({
   shortcut: z.string().min(1).max(60),
   wakeWord: z.boolean(),
   wakeSensitivity: z.number().min(0).max(1),
+  /** Whether “Hey Jarvis” wakes him, beside the words the user has taught. */
+  heyJarvis: z.boolean(),
+  /** Taught words: how each recording sounds, not the recording itself. */
+  wakeWords: z.array(z.object({ name: z.string().trim().min(1).max(40), samples: z.array(z.string().max(12_000).regex(/^[A-Za-z0-9+/=]+$/)).min(1).max(5) })).max(5),
   bargeIn: z.boolean(),
   followUp: z.boolean(),
   microphoneId: z.string().max(300),
@@ -54,6 +58,8 @@ export const defaultSettings: Settings = {
   shortcut: 'CommandOrControl+Shift+J',
   wakeWord: false,
   wakeSensitivity: 0.5,
+  heyJarvis: true,
+  wakeWords: [],
   bargeIn: true,
   followUp: true,
   microphoneId: 'default',
@@ -109,6 +115,10 @@ export interface Agent {
 /** One line of the intelligence feed. `act` is what a click opens. */
 export interface FeedItem { icon: string; title: string; sub: string; tag: 'INFO' | 'WARN' | 'TIP' | 'LIVE' | ''; tone: 'cyan' | 'amber' | 'green' | 'red' | 'blue' | 'purple'; act: string }
 export interface Forecast { place: string; now: { sky: string; celsius: number; feels: number; humidity: number; wind: number }; days: { date: string; sky: string; high: number; low: number; rain: number }[] }
+/** One place on the map. `box` is west, south, east, north. */
+export interface MapStop { name: string; full: string; lon: number; lat: number; box?: [number, number, number, number]; country?: string; what?: string; when?: string }
+/** Places in the order of events. `connect` draws the way between them. */
+export interface MapStory { title: string; stops: MapStop[]; connect: boolean }
 export interface ServiceCard { id: string; name: string; state: string; on: boolean }
 export interface UpdateStatus { state: 'unsupported' | 'unset' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'failed'; version: string; next: string; percent: number; message: string }
 
@@ -174,6 +184,8 @@ export type AppEvent =
   /** `voiceOnly` means the reply carries on as text. */
   | { type: 'error'; kind: ErrorKind; message: string; voiceOnly?: boolean }
   | { type: 'notice'; message: string; action?: 'restart' | 'settings'; snooze?: string }
+  /** Opens the map with this story, or closes it with null. */
+  | { type: 'map'; story: MapStory | null }
   | { type: 'alert' }
   | { type: 'mini'; on: boolean }
   | { type: 'update'; update: UpdateStatus }
@@ -236,6 +248,8 @@ export interface JarvisApi {
   change(change: Change): Promise<{ snapshot: Snapshot; error: string | null }>
   /** Speaks a summary made from real data, without using the AI. */
   tell(what: 'briefing' | 'weather'): void
+  /** Finds a place and opens the map there. Empty means the user's own city. Returns what went wrong, or null. */
+  findPlace(name: string): Promise<string | null>
   checkForUpdates(): void
   installUpdate(): void
   editPersonality(): void

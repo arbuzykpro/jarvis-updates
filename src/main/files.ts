@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { extname, join, resolve, sep } from 'node:path'
 import { app, protocol } from 'electron'
+import { mapFile } from './tiles'
 
 const root = () => (app.isPackaged ? process.resourcesPath : app.getAppPath())
 export const iconPath = () => (app.isPackaged ? join(root(), 'icon.png') : join(root(), 'build', 'icon.png'))
@@ -54,6 +55,8 @@ export function serveFiles(): void {
   protocol.handle('app', async (req) => {
     const url = new URL(req.url)
     if (url.host !== 'jarvis') return new Response('Not found', { status: 404 })
+    const part = await mapFile(url.pathname)
+    if (part) return part
     try {
       const file = resolve(base, `.${decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)}`)
       if (!file.startsWith(base + sep)) return new Response('Forbidden', { status: 403 })

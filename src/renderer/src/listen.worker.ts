@@ -5,13 +5,15 @@ import embeddingUrl from '../../../node_modules/openwakeword-wasm-browser/models
 import wakeUrl from '../../../node_modules/openwakeword-wasm-browser/models/hey_jarvis_v0.1.onnx?url'
 import melUrl from '../../../node_modules/openwakeword-wasm-browser/models/melspectrogram.onnx?url'
 import { VoiceDetector, WakeDetector } from './detectors'
+import { WordLearner, WordSpotter, type TaughtWord } from './words'
 import { encodeWav, Segmenter, type SegmentEvent } from './segmenter'
 
-export type MicMode = 'off' | 'wake' | 'listen' | 'barge'
-export type ToWorker = { type: 'port'; port: MessagePort } | { type: 'mode'; mode: MicMode; sensitivity: number } | { type: 'finish' }
+export type MicMode = 'off' | 'wake' | 'listen' | 'barge' | 'learn'
+export interface WakeOptions { sensitivity: number; heyJarvis: boolean; words: TaughtWord[] }
+export type ToWorker = { type: 'port'; port: MessagePort } | { type: 'mode'; mode: MicMode; wake?: WakeOptions } | { type: 'finish' }
 export type FromWorker =
   | { type: 'level'; level: number } | { type: 'speech' } | { type: 'barge' } | { type: 'timeout' }
-  | { type: 'utterance'; wav: ArrayBuffer } | { type: 'wake' } | { type: 'failed'; message: string }
+  | { type: 'utterance'; wav: ArrayBuffer } | { type: 'wake' } | { type: 'learned'; sample: string } | { type: 'failed'; message: string }
 
 ort.env.wasm.numThreads = 1
 ort.env.wasm.wasmPaths = { wasm: new URL(wasmUrl, self.location.href).href }
@@ -23,15 +25,18 @@ const load = async (url: string) =>
 const segmenter = new Segmenter()
 let mode: MicMode = 'off'
 let threshold = 0.5
+let hey = true
 let voice: VoiceDetector | null = null
 let wake: WakeDetector | null = null
 let cooldown = 0
+let spotter = new WordSpotter()
+let learner = new WordLearner()
 
 const ready = load(vadUrl).then((s) => { voice = new VoiceDetector(s) })
 ready.catch((e: unknown) => post({ type: 'failed', message: String(e) }))
 let wakeLoading: Promise<void> | null = null
 const loadWake = () => (wakeLoading ??= Promise.all([load(melUrl), load(embeddingUrl), load(wakeUrl)])
-  .then(([a, b, c]) => { wake = new WakeDetector(a!, b!, c!) })
+  .then(([a, b, c]) => { wake = new WakeDetector(a!, b!, c!); wake.heyJarvis = hey })
   .catch((e: unknown) => { wakeLoading = null; post({ type: 'failed', message: String(e) }) }))
 
 const queue: Float32Array[] = []
@@ -54,8 +59,17 @@ async function handle(frame: Float32Array): Promise<void> {
   if (mode === 'off') return
   if (mode === 'wake') {
     const score = wake ? await wake.feed(frame) : 0
+    const word = wake?.heard.some((e) => spotter.feed(e) > 0) ?? false
     if (cooldown > 0) cooldown--
-    else if (score > threshold && mode === 'wake') { cooldown = 40; wake?.reset(); post({ type: 'wake' }) }
+    else if ((word || score > threshold) && mode === 'wake') { cooldown = 40; wake?.reset(); spotter.reset(); post({ type: 'wake' }) }
+    return
+  }
+  if (mode === 'learn') {
+    await loadWake()
+    if (!wake) return
+    await wake.feed(frame)
+    const sample = learner.feed(await voice!.feed(frame), wake.heard)
+    if (sample && mode === 'learn') { mode = 'off'; post({ type: 'learned', sample }) }
     return
   }
   const rms = Math.sqrt(frame.reduce((n, s) => n + s * s, 0) / frame.length)
@@ -90,9 +104,15 @@ self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
   } else {
     if (data.mode !== mode) { queue.length = 0; voice?.reset(); wake?.reset() }
     mode = data.mode
+    if (data.mode === 'learn') learner = new WordLearner()
     // Sensitivity 0..1 maps to a score threshold of 0.9..0.1.
-    threshold = 0.9 - data.sensitivity * 0.8
+    if (data.wake) {
+      threshold = 0.9 - data.wake.sensitivity * 0.8
+      spotter = new WordSpotter(data.wake.words, data.wake.sensitivity)
+      if (wake) wake.heyJarvis = data.wake.heyJarvis
+      hey = data.wake.heyJarvis
+    }
     segmenter.setMode(mode === 'listen' || mode === 'barge' ? mode : 'off')
-    if (mode === 'wake') void loadWake()
+    if (mode === 'wake' || mode === 'learn') void loadWake()
   }
 }

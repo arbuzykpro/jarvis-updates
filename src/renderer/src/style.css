@@ -70,3 +70,5 @@ dialog .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 dialog ul { list-style: none; margin: 0; padding: 0; }
 dialog li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; user-select: text; overflow-wrap: anywhere; }
 .good { color: #4fe3a5 !important; } .bad { color: #ffb45c !important; }
+
+dialog .words form { display: flex; gap: 8px; margin: 4px 0; } dialog .words form input { flex: 1; } dialog .words .good { color: var(--ok, #5fe0a0); }

@@ -69,7 +69,9 @@ JARVIS checks at the start, every six hours, when you press **Check for updates*
 | Action | How |
 | --- | --- |
 | Talk, finish early, or interrupt | `Ctrl/Cmd+Shift+J` anywhere (configurable), the microphone, or the Talk to JARVIS bar |
-| Wake word | Say "Hey Jarvis" (off by default, Settings > Talking) |
+| Wake words | Say "Hey Jarvis", or teach him up to five words of your own by saying each three times (off by default, Settings > Talking) |
+| Map | "Open the map", "show me Mount Everest on the map", or ask about an event or a journey: he opens the map and follows the story |
+| Screen | "What is on my screen?" (Settings > allow him to see the screen) |
 | Type | `Ctrl/Cmd+K` |
 | Search everything stored | `Ctrl/Cmd+F`. Enter opens the first result, or asks JARVIS if there is none |
 | Stop, or leave a tab | `Esc` |
@@ -112,7 +114,7 @@ For anything destructive, return `new NeedsConfirmation('What will happen', asyn
 
 ## Privacy
 
-Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. The names of your installed apps go along with your speech, so that they are understood, except to ElevenLabs. Switch off the ability to open apps to stop that. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
+Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. The names of your installed apps go along with your speech, so that they are understood, except to ElevenLabs. Switch off the ability to open apps to stop that. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. Places on the map are looked up with Photon, and the map itself comes from OpenFreeMap; both use OpenStreetMap data and need no key. Your own wake words are stored as sound patterns, not as recordings, and never leave this computer. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
 
 Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free tier may use what you send to improve Google's products.
 

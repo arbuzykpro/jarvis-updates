@@ -4,7 +4,7 @@ import { calculate } from './calc'
 /** What a clear command means: either a tool with its input, or a line JARVIS can say at once. */
 export type Instant =
   | { tool: string; input: Record<string, unknown>; say: (result: any) => string }
-  | { special: 'briefing' | 'weather' | 'help' }
+  | { special: 'briefing' | 'weather' | 'help' | 'map' | 'close-map' }
   | { line: string }
 
 interface Situation { now: number; city: string; address: string; waiting: boolean }
@@ -115,6 +115,10 @@ const RULES: Rule[] = [
   [/^(?:next|skip)(?: (?:this|the))?(?: (?:song|track|video))?$/i, () => media('next')],
   [/^(?:previous|last)(?: (?:song|track|video))$|^go back a (?:song|track)$/i, () => media('previous')],
 
+  [/^(?:open|show)(?: me)?(?: the| my| your)? (?:world )?map$/i, () => ({ special: 'map' })],
+  [/^(?:close|hide) (?:the |your )?map$/i, () => ({ special: 'close-map' })],
+  [/^(?:show|find|open)(?: me)? (?:where )?(.{2,80}?)(?: is)? on (?:the |a |your )?map$/i, ([, place]) => /^(?:it|this|that|them|these|those|what|how)\b|\b(?:and|then|happen\w*)\b/i.test(place!) ? null : { tool: 'show_map', input: { title: capital(place!), stops: [{ place }] }, say: (r) => `Here is ${r.shown[0]}.` }],
+  [/^(?:(?:look at|check|see|view|read|share|describe)(?: what(?:'s| is) on)? (?:my|the) screen|(?:look at|see) what(?:'s| is) on (?:my|the) screen|what(?:'s| is| do you see| can you see) on (?:my|the) screen|what am i looking at)(?: now| right now)?$/i, () => ({ tool: 'see_screen', input: { question: 'What is on this screen? Say what matters most, in two or three short sentences that will be spoken aloud.' }, say: (r) => r.seen })],
   [/^(?:google|search (?:the web|google|online|the internet) for) (.{1,280})$/i, ([, search]) => ({ tool: 'open_website', input: { search }, say: () => `Here is what the web says about ${search}.` })],
   // "Click launch in Prism Launcher" or "press the launch button".
   [/^(double[ -])?(?:click|press|hit|push|tap)(?: on)? (?:the )?(.{1,60}?)(?: button)? (?:in|inside|on) (?:the )?(.{2,60}?)(?: app| window)?$|^(?:click|press|hit|push|tap)(?: on)? (?:the )?(.{1,60}?) button$/i, ([, twice, control, window, alone]) => /\b(?:and|then|key|enter|ctrl|alt|shift)\b/i.test(`${control ?? alone} ${window ?? ''}`) ? null : { tool: 'click', input: { control: control ?? alone, ...(window ? { window } : {}), ...(twice ? { double: true } : {}) }, say: (r) => r.said }],
