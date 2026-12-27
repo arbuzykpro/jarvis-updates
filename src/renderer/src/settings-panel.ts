@@ -35,7 +35,7 @@ export class SettingsPanel {
   private async change(patch: Partial<Settings>): Promise<string | null> {
     return (await this.api.updateSettings(patch)).error
   }
-  private check(key: 'wakeWord' | 'heyJarvis' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen' | 'control', label: string, hint = ''): HTMLElement {
+  private check(key: 'wakeWord' | 'heyJarvis' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen' | 'control' | 'remote', label: string, hint = ''): HTMLElement {
     const input = el('input', { type: 'checkbox', checked: this.state().settings[key], onchange: () => void this.change({ [key]: input.checked }) })
     input.dataset.check = key
     return row(label, input, hint)
@@ -257,7 +257,7 @@ export class SettingsPanel {
     const ask = async (action: 'status' | 'pair' | 'renew' | 'off' | 'tailscale' | 'send' | 'folder' | 'unsend') => { try { show(await this.api.phone(action)) } catch { line.textContent = 'That did not work. Please try again.' } }
     this.phoneSeen = () => { if (line.isConnected) void ask('status') }
     void ask('status')
-    return el('section', { id: 'set-phone' }, el('h2', {}, 'iPhone'), el('p', {}, 'Your iPhone can control this computer and share memories, notes, tasks and reminders with it, while JARVIS is running here.'), line, picture, el('div', { className: 'buttons' }, pair, off, renew), el('h3', {}, 'Files'), files, el('div', { className: 'buttons' }, send, folder, unsend), el('h3', {}, 'Away from home'), far, steps, el('div', { className: 'buttons' }, tail, again))
+    return el('section', { id: 'set-phone' }, el('h2', {}, 'iPhone'), el('p', {}, 'Your iPhone can control this computer and share memories, notes, tasks and reminders with it, while JARVIS is running here.'), line, picture, this.check('remote', 'Use my iPhone as a remote', 'Off until you allow it. The paired iPhone can then move the mouse, click and type here, like a touchpad and keyboard. Whoever holds your unlocked iPhone can do that too.'), el('div', { className: 'buttons' }, pair, off, renew), el('h3', {}, 'Files'), files, el('div', { className: 'buttons' }, send, folder, unsend), el('h3', {}, 'Away from home'), far, steps, el('div', { className: 'buttons' }, tail, again))
   }
 
   private look(): HTMLElement {

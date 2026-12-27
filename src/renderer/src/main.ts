@@ -33,7 +33,7 @@ let revision = -1
 const hud = new Hud($('hud'), onHud)
 const stage = new Stage(hud)
 stage.onFrame = light
-const views = new Views($('view'), { api, act: onHud, ask: send, notice: (text) => notice(text), update: () => data.update, services: () => hud.services })
+const views = new Views($('view'), { api, act: onHud, ask: send, notice: (text) => notice(text), update: () => data.update, services: () => hud.services, settings: () => data.settings, set: async (patch) => { data.settings = (await api.updateSettings(patch)).settings } })
 const sounds = new Sounds()
 const chime = (name: Parameters<Sounds['play']>[0]) => { if (!data.settings.muted) sounds.play(name) }
 const player = new Player({
@@ -334,6 +334,7 @@ function onHud(act: string): void {
   else if (kind === 'settings') void openSettings(name === 'keys' || name === 'voice' || name === 'general' || name === 'data' || name === 'updates' ? name : 'top')
   else if (kind === 'service') void useService(name as AiName | VoiceName)
   else if (kind === 'talk') pushToTalk()
+  else if (kind === 'document') { api.cancel(player.stop()); void setMic('off', true); setMood('thinking'); api.askDocument(act.slice(9)) }
   else if (kind === 'type') toggleTyping(true)
   else if (act === 'window:minimize') api.windowAction('minimize')
   else if (act === 'window:close') api.windowAction('close')
@@ -341,7 +342,7 @@ function onHud(act: string): void {
   else if (act === 'window:mini') api.windowAction('mini')
   else if (kind === 'focus') api.focus()
   else if (kind === 'mute') void api.updateSettings({ muted: !data.settings.muted }).then(({ settings }) => notice(settings.muted ? `I'm muted, ${settings.address}. Reminders still appear on the screen.` : `I'm listening again, ${settings.address}.`))
-  else if (kind === 'briefing' || kind === 'weather') { player.stop(); void setMic('off', true); setMood('thinking'); api.tell(kind) }
+  else if (kind === 'briefing' || kind === 'weather' || kind === 'review') { player.stop(); void setMic('off', true); setMood('thinking'); api.tell(kind) }
 }
 
 /** Settings need the full window. */
@@ -377,7 +378,17 @@ query.onkeydown = (event) => {
   else if (event.key === 'Escape') { event.stopPropagation(); query.blur(); if (views.current === 'search') show('home') }
 }
 
-const HINTS = ['remind me every weekday at 8 am to take my bag', 'start focus for 45 minutes', 'what is 15 percent of 240?', 'set a timer for 10 minutes', 'what\'s the news?', 'add call the dentist to my tasks', 'will it rain tomorrow?', 'open YouTube', 'brief me', 'show me Mount Everest on the map', 'what is on my screen?']
+// A document can be dropped anywhere.
+addEventListener('dragover', (event) => { if (event.dataTransfer?.types.includes('Files')) { event.preventDefault(); document.body.classList.add('dropping') } })
+addEventListener('dragleave', (event) => { if (!event.relatedTarget) document.body.classList.remove('dropping') })
+addEventListener('drop', (event) => {
+  event.preventDefault()
+  document.body.classList.remove('dropping')
+  const file = event.dataTransfer?.files[0]
+  if (file && mood !== 'boot' && !isMini()) void views.openFile(file)
+})
+
+const HINTS = ['evening review', 'track a habit called drink water', 'interpret between English and Spanish', 'remind me every weekday at 8 am to take my bag', 'start focus for 45 minutes', 'what is 15 percent of 240?', 'set a timer for 10 minutes', 'what\'s the news?', 'add call the dentist to my tasks', 'will it rain tomorrow?', 'open YouTube', 'brief me', 'show me Mount Everest on the map', 'what is on my screen?']
 let hint = Math.floor(Math.random() * HINTS.length)
 function toggleTyping(open = !!$('typing').hidden): void {
   $('typing').hidden = !open

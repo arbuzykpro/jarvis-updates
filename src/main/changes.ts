@@ -1,5 +1,7 @@
 import type { Change } from '../shared/types'
 import { usablePhrase } from '../shared/routine'
+import { logged } from '../shared/habits'
+import { ticked } from '../shared/review'
 import type { Agents } from './agents'
 import { newId, type DataStore } from './data'
 
@@ -12,7 +14,7 @@ export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'st
   const createdAt = Date.now()
   switch (c.do) {
     case 'todo.add': data.todos.update((all) => [...all, { id: newId(), text: c.text, done: false, createdAt, ...(c.dueAt ? { dueAt: c.dueAt } : {}) }]); break
-    case 'todo.set': data.todos.update((all) => all.map((t) => (t.id === c.id ? { ...t, done: c.done } : t))); break
+    case 'todo.set': data.todos.update((all) => all.map((t) => (t.id === c.id ? ticked(t, c.done) : t))); break
     case 'todo.delete': data.todos.update(without(c.id)); break
     case 'reminder.add':
       if (c.dueAt <= createdAt) return 'That time has already passed.'
@@ -31,6 +33,13 @@ export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'st
       data.workflows.update((all) => put(all, { id: c.id ?? newId(), name: c.name, say: c.say?.length ? c.say : undefined, steps: c.steps, schedule: c.schedule, lastRun: c.schedule ? createdAt : undefined }))
       break
     case 'workflow.delete': data.workflows.update(without(c.id)); break
+    case 'habit.add':
+      if (data.habits.get().some((h) => h.text.toLowerCase() === c.text.toLowerCase())) return 'You already track that.'
+      if (data.habits.get().length >= 30) return 'That is enough habits for one person. Delete one first.'
+      data.habits.update((all) => [...all, { id: newId(), text: c.text, createdAt, log: {} }])
+      break
+    case 'habit.log': data.habits.update((all) => all.map((h) => (h.id === c.id ? logged(h, c.by, createdAt) : h))); break
+    case 'habit.delete': data.habits.update(without(c.id)); break
     case 'conversation.clear': data.conversation.set([]); break
     case 'agent.run': return agents.start(c.id, c.task)
     case 'agent.stop': agents.stop(c.id); break

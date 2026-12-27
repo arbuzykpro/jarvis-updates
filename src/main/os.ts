@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { join } from 'node:path'
 
 /**
@@ -22,6 +22,11 @@ export function powershell(script: string, env: Record<string, string> = {}, tim
   const exe = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const full = `$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; ${script}`
   return run(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(full, 'utf16le').toString('base64')], env, timeout)
+}
+/** The same, for a fixed script that goes on reading lines until its input ends. */
+export function powershellLive(script: string): ChildProcessWithoutNullStreams {
+  const exe = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  return spawn(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(`$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; ${script}`, 'utf16le').toString('base64')], { windowsHide: true })
 }
 export const osascript = (script: string, ...args: string[]): Promise<string> => run('/usr/bin/osascript', ['-e', script, ...args])
 export const mac = (file: '/usr/bin/open' | '/usr/bin/pmset' | '/bin/ls', args: string[]): Promise<string> => run(file, args)

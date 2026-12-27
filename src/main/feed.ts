@@ -1,8 +1,9 @@
+import type { Habit } from '../shared/habits'
 import type { Agent, FeedItem, HudData, Reminder, Todo, UpdateStatus } from '../shared/types'
 
 export interface Facts {
   suggestions?: number
-  now: number; todos: Todo[]; reminders: Reminder[]; agents: Agent[]; update: UpdateStatus
+  now: number; todos: Todo[]; reminders: Reminder[]; habits?: Habit[]; agents: Agent[]; update: UpdateStatus
   cpu: number; ram: number; disk: number; diskFreeGb: number; online: boolean
   weather: HudData['weather']; missing: string[]; declined: string[]
 }

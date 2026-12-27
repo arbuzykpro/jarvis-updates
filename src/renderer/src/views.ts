@@ -1,15 +1,19 @@
+import { doneOn, recent, streak, type Habit } from '../../shared/habits'
+import { LANG_CODES, langName, type Lang } from '../../shared/languages'
+import { PERSONALITIES, PRESETS, togglePreset, type Personality } from '../../shared/style'
 import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
-import { type Change, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Snapshot, type UpdateStatus } from '../../shared/types'
+import { type Change, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Settings, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
 import type { World } from './world'
 import { MemoryMap } from './map'
+import { READABLE, readFile } from './reader'
 
-export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'tools', 'workflows', 'alerts', 'system', 'weather', 'map', 'search'] as const
+export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'weather', 'map', 'search'] as const
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', weather: 'Weather', map: 'Map', search: 'Search' }
+const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', weather: 'Weather', map: 'Map', search: 'Search' }
 
 interface Host {
   api: JarvisApi
@@ -19,6 +23,8 @@ interface Host {
   notice: (text: string) => void
   update: () => UpdateStatus
   services: () => ServiceCard[]
+  settings: () => Settings
+  set: (patch: Partial<Settings>) => Promise<void>
 }
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 const moment = (ms: number) => new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -30,7 +36,7 @@ const button = (label: string, onclick: () => void, className = '') => el('butto
 const item = (main: Node | string, small: string, ...actions: Node[]) => el('li', {}, el('div', { className: 'grow' }, el('b', {}, main), ...(small ? [el('small', {}, small)] : [])), ...actions)
 const choose = (label: string, options: Record<string, string>) => el('select', { ariaLabel: label }, ...Object.entries(options).map(([value, text]) => el('option', { value }, text)))
 const COMMANDS: [string, string, string][] = [
-  ['Start or stop a focus session', 'Command', 'focus'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'],
+  ['Start or stop a focus session', 'Command', 'focus'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'], ['Evening review', 'Command', 'review'], ['Change his personality', 'Command', 'view:memory'], ['Ask about a document', 'Command', 'view:documents'], ['Interpret between two languages', 'Command', 'view:interpreter'],
   ['Hear the weather', 'Command', 'weather'], ['Change the colour theme', 'Command', 'settings:general'], ['Back up, restore or clear my data', 'Command', 'settings:data'], ['Full screen', 'Command', 'fullscreen']
 ]
 const skyIcon = (sky: string) => /thunder/.test(sky) ? 'cloud-lightning' : /snow/.test(sky) ? 'cloud-snow' : /rain|drizzle|shower/.test(sky) ? 'cloud-rain' : /fog/.test(sky) ? 'cloud-fog' : /partly/.test(sky) ? 'cloud-sun' : /overcast/.test(sky) ? 'cloud' : 'sun'
@@ -154,8 +160,13 @@ export class Views {
     const list = el('ul')
     body.append(this.form([text, due], 'Add task', async () => !!text.value.trim() && this.change({ do: 'todo.add', text: text.value.trim(), ...(due.value ? { dueAt: new Date(`${due.value}T23:59:00`).getTime() } : {}) })), list)
     if (detail) text.focus()
+    const habit = this.input('New habit, for example “Drink water”', 'text', 80)
+    const habits = el('ul', { className: 'habits' })
+    body.append(el('h3', {}, 'Habits'), this.form([habit], 'Track it', async () => habit.value.trim().length > 1 && this.change({ do: 'habit.add', text: habit.value.trim() })), habits,
+      el('div', { className: 'bar' }, button('Evening review', () => this.host.act('review')), el('small', {}, 'Or say “I drank water”, and he ticks it off.')))
     return (d) => {
       const now = Date.now()
+      habits.replaceChildren(...(d.habits.length ? d.habits.map((h) => this.habit(h, now)) : [empty('No habits yet. Add one above, or say “Track a habit called drink water”.')]))
       const rows = d.todos.toSorted((a, b) => Number(a.done) - Number(b.done) || (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) || b.createdAt - a.createdAt)
       list.replaceChildren(...(rows.length ? rows.map((t) => {
         const box = el('input', { type: 'checkbox', checked: t.done, ariaLabel: `Done: ${t.text}`, onchange: () => void this.change({ do: 'todo.set', id: t.id, done: box.checked }) })
@@ -165,6 +176,83 @@ export class Views {
         row.className = `${t.done ? 'done' : ''} ${late ? 'late' : ''}`
         return row
       }) : [empty('Nothing to do. Add a task above, or ask JARVIS to.')]))
+    }
+  }
+
+  private habit(h: Habit, now: number): HTMLElement {
+    const today = doneOn(h, now)
+    const days = streak(h, now)
+    const row = item(h.text, days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'Not started yet', this.chart(h, now),
+      button(today ? (today > 1 ? `Done ${today}×` : 'Done today') : 'Done', () => void this.change({ do: 'habit.log', id: h.id, by: 1 }), today ? 'on' : 'main'))
+    const undo = button('Undo', () => void this.change({ do: 'habit.log', id: h.id, by: -1 }), 'quiet')
+    undo.disabled = !today
+    row.append(undo, twice('Delete', () => void this.change({ do: 'habit.delete', id: h.id }), `Delete ${h.text}`))
+    return row
+  }
+  /** The last two weeks, one bar for each day. */
+  private chart(h: Habit, now: number): HTMLElement {
+    const days = recent(h, now)
+    const most = Math.max(1, ...days.map((d) => d.count))
+    const chart = el('span', { className: 'fortnight', role: 'img', ariaLabel: `Done on ${days.filter((d) => d.count).length} of the last 14 days` })
+    chart.append(...days.map((d) => { const bar = el('i', { title: `${new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}: ${d.count || 'not done'}` }); bar.style.height = `${d.count ? 35 + 65 * d.count / most : 12}%`; bar.className = d.count ? 'on' : ''; return bar }))
+    return chart
+  }
+
+  private documents(body: HTMLElement): (d: Snapshot) => void {
+    const pick = el('input', { type: 'file', accept: READABLE, hidden: true, ariaLabel: 'Document', onchange: () => { const file = pick.files?.[0]; pick.value = ''; if (file) void this.openFile(file) } })
+    const now = el('h3')
+    const about = el('p')
+    const question = this.input('Ask about this document', 'text', 1000)
+    const ask = this.form([question], 'Ask', async () => { const text = question.value.trim(); if (!text) return false; this.host.act(`document:${text}`); return true })
+    const close = button('Close it', () => void this.host.api.document(null))
+    const quick = el('div', { className: 'bar' }, ...['Summarise it', 'What are the most important points?', 'Is there anything I have to do?'].map((q) => button(q, () => this.host.act(`document:${q}`))))
+    const list = el('ul', { className: 'talk' })
+    this.reading = el('p', { role: 'status' })
+    body.append(el('div', { className: 'bar' }, button('Open a document', () => pick.click(), 'main'), close, pick), this.reading, now, about, ask, quick, list)
+    return (d) => {
+      const doc = d.document
+      for (const part of [ask, quick, close]) part.hidden = !doc
+      now.textContent = doc?.name ?? 'No document is open'
+      about.textContent = doc ? `${doc.pages === 1 ? 'One page' : `${doc.pages} pages`}${doc.scanned ? `, of which I look at ${doc.scanned} as ${doc.scanned === 1 ? 'a picture' : 'pictures'}` : ''}. It stays open until you close it or quit JARVIS. The parts needed for an answer go to the AI you picked.`
+        : 'Open a PDF, a photo of a page or a text file, or drop one anywhere on this window. It is read on this computer. Only when you ask something do the parts needed go to the AI you picked.'
+      list.replaceChildren(...(doc ? d.conversation.slice(-6).toReversed().map((l) => { const row = item(l.content, l.role === 'user' ? 'You' : 'JARVIS'); row.className = l.role; return row }) : []))
+    }
+  }
+  private reading: HTMLElement | null = null
+  /** From the button, or dropped on the window. */
+  async openFile(file: File): Promise<void> {
+    if (this.current !== 'documents') { this.host.act('view:documents'); await new Promise((done) => setTimeout(done, 300)) }
+    const tell = (text: string) => { if (this.reading) this.reading.textContent = text }
+    try {
+      tell(`Reading ${file.name}…`)
+      const doc = await readFile(file, (part) => tell(`Reading ${file.name}, ${Math.round(part * 100)}%`))
+      if (!doc.images.length && !doc.pages.some((p) => p.trim())) throw new Error('I found nothing to read in that file.')
+      await this.host.api.document(doc)
+      tell('')
+    } catch (error) { tell(error instanceof Error ? error.message.replace(/^Error invoking.*?: /, '') : 'That file cannot be read.') }
+  }
+
+  private interpreter(body: HTMLElement): (d: Snapshot) => void {
+    const names = Object.fromEntries(LANG_CODES.map((c) => [c, langName(c)]))
+    const [first, second] = [choose('First language', names), choose('Second language', names)]
+    ;[first.value, second.value] = this.host.settings().languages
+    const pair = (): [Lang, Lang] => [first.value as Lang, second.value as Lang]
+    const toggle = button('Start', () => {
+      if (this.data?.interpreting) { this.host.api.interpret(null); return }
+      if (first.value === second.value) { this.host.notice('Choose two different languages.'); return }
+      this.host.api.interpret(pair())
+      this.host.act('talk')
+    }, 'main')
+    const save = () => { if (first.value !== second.value) { void this.host.set({ languages: pair() }); if (this.data?.interpreting) this.host.api.interpret(pair()) } }
+    first.onchange = second.onchange = save
+    const state = el('p', { role: 'status' })
+    const list = el('ul', { className: 'talk' })
+    body.append(el('div', { className: 'bar' }, first, el('span', {}, 'and'), second, toggle), state, list)
+    return (d) => {
+      toggle.textContent = d.interpreting ? 'Stop' : 'Start'
+      state.textContent = d.interpreting ? `I translate everything said in ${langName(d.interpreting[0])} into ${langName(d.interpreting[1])}, and the other way round. After each sentence I listen again. Say “stop interpreting” to end it.`
+        : 'Put the microphone between two people. I hear which language is spoken and say it in the other one. It needs an AI key and a voice that speaks both languages.'
+      list.replaceChildren(...(d.interpreting ? d.conversation.slice(-12).toReversed().map((l) => { const row = item(l.content, l.role === 'user' ? 'Heard' : 'Translated'); row.className = l.role; return row }) : []))
     }
   }
 
@@ -205,7 +293,25 @@ export class Views {
     return draw
   }
 
+  /** Who he is and how he talks, each chosen with one click. */
+  private manner(): HTMLElement {
+    const box = el('div', { className: 'manner' })
+    const show = () => {
+      const { personality, presets } = this.host.settings()
+      const pick = (name: string, says: string, on: boolean, run: () => void) => { const b = el('button', { type: 'button', onclick: run }, el('b', {}, name), el('small', {}, says)); b.ariaPressed = String(on); return b }
+      const set = (patch: Partial<Settings>) => void this.host.set(patch).then(show)
+      box.replaceChildren(el('h3', {}, 'Personality'),
+        el('div', { className: 'picks' }, ...(Object.keys(PERSONALITIES) as Personality[]).map((p) => pick(PERSONALITIES[p].name, PERSONALITIES[p].says, p === personality, () => set({ personality: p })))),
+        el('h3', {}, 'How he should talk'),
+        el('div', { className: 'picks' }, ...PRESETS.map((p) => pick(p.name, p.says, presets.includes(p.id), () => set({ presets: togglePreset(presets, p.id) })))),
+        el('p', {}, 'You can switch on several. Those that contradict each other take turns. They apply to answers from the AI, not to fixed lines such as the briefing.'))
+    }
+    show()
+    return box
+  }
+
   private memory(body: HTMLElement): (d: Snapshot) => void {
+    body.append(this.manner(), el('h3', {}, 'What he remembers'))
     const text = this.input('Something JARVIS should always know')
     const list = el('ul')
     body.append(this.form([text], 'Remember', async () => text.value.trim().length > 1 && this.change({ do: 'memory.add', text: text.value.trim() })))

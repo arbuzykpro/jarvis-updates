@@ -1,5 +1,9 @@
 import { z } from 'zod'
 import { REPEATS, type Repeat } from './repeat'
+import type { Doc } from './document'
+import type { Habit } from './habits'
+import { LANG_CODES, type Lang } from './languages'
+import { PERSONALITY_NAMES, PRESET_IDS } from './style'
 
 export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai'] as const
 export const VOICE_NAMES = ['elevenlabs', 'fish'] as const
@@ -49,6 +53,13 @@ export const settingsSchema = z.object({
   phone: z.boolean(),
   /** Whether JARVIS may use other programs' windows: clicking, typing and pressing keys. */
   control: z.boolean(),
+  /** Whether the paired iPhone may be used as a touchpad and keyboard. */
+  remote: z.boolean(),
+  personality: z.enum(PERSONALITY_NAMES),
+  /** Ready-made wishes about how he talks. */
+  presets: z.array(z.enum(PRESET_IDS)).max(PRESET_IDS.length),
+  /** The two languages of the interpreter. */
+  languages: z.tuple([z.enum(LANG_CODES), z.enum(LANG_CODES)]),
   /** The GitHub repository that holds new versions, as owner/name. */
   updateRepo: z.string().trim().regex(/^$|^[A-Za-z0-9-]{1,39}\/[\w.-]{1,100}$/)
 })
@@ -82,7 +93,11 @@ export const defaultSettings: Settings = {
   speechLanguage: 'auto',
   screen: false,
   phone: false,
-  control: false
+  control: false,
+  remote: false,
+  personality: 'butler',
+  presets: [],
+  languages: ['en', 'de']
 }
 
 export const CONTROL_TOOLS: readonly string[] = ['window', 'read_window', 'click', 'type_text', 'press_keys']
@@ -101,7 +116,7 @@ export type KeyStatus = Record<KeyName, 'missing' | 'env' | 'saved'>
 
 export interface Memory { id: string; text: string; createdAt: number }
 export interface Note { id: string; text: string; createdAt: number }
-export interface Todo { id: string; text: string; done: boolean; createdAt: number; dueAt?: number }
+export interface Todo { id: string; text: string; done: boolean; createdAt: number; dueAt?: number; doneAt?: number }
 export interface Reminder { id: string; kind: 'timer' | 'reminder'; text: string; dueAt: number; repeat?: Repeat }
 export interface Schedule { time: string; repeat: 'daily' | 'weekdays' }
 /** Something JARVIS would like to remember. Dropped ones are kept, so that he never asks twice. */
@@ -127,7 +142,10 @@ export interface UpdateStatus { state: 'unsupported' | 'unset' | 'idle' | 'check
 
 /** Everything the tabs show. */
 export interface Snapshot {
-  memories: Memory[]; suggestions: Suggestion[]; notes: Note[]; todos: Todo[]; reminders: Reminder[]; workflows: Workflow[]; conversation: ChatLine[]
+  memories: Memory[]; suggestions: Suggestion[]; notes: Note[]; todos: Todo[]; reminders: Reminder[]; workflows: Workflow[]; habits: Habit[]; conversation: ChatLine[]
+  /** The open document, and the languages he is interpreting between. */
+  document: { name: string; pages: number; scanned: number } | null
+  interpreting: [Lang, Lang] | null
   agents: Agent[]; feed: FeedItem[]
   tools: { name: string; description: string; on: boolean; uses: number }[]
   system: { name: string; value: string }[]
@@ -153,6 +171,9 @@ export const changeSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('note.delete'), id }),
   z.object({ do: z.literal('workflow.save'), id: id.optional(), name: z.string().trim().min(1).max(80), say: z.array(z.string().trim().min(2).max(60)).max(5).optional(), steps: z.array(z.string().trim().min(1).max(500)).min(1).max(20), schedule: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional() }),
   z.object({ do: z.literal('workflow.delete'), id }),
+  z.object({ do: z.literal('habit.add'), text: z.string().trim().min(2).max(80) }),
+  z.object({ do: z.literal('habit.log'), id, by: z.union([z.literal(1), z.literal(-1)]) }),
+  z.object({ do: z.literal('habit.delete'), id }),
   z.object({ do: z.literal('conversation.clear') }),
   z.object({ do: z.literal('agent.run'), id, task: text }),
   z.object({ do: z.literal('agent.stop'), id }),
@@ -253,7 +274,12 @@ export interface JarvisApi {
   snapshot(): Promise<Snapshot>
   change(change: Change): Promise<{ snapshot: Snapshot; error: string | null }>
   /** Speaks a summary made from real data, without using the AI. */
-  tell(what: 'briefing' | 'weather'): void
+  tell(what: 'briefing' | 'weather' | 'review'): void
+  /** Opens a document that was read here, or closes it with null. */
+  document(doc: Doc | null): Promise<void>
+  askDocument(question: string): void
+  /** Starts interpreting between two languages, or stops with null. */
+  interpret(pair: [Lang, Lang] | null): void
   /** Finds a place and opens the map there. Empty means the user's own city. Returns what went wrong, or null. */
   findPlace(name: string): Promise<string | null>
   checkForUpdates(): void
