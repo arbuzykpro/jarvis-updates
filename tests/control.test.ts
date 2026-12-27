@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { Assistant } from '../src/main/assistant'
 import { clearData } from '../src/main/backup'
 import { DataStore } from '../src/main/data'
-import { assertAllowed, chooseWindow, parseKeys, readOutcome, riskyControl, riskyKeys, type Win } from '../src/main/desktop'
+import { assertAllowed, chooseWindow, frontWindow, parseKeys, readOutcome, riskyControl, riskyKeys, type Win } from '../src/main/desktop'
 import { understand } from '../src/main/instant'
 import { defineTool, NeedsConfirmation, ToolBox } from '../src/main/toolbox'
 import { chooseApp, closeOutcome, type Running } from '../src/main/tools/close_app'
@@ -98,4 +98,23 @@ it('clears everything he knows, and the copies he made himself', () => {
   expect([again.memories, again.reminders, again.conversation, again.notes, again.todos, again.agentRuns].every((l) => l.get().length === 0)).toBe(true)
   expect(again.workflows.get().map((w) => w.id)).toEqual(['morning', 'wind-down'])
   expect(['backups/before-restore-1.json', 'backups/mine.json', 'notes.json.corrupt-5', 'settings.json'].map((f) => existsSync(join(dir, f)))).toEqual([false, true, false, true])
+})
+
+describe('pressing buttons in other programs', () => {
+  const ask = (text: string) => understand(text, { now: Date.now(), city: '', address: 'sir', waiting: false })
+  it('understands clear requests without the AI', () => {
+    expect(ask('Click the launch button in Prism Launcher')).toMatchObject({ tool: 'click', input: { control: 'launch', window: 'Prism Launcher' } })
+    expect(ask('Press Launch in Prism Launcher')).toMatchObject({ tool: 'click', input: { control: 'Launch', window: 'Prism Launcher' } })
+    expect(ask('press the launch button')).toMatchObject({ tool: 'click', input: { control: 'launch' } })
+    expect(ask('press enter in Notepad')).toBeNull()
+    expect(ask('open Prism Launcher')).toMatchObject({ tool: 'open_app' })
+  })
+  it('uses the window in front when none is named, and says what else could be clicked', () => {
+    const w = (title: string, minimized = false) => ({ handle: '1', title, app: title, process: 'x', pid: 1, minimized, elevated: false })
+    expect(frontWindow([w('Overlay'), w('Hidden', true), w('Prism Launcher')])?.title).toBe('Prism Launcher')
+    expect(frontWindow([])).toBeNull()
+    expect(() => readOutcome({ state: 'missing', items: ['Launch', 'Edit'] }, w('Prism Launcher'), 'Play')).toThrow(/Launch; Edit/)
+    expect(riskyControl('Kill')).toBe(true)
+    expect(riskyControl('Launch')).toBe(false)
+  })
 })

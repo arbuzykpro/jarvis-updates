@@ -6,7 +6,7 @@ export const VOICE_NAMES = ['elevenlabs', 'fish'] as const
 export type AiName = (typeof AI_NAMES)[number]
 export type VoiceName = (typeof VOICE_NAMES)[number]
 export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
-export const THEMES = { arc: 'Arc Blue', gold: 'Mark Gold', emerald: 'Emerald', violet: 'Violet' } as const
+export const THEMES = { arc: 'Arc Blue', gold: 'Mark Gold', emerald: 'Emerald', violet: 'Violet', aurora: 'Aurora', sunset: 'Sunset', crimson: 'Crimson', sakura: 'Sakura', nebula: 'Nebula', frost: 'Frost' } as const
 export type ThemeName = keyof typeof THEMES
 export type ServiceName = (typeof SERVICE_NAMES)[AiName | VoiceName] | 'network'
 

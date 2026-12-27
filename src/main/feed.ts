@@ -56,7 +56,7 @@ export function briefing(f: Facts, address: string, opening = ''): string {
   const overdue = open.filter((t) => t.dueAt && t.dueAt < f.now)
   lines.push(open.length ? `You have ${plural(open.length, 'open task')}${overdue.length ? `, ${overdue.length} of them overdue` : ''}. ${overdue.length ? 'The most pressing is' : 'The latest is'}: ${(overdue[0] ?? open.at(-1)!).text}.` : 'Your to-do list is clear.')
   const next = f.reminders.toSorted((a, b) => a.dueAt - b.dueAt)[0]
-  lines.push(next ? `Next on the calendar: ${next.text}, ${inWords(next.dueAt - f.now).replace(/^In /, 'in ').replace(/(\d+)h (\d+)m/, '$1 hours and $2 minutes').replace(' min', ' minutes')}.` : 'Nothing is on the calendar.')
+  lines.push(next ? `Next on the calendar: ${next.text}, ${inWords(next.dueAt - f.now).replace(/^In /, 'in ').replace(/(\d+)h (\d+)m/, '$1 hours and $2 minutes').replace(/ min$/, ' minutes')}.` : 'Nothing is on the calendar.')
   lines.push(f.ram > 92 || f.disk > 92 || f.cpu > 90 ? `This computer is under strain: processor at ${f.cpu} percent, memory at ${f.ram} percent, disk ${f.disk} percent full.` : 'The computer is running normally.')
   return lines.join(' ')
 }
