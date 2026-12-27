@@ -21,6 +21,8 @@ interface Deps {
   tools: ToolBox
   settings: () => Settings
   personality: () => string
+  /** Names of installed applications, to help the listening service. */
+  names?: () => string[]
   emit: (event: AppEvent) => void
   /** Spoken summaries made from real data, without the AI. */
   line: (what: 'briefing' | 'weather') => Promise<string>
@@ -44,7 +46,7 @@ export class Assistant {
     this.cancel(0)
     const turn = this.begin()
     try {
-      const text = await transcribe(this.deps.settings().ai, this.deps.settings().voice, this.deps.keys, wav, turn.abort.signal)
+      const text = await transcribe(this.deps.settings().ai, this.deps.settings().voice, this.deps.keys, wav, turn.abort.signal, { language: this.deps.settings().speechLanguage, names: this.deps.names?.() ?? [] })
       if (turn.abort.signal.aborted) return
       if (!text || this.isEcho(text)) {
         this.finish(turn)

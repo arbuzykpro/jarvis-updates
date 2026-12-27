@@ -10,6 +10,10 @@ export const THEMES = { arc: 'Arc Blue', gold: 'Mark Gold', emerald: 'Emerald', 
 export type ThemeName = keyof typeof THEMES
 export type ServiceName = (typeof SERVICE_NAMES)[AiName | VoiceName] | 'network'
 
+/** Languages the user can choose to speak in. 'auto' lets the listening service work it out. */
+export const SPEECH_LANGUAGES = ['auto', 'en', 'uk', 'ru', 'pl', 'de', 'fr', 'es', 'pt', 'it', 'nl', 'cs', 'sk', 'ro', 'hu', 'bg', 'el', 'tr', 'sv', 'da', 'no', 'fi', 'ar', 'he', 'hi', 'id', 'vi', 'ja', 'ko', 'zh'] as const
+export type SpeechLanguage = (typeof SPEECH_LANGUAGES)[number]
+
 export const settingsSchema = z.object({
   shortcut: z.string().min(1).max(60),
   wakeWord: z.boolean(),
@@ -34,6 +38,7 @@ export const settingsSchema = z.object({
   /** Loudness of the small interface sounds. Zero is off. */
   sounds: z.number().min(0).max(1),
   theme: z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]),
+  speechLanguage: z.enum(SPEECH_LANGUAGES),
   /** Whether JARVIS may look at the screen when asked. */
   screen: z.boolean(),
   /** Whether the user's paired iPhone may connect over the home network. */
@@ -68,6 +73,7 @@ export const defaultSettings: Settings = {
   dailyBriefing: true,
   sounds: 0.4,
   theme: 'arc',
+  speechLanguage: 'auto',
   screen: false,
   phone: false,
   control: false
