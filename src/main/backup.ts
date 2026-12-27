@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { REPEATS } from '../shared/repeat'
+import { LOG_KEY } from '../shared/habits'
 import type { DataStore } from './data'
 
 const id = z.string().min(1).max(60)
@@ -9,9 +10,11 @@ const time = z.number().finite()
 const PARTS = {
   memories: z.array(z.object({ id, text: z.string().max(4000), createdAt: time })),
   notes: z.array(z.object({ id, text: z.string().max(20_000), createdAt: time })),
-  todos: z.array(z.object({ id, text: z.string().max(4000), done: z.boolean(), createdAt: time, dueAt: time.optional() })),
+  todos: z.array(z.object({ id, text: z.string().max(4000), done: z.boolean(), createdAt: time, dueAt: time.optional(), doneAt: time.optional() })),
   reminders: z.array(z.object({ id, kind: z.enum(['timer', 'reminder']), text: z.string().max(1000), dueAt: time, repeat: z.enum(REPEATS).optional() })),
   workflows: z.array(z.object({ id, name: z.string().max(200), say: z.array(z.string().max(60)).max(20).optional(), steps: z.array(z.string().max(2000)).max(50), schedule: z.object({ time: z.string().regex(/^\d\d:\d\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional(), lastRun: time.optional() })),
+  // Backups from before version 1.8.0 have no habits.
+  habits: z.array(z.object({ id, text: z.string().max(300), createdAt: time, log: z.record(z.string().regex(LOG_KEY), z.number().int().min(0).max(99)) })).optional(),
   conversation: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(100_000), at: time.optional() }))
 }
 const file = z.object({ app: z.literal('JARVIS'), data: z.object(PARTS) })
@@ -40,6 +43,7 @@ export function restoreBackup(backup: Backup, data: DataStore, dir: string): str
   data.reminders.set(backup.reminders)
   // A schedule from an old backup must not start at once.
   data.workflows.set(backup.workflows.map((w) => (w.schedule ? { ...w, lastRun: Date.now() } : w)))
+  if (backup.habits) data.habits.set(backup.habits)
   data.conversation.set(backup.conversation)
   return copy
 }
@@ -51,5 +55,5 @@ export function clearData(data: DataStore, dir: string): void {
   let copies: string[] = []
   try { copies = readdirSync(folder) } catch { /* there never was a restore */ }
   for (const name of copies) if (/^before-restore-.*\.json$/.test(name)) rmSync(join(folder, name), { force: true })
-  for (const name of readdirSync(dir)) if (/^(?:memories|notes|todos|reminders|conversation|workflows|agent-runs|suggestions)\.json\.corrupt-\d+$/.test(name)) rmSync(join(dir, name), { force: true })
+  for (const name of readdirSync(dir)) if (/^(?:memories|notes|todos|reminders|conversation|workflows|agent-runs|suggestions|habits)\.json\.corrupt-\d+$/.test(name)) rmSync(join(dir, name), { force: true })
 }

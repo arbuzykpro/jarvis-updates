@@ -12,7 +12,7 @@ const AGENTS: Record<string, string> = { coding: 'Coding', research: 'Research',
 const button = (act: string, attributes: string, inner: string) => `<button type="button" data-act="${act}" ${attributes}>${inner}</button>`
 const NAV: [string, string, string][] = [
   ['audio-lines', 'Home', 'view:home'], ['list-checks', 'Tasks', 'view:tasks'], ['calendar', 'Calendar', 'view:calendar'], ['message-square', 'Conversations', 'view:talks'],
-  ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['bot', 'Agents', 'view:agents'], ['workflow', 'Workflows', 'view:workflows'], ['wrench', 'Tools', 'view:tools'],
+  ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['scan-text', 'Documents', 'view:documents'], ['languages', 'Interpreter', 'view:interpreter'], ['bot', 'Agents', 'view:agents'], ['workflow', 'Workflows', 'view:workflows'], ['wrench', 'Tools', 'view:tools'],
   ['map', 'Map', 'view:map'], ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
 ]
 const WINDOW = [['mute', 'mic', 'Mute (Ctrl+M)'], ['window:mini', 'picture-in-picture-2', 'Small orb'], ['window:minimize', 'minus', 'Minimise'], ['fullscreen', 'maximize', 'Full screen (F11)'], ['window:close', 'x', 'Hide to the tray']] as const

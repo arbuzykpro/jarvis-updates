@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type { ChatLine, Memory, Note, Reminder, Suggestion, Todo, Workflow } from '../shared/types'
 import type { Repeat } from '../shared/repeat'
+import type { Habit } from '../shared/habits'
 import { JsonFile } from './store'
 
 export interface AgentRun { agent: string; task: string; result: string; ok: boolean; steps: string[]; at: number }
@@ -20,6 +21,7 @@ export class DataStore {
   readonly reminders: JsonFile<Reminder[]>
   readonly conversation: JsonFile<ChatLine[]>
   readonly workflows: JsonFile<Workflow[]>
+  readonly habits: JsonFile<Habit[]>
   readonly agentRuns: JsonFile<AgentRun[]>
   readonly suggestions: JsonFile<Suggestion[]>
   /** The reminder that came due last, so it can be snoozed. */
@@ -38,12 +40,13 @@ export class DataStore {
     this.reminders = list('reminders')
     this.conversation = list('conversation')
     this.workflows = list('workflows', STARTER_WORKFLOWS)
+    this.habits = list('habits')
     this.agentRuns = list('agent-runs')
     this.suggestions = list('suggestions')
   }
   /** Back to how JARVIS was on the first day. */
   clear(): void {
-    for (const list of [this.memories, this.notes, this.todos, this.reminders, this.conversation, this.agentRuns, this.suggestions]) list.set([])
+    for (const list of [this.memories, this.notes, this.todos, this.reminders, this.conversation, this.agentRuns, this.suggestions, this.habits]) list.set([])
     this.workflows.set(STARTER_WORKFLOWS)
     this.lastDue = ''
   }

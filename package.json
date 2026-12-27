@@ -1,7 +1,7 @@
 {
   "name": "jarvis-assistant",
   "productName": "JARVIS",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "JARVIS desktop voice assistant",
   "author": "JARVIS",
   "private": true,
@@ -33,6 +33,7 @@
     "maplibre-gl": "^6.23.1",
     "onnxruntime-web": "^1.31.1",
     "openwakeword-wasm-browser": "^0.1.1",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
     "topojson-client": "^3.1.0",
     "typescript": "^7.1.2",

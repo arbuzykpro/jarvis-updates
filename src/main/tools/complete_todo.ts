@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ticked } from '../../shared/review'
 import { findByText } from '../data'
 import { defineTool } from '../toolbox'
 
@@ -10,7 +11,7 @@ export default defineTool({
     const matches = findByText(data.todos.get(), which)
     if (!matches.length) throw new Error('No to-do item matches that.')
     if (matches.length > 1) return { ambiguous: matches }
-    data.todos.update((all) => all.map((t) => (t.id === matches[0]!.id ? { ...t, done } : t)))
+    data.todos.update((all) => all.map((t) => (t.id === matches[0]!.id ? ticked(t, done) : t)))
     return { ok: true, text: matches[0]!.text, done }
   }
 })

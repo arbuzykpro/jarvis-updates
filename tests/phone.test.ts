@@ -16,9 +16,11 @@ const ran: string[] = []
 let secret: string | null = null
 let mediaOn = true
 let screenOn = false
+let remoteOn = false
+const steered: unknown[] = []
 const tool = (name: string, run: (i: any) => unknown) => defineTool({ name, description: '', input: z.object({ action: z.string().optional() }), run: async (i) => { ran.push(name); return run(i) } })
 const phone = new Phone({
-  data, version: '9', port: PORT, settings: () => defaultSettings, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
+  data, version: '9', port: PORT, settings: () => ({ ...defaultSettings, remote: remoteOn }), remote: { handle: async (i: unknown) => { steered.push(i); return { ok: true } } } as any, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
   tools: [tool('media', () => ({ sent: 1 })), tool('see_screen', () => ({})), tool('power', () => new NeedsConfirmation('sleep', async () => { ran.push('REALLY'); return {} }))],
   secret: { load: () => secret, save: (key) => { secret = key } }
 })
@@ -46,6 +48,19 @@ test('routines are shared too, and a new schedule does not start at once', async
   expect(result.lists.workflows.at(-1)).toMatchObject({ name: 'Bedtime', say: ['good night'] })
   expect(data.workflows.get().at(-1)!.lastRun).toBeGreaterThan(Date.now() - 5000)
   expect((await call('sync', { ops: [{ list: 'workflows', id: 'r2', item: { id: 'r2', name: 'X', steps: [] } }] })).ok).toBe(false)
+})
+test('steering needs the switch on the computer', async () => {
+  const go = () => call('tool', { name: 'remote', input: { events: [] } })
+  expect((await go()).error).toMatch(/switched off/)
+  expect(steered).toEqual([])
+  remoteOn = true; expect((await go()).ok).toBe(true); expect(steered).toHaveLength(1); remoteOn = false
+})
+test('habits are shared, and earlier days are kept on both sides', async () => {
+  const item = { id: 'h1', text: 'Read', createdAt: 1, log: { '2026-01-01': 1 } }
+  await call('sync', { ops: [{ list: 'habits', id: 'h1', item }] })
+  const { result } = await call('sync', { ops: [{ list: 'habits', id: 'h1', item: { ...item, log: { '2026-01-02': 1 } } }] })
+  expect(result.lists.habits[0].log).toEqual({ '2026-01-01': 1, '2026-01-02': 1 })
+  expect((await call('sync', { ops: [{ list: 'habits', id: 'h2', item: { ...item, id: 'h2', log: { __proto__x: 1 } } }] })).ok).toBe(false)
 })
 test('only listed actions run, and power needs a one-time yes', async () => {
   expect((await call('tool', { name: 'media', input: {} })).ok).toBe(true)

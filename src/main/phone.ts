@@ -4,6 +4,7 @@ import http from 'node:http'
 import os from 'node:os'
 import QRCode from 'qrcode'
 import { z } from 'zod'
+import { LOG_KEY, mergeHabit } from '../shared/habits'
 import { nextDue } from '../shared/repeat'
 import { keyBytes, keyText, pairingCode, seal, unseal, type Pairing } from '../shared/seal'
 import { applyOps, LISTS, type Lists, type Op } from '../shared/sync'
@@ -11,6 +12,7 @@ import type { PhoneCode, PhoneStatus, Reminder, Settings } from '../shared/types
 import type { Alerts } from './alerts'
 import type { DataStore } from './data'
 import type { Exchange } from './exchange'
+import type { Remote } from './remote'
 import { NeedsConfirmation, type Tool, type ToolContext } from './toolbox'
 
 export const PORT = 47821
@@ -24,7 +26,8 @@ const when = z.number().positive().max(8.64e15)
 const ITEMS = {
   memories: z.object({ ...base, createdAt: when }),
   notes: z.object({ ...base, createdAt: when }),
-  todos: z.object({ ...base, done: z.boolean(), createdAt: when, dueAt: when.optional() }),
+  todos: z.object({ ...base, done: z.boolean(), createdAt: when, dueAt: when.optional(), doneAt: when.optional() }),
+  habits: z.object({ ...base, text: z.string().min(1).max(300), createdAt: when, log: z.record(z.string().regex(LOG_KEY), z.number().int().min(0).max(99)).refine((l) => Object.keys(l).length <= 500) }),
   reminders: z.object({ ...base, kind: z.enum(['timer', 'reminder']), dueAt: when, repeat: z.enum(['daily', 'weekdays', 'weekly']).optional() }),
   workflows: z.object({ id: base.id, name: z.string().min(1).max(200), steps: z.array(z.string().min(1).max(2000)).min(1).max(50), say: z.array(z.string().max(60)).max(20).optional(), schedule: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional(), lastRun: when.optional() })
 }
@@ -48,6 +51,8 @@ export interface PhoneOptions {
   screen: () => Promise<Buffer>
   /** Files between here and the phone. */
   files?: Exchange
+  /** The phone as a touchpad and keyboard. */
+  remote?: Remote
   /** News about this computer for the phone. */
   alerts?: Alerts
   /** Another port, for tests beside a running JARVIS. */
@@ -157,6 +162,10 @@ export class Phone {
       if (!this.o.enabled('see_screen')) throw new Error('That ability is switched off in JARVIS on the computer.')
       return { result: { jpeg: (await this.o.screen()).toString('base64') } }
     }
+    if (input.name === 'remote' && this.o.remote) {
+      if (!this.o.settings().remote) throw new Error('The remote is switched off. On the computer, open JARVIS, then Settings, iPhone, and switch on "Use my iPhone as a remote".')
+      return { result: await this.o.remote.handle(input.input) }
+    }
     if (/^file_(?:put|get|done)$/.test(String(input.name)) && this.o.files) {
       if (!this.o.enabled('send_file')) throw new Error('Sending files is switched off in JARVIS on the computer, under Tools.')
       return { result: await this.o.files.handle(String(input.name), input.input) }
@@ -194,12 +203,13 @@ export class Phone {
       if (touched.has('notes')) data.notes.set(after.notes)
       if (touched.has('todos')) data.todos.set(after.todos)
       if (touched.has('reminders')) data.reminders.set(after.reminders)
+      if (touched.has('habits')) data.habits.set(after.habits.map((h) => mergeHabit(lists.habits.find((o) => o.id === h.id), h, now)))
       if (touched.has('workflows')) {
         // When something last ran is known only here, and a new schedule must not start at once.
         after.workflows = after.workflows.map((w) => { const old = lists.workflows.find((o) => o.id === w.id); return w.schedule ? { ...w, lastRun: old?.schedule && old.schedule.time === w.schedule.time ? old.lastRun ?? now : now } : w })
         data.workflows.set(after.workflows)
       }
-      Object.assign(lists, after)
+      Object.assign(lists, after, { habits: data.habits.get() })
       this.o.changed()
     }
     const { address, city, theme, ai } = this.o.settings()

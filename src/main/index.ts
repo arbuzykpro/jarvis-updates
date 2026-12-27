@@ -22,6 +22,9 @@ import { KeyStore } from './keys'
 import { listeners } from './listen'
 import { keepRunning } from './log'
 import { Phone } from './phone'
+import { Remote } from './remote'
+import { Desk, MAX_CHARS, MAX_IMAGES, MAX_PAGES } from '../shared/document'
+import { LANG_CODES, langName, type Lang } from '../shared/languages'
 import { scaleOf } from '../shared/scale'
 import { readYear } from '../shared/year'
 import { away, tailscaleApp } from './tailscale'
@@ -36,7 +39,7 @@ import { allTools } from './tools'
 import { battery } from './tools/system_status'
 import { findNames, knownNames } from './tools/open_app'
 import { Updates } from './updates'
-import { look } from './vision'
+import { askDocument, interpret, look } from './vision'
 import { createWindow, isMini, isOwnPage, secureSession, setMini } from './window'
 
 if (app.isPackaged) delete process.env.JARVIS_TEST_API_URL
@@ -140,6 +143,18 @@ function start(): void {
     } catch { return 'The place search is not answering. Is this computer online?' }
   }
 
+  // --- the open document and the interpreter ---
+  const desk = new Desk()
+  let interpreting: [Lang, Lang] | null = null
+  const changed = () => { data.revision++; void hud.tick(false) }
+  const aiKey = () => {
+    const { ai } = settings()
+    const key = keys.get(ai)
+    if (!key) throw new AppError('missing-key', SERVICE_NAMES[ai], `the ${SERVICE_NAMES[ai]} key is`)
+    return { ai, key }
+  }
+  const setInterpreter = (pair: [Lang, Lang] | null): void => { interpreting = pair; if (pair) update({ languages: pair }); changed() }
+
   const context = {
     data, openExternal: (url: string) => shell.openExternal(url),
     host: {
@@ -148,6 +163,11 @@ function start(): void {
       map: showMap,
       sendFile: () => sendFile(),
       scale: showScale,
+      document: async (question: string, signal: AbortSignal) => {
+        if (!desk.doc) throw new Error('No document is open. The user can open one in the Documents tab, or drop a file on the window.')
+        const { ai, key } = aiKey()
+        try { return { document: desk.doc.name, answer: await askDocument(ai, key, desk.doc, question, signal) } } catch (error) { throw error instanceof AppError ? new Error(spokenError(error, settings().address).message) : error }
+      },
       see: async (question: string, signal: AbortSignal) => {
         const { ai, screen } = settings()
         const key = keys.get(ai)
@@ -160,7 +180,18 @@ function start(): void {
     }
   }
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
-  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what), map: (open) => { if (open) void findPlace(''); else showMap(null); return open ? 'Here is the map.' : 'The map is closed.' }, names: () => toolOn(settings(), 'open_app') ? knownNames() : [] })
+  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what),
+    paper: {
+      name: () => desk.doc?.name ?? null,
+      take: () => { const doc = desk.take(); return doc && ((question, signal) => { const { ai, key } = aiKey(); return askDocument(ai, key, doc, question, signal) }) }
+    },
+    interpreter: {
+      pair: () => interpreting,
+      start: (pair) => { const now = pair ?? settings().languages; setInterpreter(now); return `I am interpreting between ${langName(now[0])} and ${langName(now[1])}. Say "stop interpreting" when you are finished.` },
+      stop: () => { setInterpreter(null); return `The interpreter is off, ${settings().address}.` },
+      translate: (text, signal) => { const { ai, key } = aiKey(); return interpret(ai, key, text, interpreting!, signal) }
+    },
+    map: (open) => { if (open) void findPlace(''); else showMap(null); return open ? 'Here is the map.' : 'The map is closed.' }, names: () => toolOn(settings(), 'open_app') ? knownNames() : [] })
   void findNames()
   const alerts = new Alerts(new JsonFile<PcAlert[]>(join(dir, 'alerts.json'), [], (raw) => alertsSchema.parse(raw)))
   const agents = new Agents({
@@ -188,7 +219,7 @@ function start(): void {
     }
   })
 
-  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   const received = join(app.getPath('downloads'), 'JARVIS')
   const exchange = new Exchange({
@@ -213,9 +244,14 @@ function start(): void {
     return 'Pick the files, and I will send them to your iPhone.'
   }
 
+  const remote = new Remote(() => {
+    const message = 'Your iPhone is steering this computer now.'
+    emit({ type: 'notice', message })
+    if (!win.isVisible() || win.isMinimized() || !win.isFocused()) notify('JARVIS', message)
+  })
   const phoneFile = new JsonFile<{ key?: string }>(join(dir, 'phone.json'), {})
   const phone = new Phone({
-    data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts,
+    data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
     screen: async () => {
       if (!settings().screen) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
       return captureForPhone(win, (message, outside) => { emit({ type: 'notice', message }); if (outside) notify('JARVIS', message) })
@@ -258,6 +294,7 @@ function start(): void {
       } else shortcutError = null
     }
     if (next.openAtLogin !== before.openAtLogin && app.isPackaged) app.setLoginItemSettings({ openAtLogin: next.openAtLogin })
+    if (!next.remote) remote.stop()
     settingsFile.set(next)
     refreshTray()
     if (next.updateRepo !== before.updateRepo) { updates.applySource(); if (next.updateRepo) void updates.check('user') }
@@ -292,7 +329,7 @@ function start(): void {
   const fromInstaller = (args: string[]) => args.includes('--from-installer')
   app.on('second-instance', (_e, args) => { show(); if (fromInstaller(args)) void updates.check('installer') })
   app.on('activate', show)
-  app.on('before-quit', () => { quitting = true; JsonFile.flush() })
+  app.on('before-quit', () => { quitting = true; remote.stop(); JsonFile.flush() })
   app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => app.quit())
 
@@ -381,7 +418,16 @@ function start(): void {
     void hud.tick(false)
     return { snapshot: hud.snapshot(), error }
   })
-  on('tell', z.enum(['briefing', 'weather']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
+  handle('document', z.object({
+    name: z.string().trim().min(1).max(300), pages: z.array(z.string().max(MAX_CHARS)).min(1).max(MAX_PAGES),
+    images: z.array(z.object({ page: z.number().int().min(0).max(MAX_PAGES), data: z.string().max(3_000_000).regex(/^[A-Za-z0-9+/=]+$/) })).max(MAX_IMAGES)
+  }).refine((d) => d.pages.reduce((n, p) => n + p.length, 0) <= MAX_CHARS).nullable(), (doc) => { if (doc) desk.open(doc); else desk.close(); changed() })
+  on('document:ask', z.string().trim().min(1).max(1000), (text) => { desk.expect(); void assistant.text(text) })
+  on('interpret', z.tuple([z.enum(LANG_CODES), z.enum(LANG_CODES)]).refine(([a, b]) => a !== b).nullable(), (pair) => {
+    if (pair && !keys.has(settings().ai)) { emit({ type: 'notice', message: `The interpreter needs a ${SERVICE_NAMES[settings().ai]} key.`, action: 'settings' }); return }
+    setInterpreter(pair)
+  })
+  on('tell', z.enum(['briefing', 'weather', 'review']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
   handle('map:find', z.string().trim().max(120), findPlace)
   on('focus', nothing, announceFocus)
   handle('backup', z.enum(['save', 'restore', 'clear']), async (action): Promise<string> => {

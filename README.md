@@ -39,6 +39,11 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Reminders** can repeat daily, on weekdays or weekly, and offer a 10-minute snooze.
 - **Focus Mode** counts down (25 minutes by default) and keeps reminders and finished agents for afterwards. Timers still ring.
 - **Routines:** say "When I say good night, set the volume to 10 and pause the music", or write one in the Workflows tab. Clear steps run without a key.
+- **Personality:** in the Memory tab, choose the classic butler, dry humour or a strict coach, and ready-made wishes such as "Short and friendly" or "Step by step". They shape answers from the AI, not fixed lines.
+- **Habits:** "Track a habit called drink water", then simply say "I drank water". The Tasks tab shows streaks and the last two weeks. No key needed.
+- **Evening review:** say "evening review" to hear what you finished, what is left and what tomorrow brings. Put it in a routine with a time to hear it every evening. No key needed.
+- **Documents:** open a PDF, a photo of a page or a text file in the Documents tab, or drop it on the window, and ask about it. It is read on this computer. Only when you ask do the parts needed go to the AI you picked. Word files have to be saved as PDF first.
+- **Interpreter:** "Interpret between English and Polish". He translates both ways until you say "stop interpreting".
 - **Workflows** can run by themselves at a set time while JARVIS is open or in the tray. Steps he cannot do by himself use the AI key. If the computer was off for more than two hours after that time, the run is skipped.
 - **Daily briefing** is spoken once a day, at the first start or unlock. Turn it off in Settings.
 - **Memory suggestions:** when you mention a lasting fact, JARVIS may suggest it in the Memory tab. Nothing is kept until you press **Remember**. Passwords and card numbers are never suggested.
@@ -128,6 +133,8 @@ Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free t
 The bundled "Hey Jarvis" model comes from openWakeWord, whose pre-trained models are licensed CC BY-NC-SA 4.0 (non-commercial). Replace it before any commercial use.
 
 ## iPhone
+
+**As a remote:** switch on "Use my iPhone as a remote" in Settings > iPhone. The paired iPhone then works as a touchpad, keyboard and presenter from its PC tab. It is off until you allow it, a message appears here whenever it starts, and it cannot control windows that run as administrator.
 
 Open **Settings > iPhone** and press **Pair iPhone**, then scan the code in the PC tab of the iPhone app. The connection is off until you do this. It works on the home network, and from any other network once Tailscale (free) is installed on both and signed in to the same account; **Away from home** in the same section shows what is still missing. JARVIS must be running and the computer awake. Messages are encrypted with the key in the code, and the phone can only use a fixed list of actions (`src/main/phone.ts`). Closing apps, sleep, restart and shutdown ask on the phone first. **Lock out paired phones** makes a new code.
 

@@ -1,4 +1,5 @@
 import { readYear, yearText } from '../shared/year'
+import { interpretRequest, type Lang } from '../shared/languages'
 import { spokenRoutine } from '../shared/routine'
 import type { Repeat } from '../shared/repeat'
 import { scaleOf } from '../shared/scale'
@@ -7,8 +8,10 @@ import { calculate } from './calc'
 /** What a clear command means: either a tool with its input, or a line JARVIS can say at once. */
 export type Instant =
   | { tool: string; input: Record<string, unknown>; say: (result: any) => string }
-  | { special: 'briefing' | 'weather' | 'help' | 'map' | 'close-map' }
+  | { special: 'briefing' | 'review' | 'weather' | 'help' | 'map' | 'close-map' }
   | { line: string }
+  /** Starts the interpreter, with these two languages or the last ones. */
+  | { interpret: [Lang, Lang] | null }
 
 interface Situation { now: number; city: string; address: string; waiting: boolean }
 
@@ -153,6 +156,9 @@ const RULES: Rule[] = [
   [/^how(?:'s| is) (?:my|the|this) (?:computer|pc|laptop|system)(?: doing| running)?$|^(?:system status|status report)$/i, () => ({ tool: 'system_status', input: {}, say: (r) => `The processor is at ${r.cpu_percent} percent and memory at ${r.memory.percent} percent${typeof r.battery === 'object' ? `, with the battery at ${r.battery.percent} percent` : ''}. ${r.cpu_percent > 85 || r.memory.percent > 92 ? 'It is under some strain.' : 'All is well.'}` })],
   [/^(?:how much battery(?: do i have| is)?(?: left)?|battery(?: level| status)?|what(?:'s| is) my battery(?: level)?)$/i, () => ({ tool: 'system_status', input: {}, say: (r) => typeof r.battery === 'object' ? `The battery is at ${r.battery.percent} percent${r.battery.plugged_in ? ' and plugged in' : ''}.` : 'This computer reports no battery.' })],
   [/^(?:(?:give me|read me|start) )?(?:my |the |a )?(?:daily |morning |executive )?briefing$|^brief me$/i, () => ({ special: 'briefing' })],
+  [/^(?:(?:give me|read me|start|do) )?(?:my |the |an? )?(?:evening|daily|day) review$|^review my day$|^how (?:was|did) my day(?: go)?$|^what did i (?:do|finish|get done) today$/i, () => ({ special: 'review' })],
+  [/^(?:start tracking|track) (?:a |the |my )?(?:new )?habit(?: called| named|:)? (.{2,80})$|^(?:add|create|make)(?: me)? (?:a |the )?(?:new )?habit(?: called| named|:| to)? (.{2,80})$/i, ([, a, b]) => ({ tool: 'habit', input: { action: 'new', name: a ?? b }, say: (r) => `I will keep track of it: ${r.tracking}.` })],
+  [/^(?:(?:show|read|list|tell)(?: me)? )?(?:my |the )?(?:habits|streaks?)$|^(?:how are my habits(?: going)?|what(?:'s| is| are) my (?:streaks?|habits))$/i, () => ({ tool: 'habit', input: { action: 'list' }, say: (r) => r.habits.length ? r.habits.map((h: { name: string; today: number; streak_days: number }) => `${h.name}: ${h.today ? 'done today' : 'not yet today'}${h.streak_days ? `, ${h.streak_days} ${h.streak_days === 1 ? 'day' : 'days'} in a row` : ''}.`).join(' ') : 'You are not tracking any habits yet. Say, for example, "Track a habit called drink water".' })],
   [/^(?:what(?:'s| is) (?:in )?(?:the )?news(?: today)?|(?:(?:give|read|tell) me )?(?:the )?(?:latest |today's )?(?:news|headlines))$/i, () => ({ tool: 'news', input: {}, say: (r) => `From the BBC: ${r.items.slice(0, 4).map((i: { title: string }) => i.title.replace(/[.!?]*$/, '.')).join(' ')}` })],
 
   [rule(`(?:(?:start|begin|enter)(?: a| my)? )?focus(?: mode| session)?(?: for (${DURATION}))?`), ([, d]) => { const minutes = d ? Math.round(duration(d) / 60) : undefined; return minutes === undefined || (minutes >= 1 && minutes <= 240) ? { tool: 'focus_session', input: { action: 'start', ...(minutes ? { minutes } : {}) }, say: (r) => r.state } : null }],
@@ -211,6 +217,8 @@ export function understand(text: string, s: Situation): Instant | null {
   }
   const routine = spokenRoutine(clean, (step) => understand(step, s) !== null)
   if (routine) return { tool: 'save_routine', input: routine, say: (r) => `Understood. When you say "${r.say[0]}", I will do ${r.steps.length === 1 ? 'that' : `these ${r.steps.length} things`}: ${r.steps.join('; ')}.` }
+  const talk = interpretRequest(clean)
+  if (talk) return { interpret: talk.pair }
   for (const [pattern, make] of RULES) {
     const m = pattern.exec(clean)
     const found = m && make(m, s)
@@ -219,4 +227,4 @@ export function understand(text: string, s: Situation): Instant | null {
   return null
 }
 
-export const HELP = 'Without any key I can set timers and reminders, keep your tasks and notes, run your own routines ("When I say good night, set the volume to 10 and pause the music"), open apps and websites, minimise everything, control volume and music, do sums, run focus sessions, and read you the weather, the news and your briefing. With an AI key you can ask me anything, in your own words.'
+export const HELP = 'Without any key I can set timers and reminders, keep your tasks and notes, run your own routines ("When I say good night, set the volume to 10 and pause the music"), open apps and websites, minimise everything, control volume and music, do sums, run focus sessions, and read you the weather, the news your briefing and an evening review. I also keep your habits. With an AI key you can ask me anything, in your own words.'
