@@ -190,7 +190,8 @@ function onEvent(event: AppEvent): void {
     }
     case 'keys': data.keys = event.keys; if (!missingKeys().length) $('notice').hidden = true; break
     case 'push-to-talk': pushToTalk(); break
-    case 'open-settings': void openSettings(); break
+    case 'open-settings': void (event.section ? openSettings(event.section) : openSettings()); break
+    case 'phone': panel.phoneSeen(); break
     case 'visible': stage.setVisible(event.visible); break
   }
 }

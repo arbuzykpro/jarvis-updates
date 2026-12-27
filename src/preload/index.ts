@@ -24,6 +24,7 @@ const api: JarvisApi = {
   windowAction: (action) => ipcRenderer.send('window:action', action),
   focus: () => ipcRenderer.send('focus'),
   backup: (action) => ipcRenderer.invoke('backup', action),
+  phone: (action) => ipcRenderer.invoke('phone', action),
   onEvent: (listener) => void ipcRenderer.on('event', (_e, event: AppEvent) => listener(event))
 }
 

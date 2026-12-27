@@ -1,0 +1,57 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+import { z } from 'zod'
+import { DataStore } from '../src/main/data'
+import { isPrivate, Phone, PORT } from '../src/main/phone'
+import { defineTool, NeedsConfirmation } from '../src/main/toolbox'
+import { keyBytes, readPairing, seal, unseal } from '../src/shared/seal'
+import { defaultSettings } from '../src/shared/types'
+
+const data = new DataStore(mkdtempSync(join(tmpdir(), 'jp-')))
+const ran: string[] = []
+let secret: string | null = null
+let mediaOn = true
+const tool = (name: string, run: (i: any) => unknown) => defineTool({ name, description: '', input: z.object({ action: z.string().optional() }), run: async (i) => { ran.push(name); return run(i) } })
+const phone = new Phone({
+  data, version: '9', settings: () => defaultSettings, enabled: () => mediaOn, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
+  tools: [tool('media', () => ({ sent: 1 })), tool('see_screen', () => ({})), tool('power', () => new NeedsConfirmation('sleep', async () => { ran.push('REALLY'); return {} }))],
+  secret: { load: () => secret, save: (key) => { secret = key } }
+})
+let key = new Uint8Array()
+const post = (body: string, headers = {}) => fetch(`http://127.0.0.1:${PORT}/jarvis`, { method: 'POST', body, headers })
+const call = async (op: string, input = {}, with_ = key): Promise<any> => { const r = await post(seal(with_, 'phone', { id: crypto.randomUUID(), at: Date.now(), op, input })); return r.status === 200 ? unseal(with_, 'pc', await r.text()) : r.status }
+beforeAll(async () => { expect((await phone.start()).error).toBeNull(); key = keyBytes(readPairing(phone.code()!.value).key) })
+afterAll(() => phone.stop())
+
+test('the code pairs a phone, and changes go straight into the lists', async () => {
+  data.addMemory('Likes tea')
+  const at = Date.now()
+  const answer = await call('sync', { ops: [{ list: 'todos', id: 't1', item: { id: 't1', text: 'Milk', done: false, createdAt: at } }] })
+  expect(answer.result).toMatchObject({ waiting: 0, jarvis: { running: true, version: '9' } })
+  expect(answer.result.lists.memories[0].text).toBe('Likes tea')
+  expect(data.todos.get().map((t) => t.text)).toEqual(['Milk'])
+  expect(ran).toContain('connected')
+  expect((await call('sync', { ops: [{ list: 'todos', id: 't2', item: { id: 't2', text: 5 } }] })).ok).toBe(false)
+  expect(data.todos.get()).toHaveLength(1)
+})
+test('only listed actions run, and power needs a one-time yes', async () => {
+  expect((await call('tool', { name: 'media', input: {} })).ok).toBe(true)
+  expect((await call('tool', { name: 'see_screen', input: {} })).ok).toBe(false)
+  mediaOn = false; expect((await call('tool', { name: 'media', input: {} })).ok).toBe(false); mediaOn = true
+  const { result } = await call('tool', { name: 'power', input: {} })
+  expect(ran).not.toContain('REALLY')
+  expect((await call('confirm', { token: result.token })).ok).toBe(true)
+  expect((await call('confirm', { token: result.token })).ok).toBe(false)
+  expect(ran.filter((r) => r === 'REALLY')).toHaveLength(1)
+})
+test('strangers, web pages, replays and old codes are refused', async () => {
+  expect(await call('ping', {}, new Uint8Array(32))).toBe(403)
+  const body = seal(key, 'phone', { id: crypto.randomUUID(), at: Date.now(), op: 'ping' })
+  expect((await post(body, { Origin: 'https://evil.example' })).status).toBe(404)
+  expect((await post(body)).status).toBe(200)
+  expect((await post(body)).status).toBe(409)
+  for (const no of ['8.8.8.8', '172.32.0.1', '::1']) expect(isPrivate(no)).toBe(false)
+  phone.renew(); expect(await call('ping')).toBe(403)
+})
