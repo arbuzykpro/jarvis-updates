@@ -34,7 +34,7 @@ export class SettingsPanel {
   private async change(patch: Partial<Settings>): Promise<string | null> {
     return (await this.api.updateSettings(patch)).error
   }
-  private check(key: 'wakeWord' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen', label: string, hint = ''): HTMLElement {
+  private check(key: 'wakeWord' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen' | 'control', label: string, hint = ''): HTMLElement {
     const input = el('input', { type: 'checkbox', checked: this.state().settings[key], onchange: () => void this.change({ [key]: input.checked }) })
     return row(label, input, hint)
   }
@@ -150,9 +150,9 @@ export class SettingsPanel {
 
   private data(): HTMLElement {
     const message = el('p', { role: 'status' })
-    const run = (action: 'save' | 'restore') => () => void this.api.backup(action).then((text) => { message.textContent = text })
+    const run = (action: 'save' | 'restore' | 'clear') => () => void this.api.backup(action).then((text) => { message.textContent = text })
     return el('section', { id: 'set-data' }, el('h2', {}, 'Your data'), el('p', {}, 'Memories, notes, tasks, reminders, workflows and conversation, in one file. Keys are never included.'),
-      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: run('save') }, 'Save a backup'), el('button', { type: 'button', onclick: run('restore') }, 'Restore a backup')), message)
+      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: run('save') }, 'Save a backup'), el('button', { type: 'button', onclick: run('restore') }, 'Restore a backup'), el('button', { type: 'button', onclick: run('clear') }, 'Clear data')), message)
   }
 
   private look(): HTMLElement {
@@ -165,6 +165,7 @@ export class SettingsPanel {
       row('How to address you', address), row('City for the weather', city), row('Colour theme', theme), row('Focus session, minutes', minutes),
       this.check('dailyBriefing', 'Daily briefing', 'Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.'),
       this.check('screen', 'May look at the screen', 'When you ask about something on your screen, he takes one picture and sends it to your chosen AI. It is never stored.'),
+      ...(this.state().platform === 'win32' ? [this.check('control', 'May control the computer', 'He can use the windows of other programs for you: click, type and press keys. What such a window shows then goes to your chosen AI. He asks before he sends, deletes or presses Enter, and never types into a terminal.')] : []),
       this.check('subtitles', 'Subtitles'), this.slide('animationIntensity', 'Animation intensity', 1.5),
       this.check('openAtLogin', 'Start at login', this.state().packaged ? '' : 'Takes effect in the installed app.'),
       el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.editPersonality() }, 'Edit personality')))

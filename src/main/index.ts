@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { workflowPrompt, toolOn, changeSchema, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type Settings, type VoiceName } from '../shared/types'
+import { workflowPrompt, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type Settings, type VoiceName } from '../shared/types'
 import { Agents } from './agents'
 import { Assistant } from './assistant'
-import { makeBackup, readBackup, restoreBackup } from './backup'
+import { clearData, makeBackup, readBackup, restoreBackup } from './backup'
 import { applyChange } from './changes'
 import { checkAi } from './chat'
 import { DataStore } from './data'
@@ -277,6 +277,7 @@ function start(): void {
     const error = applyChange(change, data, agents, (name, on) => {
       // Confirming is part of the safety of the other tools, so it stays.
       if (name === 'see_screen') update({ screen: on })
+      else if (CONTROL_TOOLS.includes(name)) update({ control: on })
       else if (name !== 'confirm_action' && allTools.some((t) => t.name === name)) update({ disabledTools: [...settings().disabledTools.filter((n) => n !== name), ...(on ? [] : [name])] })
     })
     void hud.tick(false)
@@ -284,9 +285,23 @@ function start(): void {
   })
   on('tell', z.enum(['briefing', 'weather']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
   on('focus', nothing, announceFocus)
-  handle('backup', z.enum(['save', 'restore']), async (action): Promise<string> => {
+  handle('backup', z.enum(['save', 'restore', 'clear']), async (action): Promise<string> => {
     const filters = [{ name: 'JARVIS backup', extensions: ['json'] }]
     try {
+      if (action === 'clear') {
+        const { response, checkboxChecked } = await dialog.showMessageBox(win, {
+          type: 'warning', buttons: ['Clear data', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Clear everything JARVIS knows about you?',
+          detail: 'This deletes the conversation, memories, notes, tasks, reminders, your workflows and the results of agents. It cannot be undone. Your settings stay, and so do backups you saved yourself.',
+          checkboxLabel: 'Also remove my saved keys'
+        })
+        if (response !== 0) return ''
+        assistant.forget()
+        agents.forget()
+        clearData(data, dir)
+        if (checkboxChecked) { keys.remove([...KEY_NAMES]); keysChanged() }
+        void hud.tick(false)
+        return checkboxChecked ? 'Your data and keys are cleared.' : 'Your data is cleared. Your settings and keys are still here.'
+      }
       if (action === 'save') {
         const day = new Date().toLocaleDateString('sv-SE')
         const { filePath } = await dialog.showSaveDialog(win, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `JARVIS backup ${day}.json`), filters })

@@ -18,7 +18,7 @@ export const ROLES: Role[] = [
 ]
 
 interface Deps { data: DataStore; keys: Pick<KeyStore, 'get'>; settings: () => Settings; tools: Tool[]; context: Omit<ToolContext, 'signal' | 'pending' | 'pages'>; finished: (agent: Agent) => void }
-interface Job { task: string; steps: string[]; at: number; abort: AbortController }
+interface Job { task: string; steps: string[]; at: number; abort: AbortController; forgotten?: boolean }
 
 export class Agents {
   private readonly jobs = new Map<string, Job>()
@@ -37,6 +37,11 @@ export class Agents {
   }
 
   stop(id: string): void { this.jobs.get(id)?.abort.abort(new Error('stopped')) }
+
+  /** Stops every agent without keeping a trace of its work. */
+  forget(): void {
+    for (const job of this.jobs.values()) { job.forgotten = true; job.abort.abort(new Error('stopped')) }
+  }
 
   /** Returns a reason if the agent cannot start. The work itself goes on in the background. */
   start(id: string, task: string): string | null {
@@ -78,6 +83,7 @@ export class Agents {
     }
     this.jobs.delete(role.id)
     this.revision++
+    if (job.forgotten) return
     data.agentRuns.update((all) => [...all, { agent: role.id, task: job.task, result, ok, steps: job.steps, at: Date.now() }].slice(-60))
     if (!job.abort.signal.aborted) finished(this.list().find((a) => a.id === role.id)!)
   }

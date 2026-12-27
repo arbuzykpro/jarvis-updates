@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { REPEATS } from '../shared/repeat'
@@ -42,4 +42,14 @@ export function restoreBackup(backup: Backup, data: DataStore, dir: string): str
   data.workflows.set(backup.workflows.map((w) => (w.schedule ? { ...w, lastRun: Date.now() } : w)))
   data.conversation.set(backup.conversation)
   return copy
+}
+
+/** Deletes everything the user has collected, with the copies JARVIS made by himself. Backups the user saved are theirs. */
+export function clearData(data: DataStore, dir: string): void {
+  data.clear()
+  const folder = join(dir, 'backups')
+  let copies: string[] = []
+  try { copies = readdirSync(folder) } catch { /* there never was a restore */ }
+  for (const name of copies) if (/^before-restore-.*\.json$/.test(name)) rmSync(join(folder, name), { force: true })
+  for (const name of readdirSync(dir)) if (/^(?:memories|notes|todos|reminders|conversation|workflows|agent-runs)\.json\.corrupt-\d+$/.test(name)) rmSync(join(dir, name), { force: true })
 }

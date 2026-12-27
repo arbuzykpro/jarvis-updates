@@ -39,6 +39,12 @@ export class DataStore {
     this.workflows = list('workflows', STARTER_WORKFLOWS)
     this.agentRuns = list('agent-runs')
   }
+  /** Back to how JARVIS was on the first day. */
+  clear(): void {
+    for (const list of [this.memories, this.notes, this.todos, this.reminders, this.conversation, this.agentRuns]) list.set([])
+    this.workflows.set(STARTER_WORKFLOWS)
+    this.lastDue = ''
+  }
   addMemory(text: string): Memory {
     const same = this.memories.get().find((m) => m.text.toLowerCase() === text.toLowerCase())
     if (same) return same

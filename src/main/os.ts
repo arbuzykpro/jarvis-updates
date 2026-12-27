@@ -18,10 +18,10 @@ function run(file: string, args: string[], env: Record<string, string> = {}, tim
 export const isWindows = process.platform === 'win32'
 export const isMac = process.platform === 'darwin'
 
-export function powershell(script: string, env: Record<string, string> = {}): Promise<string> {
+export function powershell(script: string, env: Record<string, string> = {}, timeout?: number): Promise<string> {
   const exe = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const full = `$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; ${script}`
-  return run(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(full, 'utf16le').toString('base64')], env)
+  return run(exe, ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(full, 'utf16le').toString('base64')], env, timeout)
 }
 export const osascript = (script: string, ...args: string[]): Promise<string> => run('/usr/bin/osascript', ['-e', script, ...args])
 export const mac = (file: '/usr/bin/open' | '/usr/bin/pmset' | '/bin/ls', args: string[]): Promise<string> => run(file, args)

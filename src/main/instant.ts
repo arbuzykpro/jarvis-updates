@@ -124,6 +124,7 @@ const RULES: Rule[] = [
     if (n.split(' ').length > 4 || /\b(?:and|then|my|a|for|in|on|file|folder|tab|page)\b/.test(n)) return null
     return { tool: 'open_app', input: { name }, say: (r) => `Opening ${r.opened}.` }
   }],
+  [/^(?:force[ -](?:close|quit)|kill) (?:the )?(.{1,60}?)(?: app| process)?$/i, ([, name]) => /^(?:it|this|that|everything|jarvis|yourself)$|\b(?:and|then|my|tab|window|file)\b/i.test(name!) ? null : { tool: 'close_app', input: { name, force: true }, say: () => `Closing ${name}.` }],
   [/^(?:close|quit|exit) (?:the )?(.{1,60}?)(?: app)?$/i, ([, name]) => /^(?:it|this|that|everything|jarvis|yourself)$|\b(?:and|then|my|tab|window|file)\b/i.test(name!) ? null : { tool: 'close_app', input: { name }, say: () => `Closing ${name}.` }],
 
   [/^(?:what(?:'s| is) the weather(?: like)?|how(?:'s| is) the weather|(?:the )?weather(?: report| forecast)?)(?: today| now| right now| outside)?$/i, () => ({ special: 'weather' })],
@@ -182,7 +183,7 @@ export function understand(text: string, s: Situation): Instant | null {
     .replace(/[.!?]+$/, '').replace(/,? (?:please|jarvis|thanks|thank you)$/i, '').replace(/[.,!?]+$/, '').trim()
   if (!clean || clean.length > 320) return null
   if (s.waiting) {
-    if (YES.test(clean)) return { tool: 'confirm_action', input: { approved: true }, say: (r) => `Done: ${r.done}.` }
+    if (YES.test(clean)) return { tool: 'confirm_action', input: { approved: true }, say: (r) => r.result?.said ?? `Done: ${r.done}.` }
     if (NO.test(clean)) return { line: 'Very well, I will leave it.' }
   }
   for (const [pattern, make] of RULES) {
