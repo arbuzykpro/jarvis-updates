@@ -24,7 +24,7 @@ import { scaleOf } from '../shared/scale'
 import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
 import { startReminders } from './reminders'
-import { capture } from './screen'
+import { capture, captureForPhone } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
 import { JsonFile } from './store'
 import { health } from './services'
@@ -183,8 +183,7 @@ function start(): void {
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name),
     screen: async () => {
       if (!settings().screen) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
-      emit({ type: 'notice', message: 'Your iPhone is looking at this screen once.' })
-      return capture(win)
+      return captureForPhone(win, (message, outside) => { emit({ type: 'notice', message }); if (outside) notify('JARVIS', message) })
     },
     secret: {
       load: () => { try { const { key } = phoneFile.get(); return key ? safeStorage.decryptString(Buffer.from(key, 'base64')) : null } catch { return null } },
