@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { DataStore } from './data'
 import type { ToolSpec } from './chat'
+import type { MapStory } from '../shared/types'
 
 /** What a tool may use. Nothing here gives access to a shell. */
 export interface ToolContext {
@@ -19,6 +20,8 @@ export interface Host {
   copy(text: string): void
   /** Takes a picture of the screen and asks the chosen AI about it. */
   see(question: string, signal: AbortSignal): Promise<string>
+  /** Shows a story on the map, or closes it with null. */
+  map(story: MapStory | null): void
 }
 
 /** Returned instead of acting, when the user has to agree first. */

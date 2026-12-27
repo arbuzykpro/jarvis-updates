@@ -13,7 +13,7 @@ const button = (act: string, attributes: string, inner: string) => `<button type
 const NAV: [string, string, string][] = [
   ['audio-lines', 'Home', 'view:home'], ['list-checks', 'Tasks', 'view:tasks'], ['calendar', 'Calendar', 'view:calendar'], ['message-square', 'Conversations', 'view:talks'],
   ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['bot', 'Agents', 'view:agents'], ['workflow', 'Workflows', 'view:workflows'], ['wrench', 'Tools', 'view:tools'],
-  ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
+  ['map', 'Map', 'view:map'], ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
 ]
 const WINDOW = [['mute', 'mic', 'Mute (Ctrl+M)'], ['window:mini', 'picture-in-picture-2', 'Small orb'], ['window:minimize', 'minus', 'Minimise'], ['fullscreen', 'maximize', 'Full screen (F11)'], ['window:close', 'x', 'Hide to the tray']] as const
 const CHIPS = [['briefing', 'Brief me'], ['focus', 'Start focus'], ['type', 'Type to me'], ['view:tasks:new', 'New task'], ['view:calendar:new', 'New reminder']] as const

@@ -1,5 +1,6 @@
 import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
 import { el, twice } from './dom'
+import { ALIKE, difference } from './words'
 import { updateText } from './views'
 
 const VOICE_KEYS: Record<VoiceName, KeyName> = { elevenlabs: 'elevenlabsVoice', fish: 'fishModel' }
@@ -14,7 +15,7 @@ function row(label: string, control: HTMLElement, hint = ''): HTMLElement {
 }
 
 export class SettingsPanel {
-  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus }) {}
+  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus }, private readonly learn: () => Promise<string | null>) {}
 
   private updateLine = el('p')
 
@@ -34,8 +35,9 @@ export class SettingsPanel {
   private async change(patch: Partial<Settings>): Promise<string | null> {
     return (await this.api.updateSettings(patch)).error
   }
-  private check(key: 'wakeWord' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen' | 'control', label: string, hint = ''): HTMLElement {
+  private check(key: 'wakeWord' | 'heyJarvis' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen' | 'control', label: string, hint = ''): HTMLElement {
     const input = el('input', { type: 'checkbox', checked: this.state().settings[key], onchange: () => void this.change({ [key]: input.checked }) })
+    input.dataset.check = key
     return row(label, input, hint)
   }
   private slide(key: 'voiceVolume' | 'animationIntensity' | 'wakeSensitivity' | 'sounds', label: string, max: number): HTMLElement {
@@ -142,7 +144,9 @@ export class SettingsPanel {
     language.value = settings.speechLanguage
     return el('section', { id: 'set-voice' }, el('h2', {}, 'Talking'), line,
       row('Speech language', language, 'The language you speak to him in. Choosing it helps him understand you. Keep Automatic if you switch between languages.'),
-      this.check('wakeWord', 'Wake word', 'Say “Hey Jarvis”. It is detected on this computer; nothing is sent until he hears it.'),
+      this.check('wakeWord', 'Wake words', 'He starts listening when he hears one of them. They are recognised on this computer; nothing is sent until then.'),
+      this.check('heyJarvis', '“Hey Jarvis”'),
+      this.words(),
       this.slide('wakeSensitivity', 'Wake word sensitivity', 1),
       this.check('bargeIn', 'Interrupt by speaking', 'Turn this off if he ever interrupts himself through your speakers.'),
       this.check('followUp', 'Listen after a question'),
@@ -150,6 +154,55 @@ export class SettingsPanel {
       this.device('speakerId', 'Speaker', devices.filter((d) => d.kind === 'audiooutput')),
       this.slide('voiceVolume', 'Voice volume', 1), this.slide('sounds', 'Interface sounds', 1),
       this.check('muted', 'Mute JARVIS', 'He neither listens nor speaks. Ctrl+M does the same.'))
+  }
+
+  /** The user's own wake words. He learns each from three recordings. */
+  private words(): HTMLElement {
+    const box = el('div', { className: 'words' })
+    const list = el('ul')
+    const status = el('p', { role: 'status' })
+    const name = el('input', { type: 'text', maxLength: 40, placeholder: 'Your own word, for example “Wake up”', ariaLabel: 'New wake word' })
+    const teach = el('button', { type: 'submit' }, 'Teach him')
+    const show = () => {
+      const { wakeWords } = this.state().settings
+      list.replaceChildren(...wakeWords.map((w) => el('li', {}, el('span', {}, `“${w.name}”`), el('button', { type: 'button', onclick: () => void this.change({ wakeWords: this.state().settings.wakeWords.filter((x) => x.name !== w.name) }).then(show) }, 'Remove'))))
+      form.hidden = wakeWords.length >= 5
+    }
+    const tell = (text: string, good = false) => { status.textContent = text; status.className = good ? 'good' : '' }
+    const form = el('form', { onsubmit: (event) => { event.preventDefault(); void record() } }, name, teach)
+    const record = async () => {
+      const word = name.value.trim()
+      const { settings } = this.state()
+      if (!word) { name.focus(); return }
+      if (settings.muted) { tell('JARVIS is muted. Unmute him first, below.'); return }
+      if (settings.wakeWords.some((w) => w.name.toLowerCase() === word.toLowerCase())) { tell('He already knows that word. Remove it first to teach it again.'); return }
+      name.disabled = teach.disabled = true
+      const samples: string[] = []
+      let remark = ''
+      for (let tries = 0; samples.length < 3 && tries < 9; tries++) {
+        tell(`${remark}Say “${word}” now, the way you will call him (${samples.length + 1} of 3).`)
+        const sample = await this.learn()
+        remark = ''
+        if (!box.isConnected || !this.dialog.open) { name.disabled = teach.disabled = false; return }
+        if (sample === null) { remark = 'stop'; break }
+        if (sample === 'timeout') remark = 'I heard nothing. '
+        else if (sample === 'short') remark = 'That was too short or too long. Two or three syllables work best. '
+        else if (samples.length && Math.min(...samples.map((s) => difference(s, sample))) > ALIKE) remark = 'That sounded different from before. '
+        else { samples.push(sample); if (samples.length < 3) { tell('Good.'); await new Promise((r) => setTimeout(r, 500)) } }
+      }
+      name.disabled = teach.disabled = false
+      if (samples.length < 3) { tell(remark === 'stop' ? 'The microphone is not available. Check that it is connected and allowed.' : 'He could not learn it. Try a longer word in a quiet room.'); return }
+      const error = await this.change({ wakeWords: [...this.state().settings.wakeWords, { name: word, samples }], wakeWord: true })
+      if (error) { tell(error); return }
+      name.value = ''
+      show()
+      const on = this.dialog.querySelector<HTMLInputElement>('[data-check="wakeWord"]')
+      if (on) on.checked = true
+      tell(`Done. Close the settings and say “${word}”.`, true)
+    }
+    show()
+    box.append(list, form, status, el('small', {}, 'He learns your voice, so others may need to teach him too. If he reacts too often, lower the sensitivity.'))
+    return el('div', { className: 'row' }, el('span', {}, 'Your own words'), box)
   }
 
   private data(): HTMLElement {

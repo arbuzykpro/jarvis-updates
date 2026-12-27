@@ -1,14 +1,15 @@
 import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
-import { workflowPrompt, type Change, type JarvisApi, type Schedule, type ServiceCard, type Snapshot, type UpdateStatus } from '../../shared/types'
+import { workflowPrompt, type Change, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
+import type { Atlas } from './atlas'
 import { MemoryMap } from './map'
 
-export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'tools', 'workflows', 'alerts', 'system', 'weather', 'search'] as const
+export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'tools', 'workflows', 'alerts', 'system', 'weather', 'map', 'search'] as const
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', weather: 'Weather', search: 'Search' }
+const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', weather: 'Weather', map: 'Map', search: 'Search' }
 
 interface Host {
   api: JarvisApi
@@ -46,12 +47,20 @@ export class Views {
   private query = ''
   private readonly history: { cpu: number; ram: number }[] = []
   private drawGraphs: () => void = () => {}
+  /** What the map shows. It stays until the next story. */
+  story: MapStory | null = null
+  private atlas: Atlas | null = null
   constructor(private readonly root: HTMLElement, private readonly host: Host) {}
+
+  close(): void { this.current = 'home'; this.leave() }
+  private leave(): void { this.atlas?.remove(); this.atlas = null; delete this.root.dataset.view }
 
   async open(name: Tab, detail = ''): Promise<void> {
     this.current = name
     this.data = await this.host.api.snapshot()
     if (this.current !== name) return
+    this.leave()
+    this.root.dataset.view = name
     const body = el('div', { className: 'body' })
     this.root.replaceChildren(el('h2', {}, TITLES[name]), button('Home', () => this.host.act('view:home'), 'back'), body)
     this.root.ariaLabel = TITLES[name]
@@ -303,6 +312,30 @@ export class Views {
     this.history.push({ cpu, ram })
     if (this.history.length > HISTORY) this.history.shift()
     if (this.current === 'system') this.drawGraphs()
+  }
+
+  showStory(): void { if (this.story) this.atlas?.show(this.story) }
+  /** The map follows what JARVIS says. */
+  heard(text: string): void { this.atlas?.heard(text) }
+  private map(body: HTMLElement): (d: Snapshot) => void {
+    const search = this.input('Find a place')
+    search.maxLength = 120
+    const form = this.form([search], 'Show', async () => {
+      const place = search.value.trim()
+      if (!place) return false
+      const trouble = await this.host.api.findPlace(place)
+      if (trouble) this.host.notice(trouble)
+      return !trouble
+    })
+    const box = el('div', { className: 'atlas' })
+    body.append(box, form)
+    void import('./atlas').then(({ Atlas }) => {
+      if (!box.isConnected) return
+      this.atlas = new Atlas(box)
+      if (this.story) this.atlas.show(this.story)
+      else void this.host.api.findPlace('')
+    }).catch((e: unknown) => { console.error('map:', e); this.host.notice('The map could not start. This computer may lack 3D graphics.') })
+    return () => {}
   }
 
   private weather(body: HTMLElement): (d: Snapshot) => void {

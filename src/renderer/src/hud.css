@@ -100,3 +100,25 @@ body:is(.typing, .said) #voice-state { opacity: 0; }
 .mini #notice { left: 5px; right: 5px; top: auto; bottom: 5px; width: auto; max-width: none; transform: none; padding: 6px 8px; gap: 5px; flex-wrap: wrap; font-size: 11.5px; line-height: 1.3; } .mini #notice p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; } .mini #notice button { padding: 2px 7px; font-size: 11.5px; }
 .mini #typing { left: 6px; right: 6px; bottom: 6px; width: auto; transform: none; } .mini #typing input { padding: 7px 10px; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* The map */
+#view[data-view='map'] .body { inset: 0; padding: 0; overflow: hidden; border-radius: 4px 22px; }
+#view[data-view='map'] > h2, #view[data-view='map'] .back { z-index: 2; } #view[data-view='map'] > h2 { pointer-events: none; text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg); }
+#view[data-view='map'] .back { background: var(--solid); }
+#view[data-view='map'] form { position: absolute; left: 50%; top: 16px; width: min(420px, 42%); margin: 0; transform: translateX(-50%); flex-wrap: nowrap; } #view[data-view='map'] form button.main { background: color-mix(in srgb, var(--a) 30%, var(--solid)); }
+.atlas, .globe { position: absolute; inset: 0; } .globe { overflow: hidden; }
+.maplibregl-canvas-container, .maplibregl-canvas { position: absolute; left: 0; top: 0; } .maplibregl-canvas-container { inset: 0; cursor: grab; touch-action: none; } .maplibregl-canvas-container:active { cursor: grabbing; } .maplibregl-canvas { outline: 0; }
+.maplibregl-marker { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity 0.2s; } .maplibregl-control-container { display: none; }
+#view .atlas aside { position: absolute; left: 20px; top: 68px; width: 290px; max-height: calc(100% - 110px); display: flex; flex-direction: column; padding: 14px; border: 1px solid var(--line); border-radius: 4px 20px; background: color-mix(in srgb, var(--solid) 88%, transparent); }
+#view .atlas h3 { padding: 0 6px; font-size: 20px; } #view .atlas ol { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#view .atlas li { display: block; min-height: 0; padding: 0; margin-bottom: 4px; background: none; }
+#view .atlas li button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 8px 10px; border: 0; background: none; text-align: left; white-space: normal; } #view .atlas li button:hover { background: var(--soft); }
+#view .atlas li.on button { background: color-mix(in srgb, var(--h) 16%, transparent); }
+#view .atlas em { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--h); border-radius: 50%; color: var(--h); font: 700 13px/1 'Red Hat Display', sans-serif; } #view .atlas .on em { background: var(--h); color: #14100a; }
+#view .atlas time { display: block; color: var(--h); font: 600 15px/1.2 Rajdhani, sans-serif; } #view .atlas .bar { margin: 10px 0 0; }
+.atlas > small { position: absolute; right: 14px; bottom: 8px; color: var(--dim); font-size: 11.5px; text-shadow: 0 0 4px var(--bg); } #view .atlas .offline { position: absolute; left: 50%; bottom: 26px; margin: 0; transform: translateX(-50%); padding: 7px 14px; border-radius: 3px 12px; background: var(--solid); }
+#hud #view .pin { min-height: 0; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--h); border-radius: 50%; background: var(--solid); color: var(--h); font: 700 13px/1 'Red Hat Display', sans-serif; box-shadow: 0 0 16px color-mix(in srgb, var(--h) 60%, transparent); }
+#hud #view .pin.on { background: var(--h); color: #14100a; } .pin i { position: absolute; inset: -2px; border: 2px solid var(--h); border-radius: 50%; opacity: 0; } .pin.on i { animation: ring 2s infinite ease-out; }
+@keyframes ring { from { opacity: 0.9; } to { opacity: 0; transform: scale(3.2); } }
+.viewing:has(#view[data-view='map']) #subtitles { bottom: 44px; }
+@media (prefers-reduced-motion: reduce) { .pin.on i { animation: none; } }

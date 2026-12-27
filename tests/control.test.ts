@@ -37,7 +37,7 @@ describe('closing programs', () => {
     const data = new DataStore(folder())
     const tools = new ToolBox([close, allTools.find((t) => t.name === 'confirm_action')!], { data, openExternal: async () => {} })
     // With a key as well: the AI must not get the chance to claim something else.
-    const assistant = new Assistant({ data, tools, keys: { get: (n) => (n === 'groq' ? 'KEY' : null), has: () => true }, settings: () => defaultSettings, personality: () => '', emit: (e) => events.push(e), line: async () => '' })
+    const assistant = new Assistant({ data, tools, keys: { get: (n) => (n === 'groq' ? 'KEY' : null), has: () => true }, settings: () => defaultSettings, personality: () => '', emit: (e) => events.push(e), line: async () => '', map: () => '' })
     await assistant.text('close X')
     await assistant.text('yes')
     expect(events.flatMap((e) => (e.type === 'sentence' ? [e.text] : [])).slice(1).join(' ')).toMatch(answer)

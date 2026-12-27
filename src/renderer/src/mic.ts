@@ -1,5 +1,5 @@
 import workletUrl from './capture-worklet.js?url'
-import type { FromWorker, MicMode, ToWorker } from './listen.worker'
+import type { FromWorker, MicMode, ToWorker, WakeOptions } from './listen.worker'
 
 /** Opens the microphone only while it is needed, and feeds it to the listening worker. */
 export class Microphone {
@@ -14,14 +14,14 @@ export class Microphone {
   constructor(onMessage: (message: FromWorker) => void, private readonly allow: () => Promise<boolean>, private readonly onLost: () => void) {
     this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
       if (this.mode === 'off') return
-      if (data.type === 'utterance' || data.type === 'timeout') this.mode = 'off'
+      if (data.type === 'utterance' || data.type === 'timeout' || data.type === 'learned') this.mode = 'off'
       if (data.type === 'barge') this.mode = 'listen'
       onMessage(data)
     }
     this.worker.onerror = (e) => onMessage({ type: 'failed', message: e.message })
   }
 
-  async setMode(mode: MicMode, device: string, sensitivity: number): Promise<void> {
+  async setMode(mode: MicMode, device: string, wake: WakeOptions): Promise<void> {
     this.wanted = mode
     if (mode === 'off') { this.close(); return }
     if (this.stream && this.device !== device) this.close()
@@ -33,7 +33,7 @@ export class Microphone {
       if (wanted !== mode) { if (wanted === 'off') this.close(); return }
     }
     this.mode = mode
-    this.send({ type: 'mode', mode, sensitivity })
+    this.send({ type: 'mode', mode, wake })
   }
   finish(): void { this.send({ type: 'finish' }) }
 
@@ -66,7 +66,7 @@ export class Microphone {
   private close(): void {
     this.mode = 'off'
     this.wanted = 'off'
-    this.send({ type: 'mode', mode: 'off', sensitivity: 0 })
+    this.send({ type: 'mode', mode: 'off' })
     this.stream?.getTracks().forEach((t) => t.stop())
     void this.context?.close()
     this.stream = null

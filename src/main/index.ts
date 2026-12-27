@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { workflowPrompt, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type PhoneAnswer, type Settings, type VoiceName } from '../shared/types'
+import { workflowPrompt, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type VoiceName } from '../shared/types'
 import { Agents } from './agents'
 import { Assistant } from './assistant'
 import { clearData, makeBackup, readBackup, restoreBackup } from './backup'
@@ -21,6 +21,7 @@ import { listeners } from './listen'
 import { keepRunning } from './log'
 import { Phone } from './phone'
 import { away, tailscaleApp } from './tailscale'
+import { plan } from './places'
 import { startReminders } from './reminders'
 import { capture } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
@@ -105,11 +106,31 @@ function start(): void {
   /** Says something the user did not ask for just now, or keeps it until they have finished focusing. */
   const announce = (line: string) => { if (!focus.hold(line)) void assistant.say(line) }
 
+  /** Brings the window forward without taking the keyboard from another program. */
+  const showMap = (story: MapStory | null) => {
+    if (story) {
+      if (isMini()) void mini(false)
+      if (!win.isVisible() || win.isMinimized()) win.showInactive()
+      win.moveTop()
+    }
+    emit({ type: 'map', story })
+  }
+  const findPlace = async (name: string): Promise<string | null> => {
+    const place = name || settings().city
+    if (!place) { showMap({ title: '', stops: [], connect: false }); return null }
+    try {
+      const { story } = await plan(name ? '' : 'Your city', [{ place }], false)
+      showMap(story)
+      return story.stops.length ? null : `The map does not know ${place}.`
+    } catch { return 'The place search is not answering. Is this computer online?' }
+  }
+
   const context = {
     data, openExternal: (url: string) => shell.openExternal(url),
     host: {
       focus: setFocus,
       copy: (text: string) => clipboard.writeText(text),
+      map: showMap,
       see: async (question: string, signal: AbortSignal) => {
         const { ai, screen } = settings()
         const key = keys.get(ai)
@@ -122,7 +143,7 @@ function start(): void {
     }
   }
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
-  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what), names: () => toolOn(settings(), 'open_app') ? knownNames() : [] })
+  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what), map: (open) => { if (open) void findPlace(''); else showMap(null); return open ? 'Here is the map.' : 'The map is closed.' }, names: () => toolOn(settings(), 'open_app') ? knownNames() : [] })
   void findNames()
   const agents = new Agents({
     data, keys, settings, tools: allTools, context,
@@ -305,6 +326,7 @@ function start(): void {
     return { snapshot: hud.snapshot(), error }
   })
   on('tell', z.enum(['briefing', 'weather']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
+  handle('map:find', z.string().trim().max(120), findPlace)
   on('focus', nothing, announceFocus)
   handle('backup', z.enum(['save', 'restore', 'clear']), async (action): Promise<string> => {
     const filters = [{ name: 'JARVIS backup', extensions: ['json'] }]
