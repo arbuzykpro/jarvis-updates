@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { act, findWindow, listWindows } from '../desktop'
 import { defineTool } from '../toolbox'
 
-const DONE = { focus: 'in front', minimize: 'minimised', maximize: 'maximised', restore: 'back to its normal size' }
+const DONE = { focus: 'in front', minimize: 'minimised', maximize: 'maximised', restore: 'restored' }
 
 export default defineTool({
   name: 'window',
