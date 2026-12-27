@@ -27,6 +27,7 @@ import { JsonFile } from './store'
 import { health } from './services'
 import { ToolBox } from './toolbox'
 import { allTools } from './tools'
+import { findNames, knownNames } from './tools/open_app'
 import { Updates } from './updates'
 import { look } from './vision'
 import { createWindow, isMini, isOwnPage, secureSession, setMini } from './window'
@@ -120,7 +121,8 @@ function start(): void {
     }
   }
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
-  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what) })
+  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what), names: () => toolOn(settings(), 'open_app') ? knownNames() : [] })
+  void findNames()
   const agents = new Agents({
     data, keys, settings, tools: allTools, context,
     finished: (agent) => announce(agent.status === 'done' ? `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.` : `The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`)

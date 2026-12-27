@@ -1,4 +1,4 @@
-import { AI_NAMES, SERVICE_NAMES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
 import { el, twice } from './dom'
 import { updateText } from './views'
 
@@ -137,7 +137,11 @@ export class SettingsPanel {
       hint.textContent = error ?? 'Saved.'
       hint.className = error ? 'bad' : 'good'
     }
+    const names = new Intl.DisplayNames(['en'], { type: 'language' })
+    const language = el('select', { onchange: () => void this.change({ speechLanguage: language.value as SpeechLanguage }) }, ...SPEECH_LANGUAGES.map((l) => el('option', { value: l }, l === 'auto' ? 'Automatic' : names.of(l) ?? l)))
+    language.value = settings.speechLanguage
     return el('section', { id: 'set-voice' }, el('h2', {}, 'Talking'), line,
+      row('Speech language', language, 'The language you speak to him in. Choosing it helps him understand you. Keep Automatic if you switch between languages.'),
       this.check('wakeWord', 'Wake word', 'Say “Hey Jarvis”. It is detected on this computer; nothing is sent until he hears it.'),
       this.slide('wakeSensitivity', 'Wake word sensitivity', 1),
       this.check('bargeIn', 'Interrupt by speaking', 'Turn this off if he ever interrupts himself through your speakers.'),

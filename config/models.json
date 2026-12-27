@@ -12,7 +12,7 @@
     "openai": "gpt-6.1-terra"
   },
   "listen": {
-    "groq": "whisper-large-v3-turbo",
+    "groq": "whisper-large-v3",
     "openai": "gpt-transcribe",
     "gemini": "gemini-3.8-flash",
     "elevenlabs": "scribe_v3",
