@@ -8,6 +8,17 @@ export interface ToolContext {
   signal: AbortSignal
   openExternal: (url: string) => Promise<void>
   pending: { take(): Pending | null; drop(): boolean }
+  /** Pages JARVIS may read: those the user named, and those a trusted list gave him. The model cannot add any. */
+  pages: { allow(urls: string[]): void; has(url: string): boolean }
+  /** Things only the running app can do. Missing in tests. */
+  host?: Host
+}
+export interface Host {
+  /** Starts a session of this many minutes, or ends it with null. */
+  focus(minutes: number | null): string
+  copy(text: string): void
+  /** Takes a picture of the screen and asks the chosen AI about it. */
+  see(question: string, signal: AbortSignal): Promise<string>
 }
 
 /** Returned instead of acting, when the user has to agree first. */
@@ -20,9 +31,15 @@ export interface Tool<S extends z.ZodObject = z.ZodObject> {
   name: string
   description: string
   input: S
+  /** How many characters of the answer the model gets. */
+  limit?: number
   run(input: z.infer<S>, context: ToolContext): Promise<unknown>
 }
 export const defineTool = <S extends z.ZodObject>(tool: Tool<S>): Tool => tool as unknown as Tool
+
+const ADDRESS = /(?:https?:\/\/|(?<![@\w.-]))[a-z\d-]+(?:\.[a-z\d-]+)*\.[a-z]{2,}(?::\d+)?(?:\/[^\s<>"']*)?/gi
+/** Addresses count as the same with or without https, www, a last slash and a last full stop. */
+const plain = (url: string) => url.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/#.*$/, '').replace(/[/.,;:!?)\]]+$/, '')
 
 const REFUSAL = /^\W*(no|nope|nah|don'?t|do not|cancel|stop|never ?mind|leave it)\b/i
 
@@ -34,8 +51,9 @@ export class ToolBox {
   readonly uses = new Map<string, number>()
   private readonly tools = new Map<string, Tool>()
   private readonly cachedSpecs: ToolSpec[]
+  private allowed: string[] = []
 
-  constructor(tools: Tool[], private readonly base: Omit<ToolContext, 'signal' | 'pending'>, private readonly enabled: (name: string) => boolean = () => true) {
+  constructor(tools: Tool[], private readonly base: Omit<ToolContext, 'signal' | 'pending' | 'pages'>, private readonly enabled: (name: string) => boolean = () => true) {
     for (const tool of tools) {
       if (this.tools.has(tool.name)) throw new Error(`Two tools are called ${tool.name}`)
       this.tools.set(tool.name, tool)
@@ -51,12 +69,19 @@ export class ToolBox {
   all(): ToolSpec[] { return this.cachedSpecs }
 
   /** An unanswered request lapses after the user's next message, and a plain "no" ends it at once. */
-  newUserMessage(text: string): void {
+  newUserMessage(text: string, byUser = true): void {
     this.turn++
+    this.allow(text.match(ADDRESS) ?? [])
+    // A scheduled workflow is not an answer to a question.
+    if (!byUser) this.pending = null
     if (this.pending && (this.pending.turn !== this.turn - 1 || REFUSAL.test(text))) this.pending = null
   }
 
-  async run(name: string, rawArguments: string, signal: AbortSignal): Promise<string> {
+  /** What is waiting for a yes or no to the last question. */
+  get waiting(): string | null { return this.pending?.turn === this.turn ? this.pending.summary : null }
+  private allow(urls: string[]): void { this.allowed = [...this.allowed, ...urls.map(plain).flatMap((u) => [u, u.replace(/\/?\?.*$/, '')])].slice(-60) }
+
+  async run(name: string, rawArguments: string, signal: AbortSignal, limit?: number): Promise<string> {
     const tool = this.tools.get(name)
     if (!tool) return reply({ error: `There is no tool called ${name}.` })
     if (!this.enabled(name)) return reply({ error: `The user has switched ${name} off.` })
@@ -70,6 +95,7 @@ export class ToolBox {
       const result = await tool.run(parsed.data, {
         ...this.base,
         signal,
+        pages: { allow: (urls) => this.allow(urls), has: (url) => this.allowed.includes(plain(url)) },
         pending: {
           // The model cannot approve its own request: the user must have spoken since.
           take: () => {
@@ -84,7 +110,7 @@ export class ToolBox {
         this.pending = { summary: result.summary, execute: result.execute, turn: this.turn }
         return reply({ status: 'confirmation_required', not_done_yet: result.summary, next: 'Ask the user to confirm.' })
       }
-      return reply(result ?? { ok: true })
+      return reply(result ?? { ok: true }, limit ?? tool.limit)
     } catch (error) {
       if (signal.aborted) throw error
       return reply({ error: error instanceof Error ? error.message : 'The tool failed.' })
@@ -92,7 +118,7 @@ export class ToolBox {
   }
 }
 
-const reply = (value: unknown): string => {
+const reply = (value: unknown, limit = 4000): string => {
   const text = JSON.stringify(value)
-  return text.length > 4000 ? `${text.slice(0, 4000)}… (shortened)` : text
+  return text.length > limit ? `${text.slice(0, limit)}… (shortened)` : text
 }

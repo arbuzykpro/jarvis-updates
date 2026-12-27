@@ -143,7 +143,7 @@ async function* streamOpenAi(r: ChatRequest): AsyncGenerator<Part> {
 
 // --- Claude ---
 
-const claudeClient = (key: string) => new Anthropic({ apiKey: key, authToken: null, baseURL: baseUrl('claude'), maxRetries: 2, timeout: 60_000, logLevel: 'off' })
+export const claudeClient = (key: string) => new Anthropic({ apiKey: key, authToken: null, baseURL: baseUrl('claude'), maxRetries: 2, timeout: 60_000, logLevel: 'off' })
 
 /** Claude wants the user to speak first, and all tool results of one round in a single message. */
 export function toClaude(messages: ChatMessage[]): Anthropic.Beta.BetaMessageParam[] {

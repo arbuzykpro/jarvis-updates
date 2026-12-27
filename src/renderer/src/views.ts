@@ -1,12 +1,14 @@
-import type { Change, JarvisApi, Snapshot, UpdateStatus } from '../../shared/types'
+import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
+import { workflowPrompt, type Change, type JarvisApi, type Schedule, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
+import { MemoryMap } from './map'
 
-export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'tools', 'workflows', 'alerts', 'system', 'search'] as const
+export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'tools', 'workflows', 'alerts', 'system', 'weather', 'search'] as const
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI CORE', agents: 'AGENTS', tasks: 'TASKS', calendar: 'CALENDAR', memory: 'MEMORY', talks: 'CONVERSATIONS', notes: 'KNOWLEDGE BASE', tools: 'TOOLS & SKILLS', workflows: 'WORKFLOWS', alerts: 'INTELLIGENCE', system: 'SYSTEM', search: 'SEARCH' }
+const TITLES: Record<Tab, string> = { core: 'AI CORE', agents: 'AGENTS', tasks: 'TASKS', calendar: 'CALENDAR', memory: 'MEMORY', talks: 'CONVERSATIONS', notes: 'KNOWLEDGE BASE', tools: 'TOOLS & SKILLS', workflows: 'WORKFLOWS', alerts: 'INTELLIGENCE', system: 'SYSTEM', weather: 'WEATHER', search: 'SEARCH' }
 
 interface Host {
   api: JarvisApi
@@ -24,6 +26,13 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d
 
 const button = (label: string, onclick: () => void, className = '') => el('button', { type: 'button', className, onclick }, label)
 const item = (main: Node | string, small: string, ...actions: Node[]) => el('li', {}, el('div', { className: 'grow' }, el('b', {}, main), ...(small ? [el('small', {}, small)] : [])), ...actions)
+const choose = (label: string, options: Record<string, string>) => el('select', { ariaLabel: label }, ...Object.entries(options).map(([value, text]) => el('option', { value }, text)))
+const COMMANDS: [string, string, string][] = [
+  ['Start or stop a focus session', 'Command', 'focus'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'],
+  ['Hear the weather', 'Command', 'weather'], ['Change the colour theme', 'Command', 'settings:general'], ['Back up or restore my data', 'Command', 'settings:data'], ['Full screen', 'Command', 'fullscreen']
+]
+const skyIcon = (sky: string) => /thunder/.test(sky) ? 'cloud-lightning' : /snow/.test(sky) ? 'cloud-snow' : /rain|drizzle|shower/.test(sky) ? 'cloud-rain' : /fog/.test(sky) ? 'cloud-fog' : /partly/.test(sky) ? 'cloud-sun' : /overcast/.test(sky) ? 'cloud' : 'sun'
+const HISTORY = 150
 const empty = (text: string) => el('li', { className: 'empty' }, text)
 
 /** The tabs. Each has a fixed part, such as a form, and a part that is redrawn whenever its data changes. */
@@ -34,6 +43,8 @@ export class Views {
   private month = new Date()
   private picked = Date.now()
   private query = ''
+  private readonly history: { cpu: number; ram: number }[] = []
+  private drawGraphs: () => void = () => {}
   constructor(private readonly root: HTMLElement, private readonly host: Host) {}
 
   async open(name: Tab, detail = ''): Promise<void> {
@@ -153,29 +164,30 @@ export class Views {
     const text = this.input('Remind me to…')
     const time = el('input', { type: 'time', ariaLabel: 'Time' })
     const next = new Date(Date.now() + 3_600_000)
+    const repeat = choose('Repeat', { '': 'Once', ...REPEAT_NAMES })
     const reset = () => { time.defaultValue = `${two(next.getHours())}:00` }
     reset()
     const move = (by: number) => { this.month = by ? new Date(this.month.getFullYear(), this.month.getMonth() + by, 1) : new Date(); if (!by) this.picked = Date.now(); draw(this.data!) }
     body.append(el('div', { className: 'columns calendar' },
       el('div', {}, el('div', { className: 'bar' }, title, button('‹', () => move(-1)), button('Today', () => move(0)), button('›', () => move(1))), grid),
-      el('div', {}, chosen, this.form([text, time], 'Add', async () => !!text.value.trim() && !!time.value && this.change({ do: 'reminder.add', text: text.value.trim(), dueAt: new Date(`${isoDay(new Date(this.picked))}T${time.value}`).getTime() })), list)))
+      el('div', {}, chosen, this.form([text, time, repeat], 'Add', async () => !!text.value.trim() && !!time.value && this.change({ do: 'reminder.add', text: text.value.trim(), ...(repeat.value ? { repeat: repeat.value as Repeat } : {}), dueAt: new Date(`${isoDay(new Date(this.picked))}T${time.value}`).getTime() })), list)))
     if (detail) text.focus()
     const draw = (d: Snapshot) => {
-      const events = [...d.reminders.map((r) => ({ ...r, kind: r.kind as string })), ...d.todos.filter((t) => t.dueAt).map((t) => ({ id: t.id, text: t.text, dueAt: t.dueAt!, kind: t.done ? 'done' : 'task' }))].sort((a, b) => a.dueAt - b.dueAt)
+      const events = [...d.reminders.map((r) => ({ ...r, kind: r.kind as string })), ...d.todos.filter((t) => t.dueAt).map((t) => ({ id: t.id, text: t.text, dueAt: t.dueAt!, kind: t.done ? 'done' : 'task', repeat: undefined }))].sort((a, b) => a.dueAt - b.dueAt)
       title.textContent = this.month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
       const first = new Date(this.month.getFullYear(), this.month.getMonth(), 1)
       const start = new Date(first.getFullYear(), first.getMonth(), 1 - ((first.getDay() + 6) % 7))
       grid.replaceChildren(...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n) => el('span', {}, n)), ...Array.from({ length: 42 }, (_, i) => {
         const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getTime()
-        const here = events.filter((e) => sameDay(e.dueAt, date))
+        const here = events.filter((e) => occursOn(e.dueAt, e.repeat, date))
         const cell = button(String(new Date(date).getDate()), () => { this.picked = date; draw(this.data!) }, [new Date(date).getMonth() === first.getMonth() ? '' : 'other', sameDay(date, Date.now()) ? 'today' : '', sameDay(date, this.picked) ? 'on' : ''].join(' '))
         cell.ariaLabel = `${day(date)}, ${here.length} entries`
         if (here.length) cell.append(el('em', {}, String(here.length)))
         return cell
       }))
       chosen.textContent = day(this.picked)
-      const today = events.filter((e) => sameDay(e.dueAt, this.picked))
-      list.replaceChildren(...(today.length ? today.map((e) => item(e.text === 'timer' ? 'Timer' : e.text, e.kind === 'task' ? 'Task due' : e.kind === 'done' ? 'Task, done' : new Date(e.dueAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+      const today = events.filter((e) => occursOn(e.dueAt, e.repeat, this.picked))
+      list.replaceChildren(...(today.length ? today.map((e) => item(e.text === 'timer' ? 'Timer' : e.text, e.kind === 'task' ? 'Task due' : e.kind === 'done' ? 'Task, done' : `${new Date(e.dueAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}${e.repeat ? `, ${REPEAT_NAMES[e.repeat].toLowerCase()}` : ''}`,
         e.kind === 'task' || e.kind === 'done' ? button('Open', () => this.host.act('view:tasks')) : twice('Delete', () => void this.change({ do: 'reminder.delete', id: e.id }), `Delete ${e.text}`))) : [empty('Nothing on this day.')]))
     }
     return draw
@@ -184,8 +196,18 @@ export class Views {
   private memory(body: HTMLElement): (d: Snapshot) => void {
     const text = this.input('Something JARVIS should always know')
     const list = el('ul')
-    body.append(this.form([text], 'Remember', async () => text.value.trim().length > 1 && this.change({ do: 'memory.add', text: text.value.trim() })), list)
-    return (d) => list.replaceChildren(...(d.memories.length ? d.memories.toReversed().map((m) => item(m.text, `Since ${day(m.createdAt)}`, twice('Forget', () => void this.change({ do: 'memory.delete', id: m.id }), `Forget ${m.text}`))) : [empty('Nothing remembered yet. Add something above, or say “Remember that…”.')]))
+    body.append(this.form([text], 'Remember', async () => text.value.trim().length > 1 && this.change({ do: 'memory.add', text: text.value.trim() })))
+    const about = el('p')
+    const map = new MemoryMap((star) => {
+      about.textContent = star ? `${star.kind === 'note' ? 'Note' : 'Memory'}: ${star.text}` : HOW
+      const row = star && list.querySelector<HTMLElement>(`[data-id="${CSS.escape(star.id)}"]`)
+      list.querySelectorAll('.on').forEach((n) => n.classList.remove('on'))
+      if (row) { row.classList.add('on'); row.scrollIntoView({ block: 'nearest' }) }
+    })
+    const HOW = 'Blue stars are memories, purple ones are notes. Lines join those that share words. Click a star to read it.'
+    about.textContent = HOW
+    body.append(el('div', { className: 'columns memory' }, el('div', {}, map.canvas, about), list))
+    return (d) => { map.set([...d.memories.map((m) => ({ id: m.id, text: m.text, kind: 'memory' as const })), ...d.notes.map((n) => ({ id: n.id, text: n.text, kind: 'note' as const }))]); list.replaceChildren(...(d.memories.length ? d.memories.toReversed().map((m) => { const row = item(m.text, `Since ${day(m.createdAt)}`, twice('Forget', () => void this.change({ do: 'memory.delete', id: m.id }), `Forget ${m.text}`)); row.dataset.id = m.id; return row }) : [empty('Nothing remembered yet. Add something above, or say “Remember that…”.')])) }
   }
 
   private notes(body: HTMLElement): (d: Snapshot) => void {
@@ -205,7 +227,8 @@ export class Views {
 
   private talks(body: HTMLElement): (d: Snapshot) => void {
     const list = el('ul', { className: 'talk' })
-    body.append(el('div', { className: 'bar' }, button('Type to JARVIS', () => this.host.act('type'), 'main'), twice('Clear conversation', () => void this.change({ do: 'conversation.clear' }))), list)
+    const text = this.input('Ask JARVIS anything, or give him a command', 'text', 4000)
+    body.append(this.form([text], 'Send', async () => { if (!text.value.trim()) return false; this.host.ask(text.value.trim()); return true }), el('div', { className: 'bar' }, twice('Clear conversation', () => void this.change({ do: 'conversation.clear' }))), list)
     return (d) => list.replaceChildren(...(d.conversation.length ? d.conversation.toReversed().map((l) => { const row = item(l.content, `${l.role === 'user' ? 'You' : 'JARVIS'}${l.at ? `, ${moment(l.at)}` : ''}`); row.className = l.role; return row }) : [empty('Nothing said yet.')]))
   }
 
@@ -225,20 +248,23 @@ export class Views {
     let editing: string | undefined
     const name = this.input('Name', 'text', 80)
     const steps = el('textarea', { rows: 5, maxLength: 4000, placeholder: 'One step per line, in your own words', ariaLabel: 'Steps' })
+    const when = choose('Run by itself', { '': 'Only when I start it', daily: 'Every day at', weekdays: 'Weekdays at' })
+    const time = el('input', { type: 'time', value: '08:00', ariaLabel: 'Time' })
+    when.onchange = () => { time.hidden = !when.value }
     const save = el('button', { type: 'submit', className: 'main' }, 'Save workflow')
     const cancel = button('Cancel', () => edit())
-    const edit = (id?: string, title = '', lines: string[] = []) => { editing = id; name.value = title; steps.value = lines.join('\n'); save.textContent = id ? 'Save changes' : 'Save workflow'; cancel.hidden = !id; if (id) steps.focus() }
+    const edit = (id?: string, title = '', lines: string[] = [], schedule?: Schedule) => { when.value = schedule?.repeat ?? ''; time.value = schedule?.time ?? '08:00'; time.hidden = !schedule; editing = id; name.value = title; steps.value = lines.join('\n'); save.textContent = id ? 'Save changes' : 'Save workflow'; cancel.hidden = !id; if (id) steps.focus() }
     const list = el('ul')
     edit()
     body.append(el('div', { className: 'columns' }, list, el('form', { className: 'stack', onsubmit: (event) => {
       event.preventDefault()
       const lines = steps.value.split('\n').map((s) => s.trim()).filter(Boolean)
       if (!name.value.trim() || !lines.length) { this.host.notice('A workflow needs a name and at least one step.'); return }
-      void this.change({ do: 'workflow.save', name: name.value.trim(), steps: lines, ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
-    } }, name, steps, el('div', { className: 'bar' }, save, cancel))))
-    return (d) => list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, w.steps.join(' → '),
-      button('Run', () => this.host.ask(`Run my workflow "${w.name}". Carry out every step in order with your tools, then report briefly.\n${w.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`), 'main'),
-      button('Edit', () => edit(w.id, w.name, w.steps)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No workflows yet.')]))
+      void this.change({ do: 'workflow.save', name: name.value.trim(), steps: lines, ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
+    } }, name, steps, el('div', { className: 'bar' }, when, time), el('p', {}, 'A scheduled workflow uses your AI key each time it runs, while JARVIS is open or in the tray.'), el('div', { className: 'bar' }, save, cancel))))
+    return (d) => list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
+      button('Run', () => this.host.ask(workflowPrompt(w)), 'main'),
+      button('Edit', () => edit(w.id, w.name, w.steps, w.schedule)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No workflows yet.')]))
   }
 
   private alerts(body: HTMLElement): (d: Snapshot) => void {
@@ -250,13 +276,49 @@ export class Views {
   private system(body: HTMLElement): (d: Snapshot) => void {
     const list = el('ul')
     const state = el('p')
+    const graphs = el('div', { className: 'graphs' })
+    const line = (name: 'cpu' | 'ram') => {
+      const points = this.history.map((h, i) => `${((HISTORY - this.history.length + i) / (HISTORY - 1) * 300).toFixed(1)},${(60 - h[name] * 0.58).toFixed(1)}`).join(' ')
+      return `<svg viewBox="0 0 300 60" preserveAspectRatio="none" class="${name}"><polyline points="${points}" /></svg>`
+    }
+    this.drawGraphs = () => {
+      const now = this.history.at(-1)
+      graphs.replaceChildren(...(now ? ([['cpu', 'Processor'], ['ram', 'Memory']] as const).map(([name, label]) => el('div', {}, el('small', {}, `${label}: ${now[name]}%`), svg(line(name)))) : []))
+    }
+    this.drawGraphs()
     const install = button('Restart and update', () => this.host.api.installUpdate(), 'main')
-    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'This computer'), list), el('div', {}, el('h3', {}, 'Updates'), state, el('div', { className: 'bar' }, button('Check for updates', () => this.host.api.checkForUpdates(), 'main'), install, button('Update settings', () => this.host.act('settings:updates'))))))
+    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'This computer'), list), el('div', {}, el('h3', {}, 'The last five minutes'), graphs, el('h3', {}, 'Updates'), state, el('div', { className: 'bar' }, button('Check for updates', () => this.host.api.checkForUpdates(), 'main'), install, button('Update settings', () => this.host.act('settings:updates'))))))
     return (d) => {
       list.replaceChildren(...d.system.map((s) => item(s.value, s.name)))
       const u = this.host.update()
       state.textContent = updateText(u)
       install.hidden = u.state !== 'ready'
+    }
+  }
+  /** One more point for the graphs, every two seconds while the window is open. */
+  measured(cpu: number, ram: number): void {
+    this.history.push({ cpu, ram })
+    if (this.history.length > HISTORY) this.history.shift()
+    if (this.current === 'system') this.drawGraphs()
+  }
+
+  private weather(body: HTMLElement): (d: Snapshot) => void {
+    const now = el('div', { className: 'now' })
+    const days = el('ul', { className: 'days' })
+    body.append(now, days, el('div', { className: 'bar' }, button('Hear the weather', () => this.host.act('weather'), 'main'), button('Change the city', () => this.host.act('settings:general'))), el('p', {}, 'Forecast by Open-Meteo.'))
+    return (d) => {
+      const f = d.forecast
+      days.hidden = !f
+      if (!f) { now.replaceChildren(el('p', {}, 'No forecast yet. Set your city, and check that this computer is online.')); return }
+      now.replaceChildren(svg(icon(skyIcon(f.now.sky))), el('b', {}, `${Math.round(f.now.celsius)}°`), el('div', {}, el('h3', {}, f.place), el('p', {}, `${f.now.sky.replace(/^./, (c) => c.toUpperCase())}, feels like ${Math.round(f.now.feels)}°. Humidity ${f.now.humidity}%, wind ${Math.round(f.now.wind)} km/h.`)))
+      const low = Math.min(...f.days.map((x) => x.low))
+      const span = Math.max(1, Math.max(...f.days.map((x) => x.high)) - low)
+      days.replaceChildren(...f.days.map((x, i) => {
+        const bar = el('i', { className: 'span' })
+        bar.style.setProperty('--from', `${100 * (x.low - low) / span}%`)
+        bar.style.setProperty('--to', `${100 - 100 * (x.high - low) / span}%`)
+        return el('li', {}, el('b', {}, i ? new Date(`${x.date}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' }) : 'Today'), svg(icon(skyIcon(x.sky))), el('small', {}, x.sky), el('small', {}, `Rain ${x.rain}%`), el('span', {}, `${Math.round(x.low)}°`), bar, el('span', {}, `${Math.round(x.high)}°`))
+      }))
     }
   }
   /** Shows progress of an update without asking for everything else again. */
@@ -268,6 +330,7 @@ export class Views {
     const all: [string, string, string][] = [
       ...Object.entries(TITLES).filter(([k]) => k !== 'search').map(([k, t]): [string, string, string] => [t.charAt(0) + t.slice(1).toLowerCase(), 'Tab', `view:${k}`]),
       ['Settings', 'AI, voice, keys, microphone, updates', 'settings:'],
+      ...COMMANDS,
       ...d.todos.map((t): [string, string, string] => [t.text, t.done ? 'Task, done' : 'Task', 'view:tasks']),
       ...d.reminders.map((r): [string, string, string] => [r.text, `Reminder, ${moment(r.dueAt)}`, 'view:calendar']),
       ...d.notes.map((n): [string, string, string] => [n.text, 'Note', 'view:notes']),

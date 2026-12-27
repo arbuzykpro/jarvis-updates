@@ -36,7 +36,7 @@ export function buildFeed(f: Facts): FeedItem[] {
   for (const a of f.agents.filter((x) => x.status === 'working' || (x.at && f.now - x.at < DAY / 2)).toSorted((x, y) => y.at - x.at).slice(0, 2)) {
     normal.push({ icon: 'bot', title: a.task, sub: `${a.name}: ${a.status === 'working' ? 'working' : a.status === 'done' ? 'finished' : 'did not finish'}`, tag: a.status === 'working' ? 'LIVE' : 'INFO', tone: a.status === 'failed' ? 'amber' : 'green', act: `agent:${a.id}` })
   }
-  if (f.weather) normal.push({ icon: 'sun', title: `${Math.round(f.weather.celsius)}°C, ${f.weather.sky}`, sub: f.weather.place, tag: 'LIVE', tone: 'cyan', act: 'weather' })
+  if (f.weather) normal.push({ icon: 'sun', title: `${Math.round(f.weather.celsius)}°C, ${f.weather.sky}`, sub: f.weather.place, tag: 'LIVE', tone: 'cyan', act: 'view:weather' })
   normal.push(open.length
     ? { icon: 'list-checks', title: `${plural(open.length, 'open task')}`, sub: open.at(-1)!.text, tag: 'INFO', tone: 'green', act: 'view:tasks' }
     : { icon: 'lightbulb', title: 'Your to-do list is clear', sub: 'Add a task', tag: 'TIP', tone: 'green', act: 'view:tasks' })
@@ -48,9 +48,9 @@ export function buildFeed(f: Facts): FeedItem[] {
 }
 
 /** A spoken summary made from the same data. It needs no AI key. */
-export function briefing(f: Facts, address: string): string {
+export function briefing(f: Facts, address: string, opening = ''): string {
   const now = new Date(f.now)
-  const lines = [`It is ${now.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })} on ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${address}.`]
+  const lines = [`${opening}It is ${now.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })} on ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}, ${address}.`]
   if (f.weather) lines.push(weatherLine(f.weather))
   const open = f.todos.filter((t) => !t.done)
   const overdue = open.filter((t) => t.dueAt && t.dueAt < f.now)

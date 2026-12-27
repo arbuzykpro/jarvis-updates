@@ -15,14 +15,15 @@ export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'st
     case 'todo.delete': data.todos.update(without(c.id)); break
     case 'reminder.add':
       if (c.dueAt <= createdAt) return 'That time has already passed.'
-      data.reminders.update((all) => [...all, { id: newId(), kind: 'reminder', text: c.text, dueAt: c.dueAt }])
+      data.addReminder(c.text, c.dueAt, c.repeat)
       break
     case 'reminder.delete': data.reminders.update(without(c.id)); break
     case 'memory.add': data.addMemory(c.text); break
     case 'memory.delete': data.memories.update(without(c.id)); break
     case 'note.save': data.notes.update((all) => put(all, { id: c.id ?? newId(), text: c.text, createdAt })); break
     case 'note.delete': data.notes.update(without(c.id)); break
-    case 'workflow.save': data.workflows.update((all) => put(all, { id: c.id ?? newId(), name: c.name, steps: c.steps })); break
+    // Counted as run just now, so a time that has passed today first applies tomorrow.
+    case 'workflow.save': data.workflows.update((all) => put(all, { id: c.id ?? newId(), name: c.name, steps: c.steps, schedule: c.schedule, lastRun: c.schedule ? createdAt : undefined })); break
     case 'workflow.delete': data.workflows.update(without(c.id)); break
     case 'conversation.clear': data.conversation.set([]); break
     case 'agent.run': return agents.start(c.id, c.task)

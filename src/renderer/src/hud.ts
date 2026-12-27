@@ -30,7 +30,7 @@ const SERVICES: [string, string, string, string][] = [
   ['zoom-in', 'Groq', 'groq', 'amber'], ['volume-2', 'ElevenLabs', 'elevenlabs', 'grey'], ['fish', 'Fish Audio', 'fish', 'cyan'],
   ['mic', 'Listening', 'listening', 'purple'], ['sun', 'Open-Meteo', 'weather', 'amber'], ['refresh-cw', 'Updates', 'updates', 'green']
 ]
-const SERVICE_ACTS: Record<string, string> = { listening: 'settings:keys', weather: 'weather', updates: 'view:system' }
+const SERVICE_ACTS: Record<string, string> = { listening: 'settings:keys', weather: 'view:weather', updates: 'view:system' }
 const RANGES = ['Today', 'Tomorrow', 'This week'] as const
 const DAY = 86_400_000
 
@@ -59,11 +59,11 @@ const markup = (): string => `
   <h2>VOICE STATUS</h2>${button('settings:voice', 'class="corner" aria-label="Voice settings"', icon('chevron-right'))}<p id="voice-state" ${at(0, 50, 113, 10)}>Ready</p>
   ${button('talk', `id="orb" aria-label="Tap to speak" ${at(30.5, 55.8, 52.4, 52.4)}`, `<i></i><i></i><i></i>${icon('mic')}`)}<p ${at(0, 105, 113, 10)}>Tap to Speak</p>
 </section>
-${button('focus', `class="pill" id="focus" aria-pressed="false" ${at(19.5, 407.5, 100, 17)}`, `${icon('zap')}Focus Mode`)}
+${button('focus', `class="pill" id="focus" aria-pressed="false" ${at(19.5, 407.5, 100, 17)}`, `${icon('zap')}<span id="focus-text">Focus Mode</span>`)}
 
 <div id="status" ${at(139.5, 9, 119, 22)}><svg viewBox="0 0 119 22" preserveAspectRatio="none"><path d="M8 .5H118.5L112 21.5H.5Z" /><path d="M16 3.5H99Q105 11 99 18.5H16Q10 11 16 3.5Z" /></svg><b>SYSTEM STATUS</b><span id="status-text">OPTIMAL</span></div>
 <div id="when" ${at(371, 6, 120, 26)}><span id="date"></span><b id="clock"></b></div>
-${([['window:minimize', 'minus', 'Minimise'], ['fullscreen', 'maximize', 'Full screen (F11)'], ['window:close', 'x', 'Hide to the tray']] as const).map(([id, i, label], n) => button(id, `class="square window" aria-label="${label}" title="${label}" ${at(539 + n * 20, 10.5, 18, 19)}`, icon(i))).join('')}
+${([['window:mini', 'picture-in-picture-2', 'Small orb'], ['window:minimize', 'minus', 'Minimise'], ['fullscreen', 'maximize', 'Full screen (F11)'], ['window:close', 'x', 'Hide to the tray']] as const).map(([id, i, label], n) => button(id, `class="square window" aria-label="${label}" title="${label}" ${at(519 + n * 20, 10.5, 18, 19)}`, icon(i))).join('')}
 <div id="search" ${at(604.5, 10.5, 116, 19)}>${icon('search')}<input id="query" type="text" maxlength="200" placeholder="Search…" aria-label="Search" autocomplete="off" spellcheck="false" />${button('fullscreen', 'aria-label="Full screen" title="Full screen"', icon('scan'))}</div>
 ${([['view:home', 'layout-grid', 734, 'Command Center'], ['view:alerts', 'bell', 756.5, 'Alerts'], ['settings:', 'settings', 779, 'Settings']] as const).map(([id, i, x, label]) => button(id, `class="square" aria-label="${label}" title="${label}" ${at(x - 9, 10.5, 18, 19)}`, icon(i))).join('')}
 ${button('settings:general', `class="pill" id="operator" ${at(792.5, 9.5, 58, 20.5)}`, `<span><b>Operator</b><small id="operator-name"></small></span><i>${icon('circle-user')}</i>`)}
@@ -79,7 +79,7 @@ ${panel('llm', [513.5, 314.5, 337.5, 107.5], 'LLM STATUS', `<span class="aside" 
 
 <footer id="p-dock" class="frame" ${at(3, 442.5, 851, 39)}>
   <div class="fact blue" ${at(10, 9, 63, 21.5)}>${icon('map-pin')}<small>Location</small><b id="place">Not set</b>${hit('settings:general', 'Change the city')}</div>
-  <div class="fact amber" ${at(78, 9, 62, 21.5)}>${icon('sun')}<small>Weather</small><b id="weather">No data</b>${hit('weather', 'Hear the weather')}</div>
+  <div class="fact amber" ${at(78, 9, 62, 21.5)}>${icon('sun')}<small>Weather</small><b id="weather">No data</b>${hit('view:weather', 'Weather forecast')}</div>
   <div class="fact green" ${at(145, 9, 64, 21.5)}>${icon('wifi')}<small>Network</small><b id="network">Checking</b>${hit('view:system', 'System details')}</div>
   ${button('talk', `id="talk" ${at(362.5, 5, 195, 27.5)}`, '<b>TALK TO JARVIS</b><span id="talk-state">Ready when you are</span>')}
   ${button('briefing', `id="briefing" ${at(768.5, 9.5, 73, 17.5)}`, `${icon('play')}Executive Briefing`)}
@@ -92,6 +92,8 @@ export class Hud {
   zoom = 1
   private range = 0
   private upcoming: HudData['upcoming'] = []
+  private focus: HudData['focus'] = null
+  stars: HudData['stars'] = { count: 0, links: [] }
   private feedShown = ''
   /** Which agents are working, for the moving waveforms. */
   busy: boolean[] = [false, false, false, false]
@@ -115,7 +117,14 @@ export class Hud {
     this.layout()
   }
 
-  private layout(): void {
+  layout(): void {
+    if (document.body.classList.contains('mini')) {
+      // Only the globe, with its centre in the middle of the small window.
+      this.zoom = Math.min(innerWidth, innerHeight) / 186
+      Object.assign(this.root.style, { zoom: String(this.zoom), left: `${innerWidth / this.zoom / 2 - 473}px`, top: `${innerHeight / this.zoom / 2 - 122}px` })
+      this.root.dispatchEvent(new Event('layout'))
+      return
+    }
     this.zoom = Math.min(innerWidth / WIDTH, innerHeight / HEIGHT)
     // "zoom" lays the page out again at the real size, so text and lines stay sharp.
     Object.assign(this.root.style, { zoom: String(this.zoom), left: `${(innerWidth / this.zoom - WIDTH) / 2}px`, top: `${(innerHeight / this.zoom - HEIGHT) / 2}px` })
@@ -131,6 +140,15 @@ export class Hud {
     const now = new Date()
     this.set('date', `${now.toLocaleDateString('en-GB', { weekday: 'long' })}, ${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`)
     this.set('clock', now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).toLowerCase())
+    this.countdown()
+  }
+
+  private countdown(): void {
+    const left = this.focus ? Math.max(0, Math.ceil((this.focus.until - Date.now()) / 1000)) : 0
+    this.set('focus-text', this.focus ? `Focus ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Focus Mode')
+    const pill = this.text.get('focus')!
+    if (pill.ariaPressed !== String(!!this.focus)) pill.ariaPressed = String(!!this.focus)
+    pill.style.setProperty('--done', this.focus ? `${100 - (100 * left * 1000) / (this.focus.until - this.focus.from)}%` : '0%')
   }
 
   /** The timeline: reminders and dated tasks for the chosen range. */
@@ -215,6 +233,9 @@ export class Hud {
     this.set('operator-name', d.address.replace(/^./, (c) => c.toUpperCase()))
     this.set('version', `v${d.version}`)
     this.upcoming = d.upcoming
+    this.focus = d.focus
+    this.stars = d.stars
+    this.countdown()
     this.day()
   }
 

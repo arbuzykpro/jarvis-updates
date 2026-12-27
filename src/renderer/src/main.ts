@@ -4,9 +4,12 @@ import { SERVICE_NAMES, type AiName, type AppEvent, type InitData, type JarvisAp
 import { Hud } from './hud'
 import type { FromWorker } from './listen.worker'
 import { Microphone } from './mic'
+import { icon } from './icons'
 import { Player } from './player'
 import { SettingsPanel } from './settings-panel'
+import { Sounds } from './sounds'
 import { Stage, type Mood } from './stage'
+import { applyTheme } from './theme'
 import { Views, VIEWS, type ViewName } from './views'
 
 declare global { interface Window { jarvis: JarvisApi } }
@@ -28,6 +31,8 @@ let revision = -1
 const hud = new Hud($('hud'), onHud)
 const stage = new Stage(hud)
 const views = new Views($('view'), { api, act: onHud, ask: send, notice: (text) => notice(text), update: () => data.update })
+const sounds = new Sounds()
+const chime = (name: Parameters<Sounds['play']>[0]) => { if (!data.settings.muted) sounds.play(name) }
 const player = new Player({
   onSentence: (text) => {
     setMood('speaking')
@@ -82,11 +87,15 @@ function rest(): void {
 }
 
 function listen(quietly = false): void {
-  if (data.settings.muted) { notice(`I'm muted at the moment, ${data.settings.address}. Unmute me first and I'll listen.`); return }
+  if (data.settings.muted) { muted(); return }
   quiet = quietly
   voiceTurn = true
   setMood('listening')
+  chime('listen')
   void setMic('listen')
+}
+function muted(): void {
+  notice(`I'm muted at the moment, ${data.settings.address}.`, { label: 'Unmute', run: () => void api.updateSettings({ muted: false }) })
 }
 /** Whether running out of time without speech deserves a remark. */
 let quiet = false
@@ -113,6 +122,7 @@ function onMic(message: FromWorker): void {
     case 'utterance':
       if (mood !== 'listening') break
       setMood('thinking')
+      chime('heard')
       api.sendVoice(message.wav)
       break
     case 'timeout':
@@ -131,9 +141,16 @@ function onEvent(event: AppEvent): void {
   switch (event.type) {
     case 'hud':
       hud.update(event.data)
+      views.measured(event.data.cpu, event.data.ram)
       if (event.data.revision !== revision) { revision = event.data.revision; void views.refresh() }
       break
-    case 'notice': notice(event.message, event.action ?? false, event.action === 'restart'); break
+    case 'notice': {
+      const text = event.snooze
+      notice(event.message, text ? { label: 'Snooze 10 min', run: () => void api.change({ do: 'reminder.add', text, dueAt: Date.now() + 600_000 }).then(() => notice('I will bring it back in 10 minutes.')) } : event.action ?? false, event.action === 'restart' || !!text)
+      break
+    }
+    case 'alert': chime('alert'); break
+    case 'mini': setMini(event.on); break
     case 'update': data.update = event.update; views.updated(); panel.updated(); break
     case 'turn-start':
       if (mood === 'listening') { shownOnlyTurn = event.source === 'system' ? event.turn : 0; break }
@@ -148,7 +165,7 @@ function onEvent(event: AppEvent): void {
       if (event.turn === shownOnlyTurn) notice(event.text)
       else player.add(event.turn, event.index, event.text, event.audio)
       break
-    case 'turn-end': player.finish(event.turn, event.count, event.expectsReply); break
+    case 'turn-end': player.finish(event.turn, event.count, event.expectsReply); void views.refresh(); break
     case 'ignored': if (mood === 'thinking') rest(); break
     case 'error':
       // When only the voice failed, the reply carries on as text.
@@ -168,7 +185,7 @@ function onEvent(event: AppEvent): void {
     }
     case 'keys': data.keys = event.keys; if (!missingKeys().length) $('notice').hidden = true; break
     case 'push-to-talk': pushToTalk(); break
-    case 'open-settings': void panel.open(); break
+    case 'open-settings': void openSettings(); break
     case 'visible': stage.setVisible(event.visible); break
   }
 }
@@ -177,7 +194,9 @@ function applySettings(): void {
   player.volume = data.settings.voiceVolume
   void player.setSpeaker(data.settings.speakerId)
   stage.intensity = data.settings.animationIntensity
-  hud.root.querySelector('#focus')!.setAttribute('aria-pressed', String(data.settings.muted))
+  sounds.volume = data.settings.sounds
+  void sounds.setSpeaker(data.settings.speakerId)
+  if (applyTheme(data.settings.theme)) stage.recolour()
   if (!data.settings.subtitles) hideSubtitles(0)
 }
 
@@ -195,14 +214,16 @@ function hideSubtitles(delay: number): void {
   subtitleTimer = window.setTimeout(() => { $('subtitles').hidden = true; $('you').textContent = $('jarvis').textContent = '' }, delay)
 }
 let noticeTimer = 0
-let noticeAction: 'settings' | 'restart' = 'settings'
-function notice(text: string, action: boolean | 'settings' | 'restart' = false, sticky = false): void {
+interface Action { label: string; run: () => void }
+const ACTIONS = { settings: { label: 'Settings', run: () => void openSettings('keys') }, restart: { label: 'Restart now', run: () => api.installUpdate() } } satisfies Record<string, Action>
+let noticeAction: Action = ACTIONS.settings
+function notice(text: string, action: boolean | 'settings' | 'restart' | Action = false, sticky = false): void {
   const box = $('notice')
   box.querySelector('p')!.textContent = text
   const button = box.querySelector('button')!
   button.hidden = !action
-  noticeAction = action === 'restart' ? 'restart' : 'settings'
-  button.textContent = action === 'restart' ? 'Restart now' : 'Settings'
+  noticeAction = typeof action === 'object' ? action : ACTIONS[action === 'restart' ? 'restart' : 'settings']
+  button.textContent = noticeAction.label
   box.hidden = false
   clearTimeout(noticeTimer)
   if (!sticky) noticeTimer = window.setTimeout(() => { box.hidden = true }, Math.max(5000, text.length * 75))
@@ -213,6 +234,7 @@ function fail(message: string): void {
   player.stop()
   hideSubtitles(0)
   setMood('error')
+  chime('error')
   notice(message, true)
   void setMic('off', true)
   setTimeout(() => { if (mood === 'error' && id === errorCount) rest() }, 1700)
@@ -228,9 +250,20 @@ addEventListener('mousemove', () => {
 document.addEventListener('mouseleave', () => document.body.classList.remove('awake'))
 $('notice').querySelector('button')!.onclick = () => {
   $('notice').hidden = true
-  if (noticeAction === 'restart') api.installUpdate()
-  else void panel.open('keys')
+  noticeAction.run()
 }
+
+// --- the small orb ---
+$('orb-back').innerHTML = icon('maximize-2')
+$('orb-back').onclick = () => api.windowAction('mini')
+$('orb-talk').onclick = () => { if (['speaking', 'thinking'].includes(mood)) { interrupt(); hideSubtitles(0); rest() } else pushToTalk() }
+$('orb-talk').ondblclick = () => api.windowAction('mini')
+function setMini(on: boolean): void {
+  document.body.classList.toggle('mini', on)
+  if (on) { $<HTMLDialogElement>('settings').close(); toggleTyping(false) }
+  hud.layout()
+}
+const isMini = () => document.body.classList.contains('mini')
 
 /** Every tab, row and button of the interface ends up here with its data-act. */
 function onHud(act: string): void {
@@ -238,15 +271,23 @@ function onHud(act: string): void {
   const [kind, name = '', detail = ''] = act.split(':')
   if (kind === 'view' && (VIEWS as readonly string[]).includes(name)) show(name as ViewName, detail)
   else if (kind === 'agent') show('agents', name)
-  else if (kind === 'settings') void panel.open(name === 'keys' || name === 'voice' || name === 'general' || name === 'updates' ? name : 'top')
+  else if (kind === 'settings') void openSettings(name === 'keys' || name === 'voice' || name === 'general' || name === 'updates' ? name : 'top')
   else if (kind === 'service') void useService(name as AiName | VoiceName)
   else if (kind === 'talk') pushToTalk()
   else if (kind === 'type') toggleTyping(true)
   else if (act === 'window:minimize') api.windowAction('minimize')
   else if (act === 'window:close') api.windowAction('close')
   else if (kind === 'fullscreen') api.windowAction('fullscreen')
-  else if (kind === 'focus') void api.updateSettings({ muted: !data.settings.muted })
+  else if (act === 'window:mini') api.windowAction('mini')
+  else if (kind === 'focus') api.focus()
+  else if (kind === 'mute') void api.updateSettings({ muted: !data.settings.muted }).then(({ settings }) => notice(settings.muted ? `I'm muted, ${settings.address}. Reminders still appear on the screen.` : `I'm listening again, ${settings.address}.`))
   else if (kind === 'briefing' || kind === 'weather') { player.stop(); void setMic('off', true); setMood('thinking'); api.tell(kind) }
+}
+
+/** Settings need the full window. */
+async function openSettings(...where: Parameters<SettingsPanel['open']>): Promise<void> {
+  if (isMini()) { api.windowAction('mini'); await wait(250) }
+  await panel.open(...where)
 }
 
 function show(view: ViewName, detail = ''): void {
@@ -260,7 +301,7 @@ function show(view: ViewName, detail = ''): void {
 async function useService(name: AiName | VoiceName): Promise<void> {
   const patch = name === 'elevenlabs' || name === 'fish' ? { voice: name } : { ai: name }
   const ready = data.keys[name] !== 'missing' && (name !== 'elevenlabs' || data.keys.elevenlabsVoice !== 'missing') && (name !== 'fish' || data.keys.fishModel !== 'missing')
-  if (!ready) { void panel.open('keys', name); return }
+  if (!ready) { void openSettings('keys', name); return }
   await api.updateSettings(patch)
   notice(`${SERVICE_NAMES[name]} is now ${'ai' in patch ? 'the AI' : 'the voice'}.`)
 }
@@ -276,9 +317,13 @@ query.onkeydown = (event) => {
   else if (event.key === 'Escape') { event.stopPropagation(); query.blur(); if (views.current === 'search') show('home') }
 }
 
+const HINTS = ['remind me every weekday at 8 am to take my bag', 'start focus for 45 minutes', 'what is 15 percent of 240?', 'set a timer for 10 minutes', 'what\'s the news?', 'add call the dentist to my tasks', 'will it rain tomorrow?', 'open YouTube', 'brief me']
+let hint = Math.floor(Math.random() * HINTS.length)
 function toggleTyping(open = $('typing').hidden): void {
   $('typing').hidden = !open
-  if (open) $('message').focus()
+  if (!open) return
+  $<HTMLInputElement>('message').placeholder = isMini() ? 'Type to JARVIS' : `Type to JARVIS, for example: ${HINTS[hint = (hint + 1) % HINTS.length]}`
+  $('message').focus()
 }
 $('typing').onsubmit = (event) => {
   event.preventDefault()
@@ -304,6 +349,7 @@ addEventListener('keydown', (event) => {
   else if ($<HTMLDialogElement>('settings').open) return
   else if (command && !event.shiftKey && event.code === 'KeyK') { event.preventDefault(); toggleTyping() }
   else if (command && !event.shiftKey && event.code === 'KeyF') { event.preventDefault(); query.focus(); query.select() }
+  else if (command && !event.shiftKey && event.code === 'KeyM') { event.preventDefault(); onHud('mute') }
   else if (event.key === 'Escape') {
     if (!$('typing').hidden) toggleTyping(false)
     else if (['speaking', 'thinking', 'listening'].includes(mood)) { interrupt(); hideSubtitles(0); rest() }
@@ -337,6 +383,7 @@ async function start(): Promise<void> {
   api.ready()
   const missing = missingKeys()
   if (missing.length) notice(`Still needed: ${missing.join(', ')}.`, true, true)
+  else if (data.settings.muted) muted()
   else if (data.shortcutError) notice(data.shortcutError, true)
 }
 void start()

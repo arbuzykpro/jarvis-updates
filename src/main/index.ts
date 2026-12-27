@@ -1,34 +1,49 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, globalShortcut, ipcMain, Menu, nativeImage, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { readFile, stat, writeFile } from 'node:fs/promises'
+import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { changeSchema, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type Settings, type VoiceName } from '../shared/types'
+import { workflowPrompt, toolOn, changeSchema, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type Settings, type VoiceName } from '../shared/types'
 import { Agents } from './agents'
 import { Assistant } from './assistant'
+import { makeBackup, readBackup, restoreBackup } from './backup'
 import { applyChange } from './changes'
 import { checkAi } from './chat'
 import { DataStore } from './data'
-import { spokenError } from './errors'
+import { AppError, spokenError } from './errors'
 import { iconPath, personalityPath, readPersonality, registerScheme, serveFiles } from './files'
+import { Focus } from './focus'
 import { greeting } from './greeting'
 import { HudSource } from './hud'
+import { spokenDuration } from './instant'
 import { KeyStore } from './keys'
 import { listeners } from './listen'
+import { keepRunning } from './log'
 import { startReminders } from './reminders'
+import { capture } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
 import { JsonFile } from './store'
 import { health } from './services'
 import { ToolBox } from './toolbox'
 import { allTools } from './tools'
 import { Updates } from './updates'
-import { createWindow, isOwnPage, secureSession } from './window'
+import { look } from './vision'
+import { createWindow, isMini, isOwnPage, secureSession, setMini } from './window'
 
 if (app.isPackaged) delete process.env.JARVIS_TEST_API_URL
 else if (process.env.JARVIS_TEST_USER_DATA) app.setPath('userData', process.env.JARVIS_TEST_USER_DATA)
 
 registerScheme()
 if (!app.requestSingleInstanceLock()) app.quit()
-else void app.whenReady().then(start)
+else void app.whenReady().then(() => {
+  const report = keepRunning(join(app.getPath('userData'), 'log.txt'))
+  try { start() } catch (error) {
+    // Without this he would run invisibly after a failed start.
+    report(error)
+    dialog.showErrorBox('JARVIS could not start', `${(error as Error).message}\n\nDetails are in ${join(app.getPath('userData'), 'log.txt')}`)
+    app.exit(1)
+  }
+})
 
 function start(): void {
   app.setAppUserModelId('com.jarvis.assistant')
@@ -55,19 +70,77 @@ function start(): void {
   let shortcutError: string | null = null
   const win = createWindow()
   const emit = (event: AppEvent) => { if (!win.isDestroyed()) win.webContents.send('event', event) }
-  const show = () => { win.show(); if (win.isMinimized()) win.restore(); win.focus() }
+  const show = () => { if (isMini()) void mini(false); win.show(); if (win.isMinimized()) win.restore(); win.focus() }
+  const mini = async (on: boolean) => {
+    await setMini(win, on)
+    emit({ type: 'mini', on: isMini() })
+  }
+  JsonFile.onTrouble = (saved) => emit({ type: 'notice', message: saved ? 'Everything is saved again.' : `I can't save to the disk at the moment, ${settings().address}. It may be full or locked. I'll keep trying, so please don't quit yet.` })
 
-  const context = { data, openExternal: (url: string) => shell.openExternal(url) }
-  const tools = new ToolBox(allTools, context, (name) => !settings().disabledTools.includes(name))
-  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit })
+  const focus = new Focus((minutes, held, finished) => {
+    if (!finished && !held.length) return
+    const opening = finished ? `Your focus session is over, ${settings().address}. That was ${spokenDuration(minutes * 60)}.` : ''
+    if (finished) emit({ type: 'alert' })
+    if (finished) notify('Focus session finished', `${minutes} minutes. Time for a break.`)
+    // A tool may have ended the session, so its own answer goes first.
+    setTimeout(() => void assistant.say(`${opening} ${held.length ? `While you were busy: ${held.join(' ')}` : 'Nothing came up in the meantime.'}`.trim()), finished ? 0 : 1500)
+  })
+  const setFocus = (minutes: number | null): string => {
+    if (minutes === null) return focus.stop() ? 'Focus is over.' : 'No focus session is running.'
+    const length = minutes || settings().focusMinutes
+    focus.start(length)
+    void hud.tick(false)
+    return `Focus starts now, for ${spokenDuration(length * 60)}. I'll keep everything else for later.`
+  }
+  const notify = (title: string, body: string) => {
+    if (!Notification.isSupported()) return
+    const note = new Notification({ title, body })
+    note.on('click', show)
+    note.show()
+  }
+  /** Says something the user did not ask for just now, or keeps it until they have finished focusing. */
+  const announce = (line: string) => { if (!focus.hold(line)) void assistant.say(line) }
+
+  const context = {
+    data, openExternal: (url: string) => shell.openExternal(url),
+    host: {
+      focus: setFocus,
+      copy: (text: string) => clipboard.writeText(text),
+      see: async (question: string, signal: AbortSignal) => {
+        const { ai, screen } = settings()
+        const key = keys.get(ai)
+        if (!screen || !key) throw new Error('The user has not allowed this in Settings.')
+        emit({ type: 'notice', message: `I'm looking at your screen once, for ${SERVICE_NAMES[ai]}.` })
+        const picture = await capture(win)
+        signal.throwIfAborted()
+        try { return await look(ai, key, picture, question, signal) } catch (error) { throw error instanceof AppError ? new Error(spokenError(error, settings().address).message) : error }
+      }
+    }
+  }
+  const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
+  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what) })
   const agents = new Agents({
     data, keys, settings, tools: allTools, context,
-    finished: (agent) => void assistant.say(agent.status === 'done' ? `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.` : `The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`)
+    finished: (agent) => announce(agent.status === 'done' ? `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.` : `The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`)
   })
   const updates = new Updates(settings, emit)
-  startReminders(data, (line) => void assistant.say(line), () => settings().address)
+  startReminders(data, {
+    notify, address: () => settings().address,
+    announce: (line, reminder) => {
+      // A timer was set to be heard, so it rings during focus too.
+      if (reminder.kind === 'reminder' && focus.hold(line)) return
+      emit({ type: 'alert' })
+      if (reminder.kind === 'reminder') emit({ type: 'notice', message: reminder.text, snooze: reminder.text })
+      void assistant.say(line)
+    },
+    run: (workflow) => {
+      if (assistant.busy || focus.running) return false
+      void assistant.text(workflowPrompt(workflow), false)
+      return true
+    }
+  })
 
-  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   // --- shortcut, login item, tray ---
   const bindShortcut = (accelerator: string): boolean => {
@@ -99,8 +172,11 @@ function start(): void {
   const tray = new Tray(nativeImage.createFromPath(iconPath()).resize({ width: process.platform === 'darwin' ? 18 : 32 }))
   tray.setToolTip('JARVIS')
   tray.on('click', show)
+  const announceFocus = () => { const line = setFocus(focus.running ? null : 0); emit({ type: 'notice', message: line }); void hud.tick(false) }
   const refreshTray = () => tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show', click: show },
+    { label: 'Small orb', click: () => { win.show(); void mini(!isMini()) } },
+    { label: 'Focus session', click: () => { announceFocus() } },
     { label: 'Mute', type: 'checkbox', checked: settings().muted, click: (item) => { update({ muted: item.checked }) } },
     { label: 'Settings', click: () => { show(); emit({ type: 'open-settings' }) } },
     { type: 'separator' },
@@ -118,7 +194,7 @@ function start(): void {
   const fromInstaller = (args: string[]) => args.includes('--from-installer')
   app.on('second-instance', (_e, args) => { show(); if (fromInstaller(args)) void updates.check('installer') })
   app.on('activate', show)
-  app.on('before-quit', () => { quitting = true })
+  app.on('before-quit', () => { quitting = true; JsonFile.flush() })
   app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => app.quit())
 
@@ -143,10 +219,23 @@ function start(): void {
   }
 
   handle('init', nothing, (): InitData => ({ settings: settings(), keys: keys.status(), platform: process.platform, packaged: app.isPackaged, shortcutError, update: updates.status, listener: listener() }))
-  on('ready', nothing, () => {
-    if (greeted) return
+  const state = new JsonFile<{ briefed?: string }>(join(dir, 'state.json'), {})
+  /** Once a day, when the user is first here. Never at night. */
+  const dailyBriefing = async (opening = ''): Promise<boolean> => {
+    const today = new Date().toDateString()
+    if (!settings().dailyBriefing || settings().muted || focus.running || new Date().getHours() < 5 || state.get().briefed === today) return false
+    state.set({ briefed: today })
+    await assistant.say(await hud.line('briefing', opening))
+    return true
+  }
+  powerMonitor.on('unlock-screen', () => { if (greeted) setTimeout(() => void dailyBriefing(), 2500) })
+  on('ready', nothing, async () => {
+    if (greeted) { emit({ type: 'mini', on: isMini() }); return }
     greeted = true
-    void assistant.say(greeting(settings().address))
+    const first = !data.conversation.get().length
+    if (first) state.set({ briefed: new Date().toDateString() })
+    const hello = greeting(settings().address)
+    void dailyBriefing(`${hello.split('. ')[0]!.replace(/\.$/, '')}. `).then((said) => { if (!said) void assistant.say(hello) })
     void hud.tick()
     if (updatedFrom !== null) emit({ type: 'notice', message: `JARVIS is now version ${app.getVersion()}. Your keys, settings and memory are as you left them.` })
     if (fromInstaller(process.argv)) void updates.check('installer')
@@ -186,18 +275,45 @@ function start(): void {
   handle('change', changeSchema, (change) => {
     const error = applyChange(change, data, agents, (name, on) => {
       // Confirming is part of the safety of the other tools, so it stays.
-      if (name !== 'confirm_action' && allTools.some((t) => t.name === name)) update({ disabledTools: [...settings().disabledTools.filter((n) => n !== name), ...(on ? [] : [name])] })
+      if (name === 'see_screen') update({ screen: on })
+      else if (name !== 'confirm_action' && allTools.some((t) => t.name === name)) update({ disabledTools: [...settings().disabledTools.filter((n) => n !== name), ...(on ? [] : [name])] })
     })
     void hud.tick(false)
     return { snapshot: hud.snapshot(), error }
   })
-  on('tell', z.enum(['briefing', 'weather']), (what) => { assistant.cancel(0); void assistant.say(hud.line(what)) })
+  on('tell', z.enum(['briefing', 'weather']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
+  on('focus', nothing, announceFocus)
+  handle('backup', z.enum(['save', 'restore']), async (action): Promise<string> => {
+    const filters = [{ name: 'JARVIS backup', extensions: ['json'] }]
+    try {
+      if (action === 'save') {
+        const day = new Date().toLocaleDateString('sv-SE')
+        const { filePath } = await dialog.showSaveDialog(win, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `JARVIS backup ${day}.json`), filters })
+        if (!filePath) return ''
+        await writeFile(filePath, makeBackup(data), { mode: 0o600 })
+        return 'The backup is saved. It holds everything except your keys, and it is not encrypted, so keep it somewhere private.'
+      }
+      const { filePaths: [path] } = await dialog.showOpenDialog(win, { title: 'Restore a backup', filters, properties: ['openFile'] })
+      if (!path) return ''
+      const backup = (await stat(path)).size < 50_000_000 ? readBackup(await readFile(path, 'utf8')) : null
+      if (!backup) return 'That is not a JARVIS backup, so nothing was changed.'
+      const { response } = await dialog.showMessageBox(win, {
+        type: 'question', buttons: ['Restore', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Replace what JARVIS knows now with this backup?',
+        detail: `It holds ${backup.memories.length} memories, ${backup.notes.length} notes, ${backup.todos.length} tasks, ${backup.reminders.length} reminders, ${backup.workflows.length} workflows and ${backup.conversation.length} lines of conversation. A copy of the current data is kept.`
+      })
+      if (response !== 0) return ''
+      restoreBackup(backup, data, dir)
+      void hud.tick(false)
+      return 'The backup is restored. What was there before is kept in the backups folder beside your data.'
+    } catch { return 'That did not work. The file or the folder may be locked, or the disk full.' }
+  })
   on('update:check', nothing, () => updates.check('user'))
   on('update:install', nothing, () => updates.install())
   on('personality:edit', nothing, () => shell.openPath(personalityPath()))
   on('link:open', z.enum(Object.keys(LINKS) as [keyof typeof LINKS]), (link) => shell.openExternal(LINKS[link]))
-  on('window:action', z.enum(['minimize', 'close', 'fullscreen']), (action) => {
-    if (action === 'minimize') win.minimize()
+  on('window:action', z.enum(['minimize', 'close', 'fullscreen', 'mini']), (action) => {
+    if (action === 'mini') void mini(!isMini())
+    else if (action === 'minimize') win.minimize()
     else if (action === 'close') win.close()
     else win.setFullScreen(!win.isFullScreen())
   })

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { tintHex } from './theme'
 
 /** One unit is one design pixel, with the origin at the centre of the globe. */
 const VIEW = { left: -211, right: 216, top: 92, bottom: -85 }
@@ -25,6 +26,9 @@ export class Core {
   private readonly floor: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
   private readonly dust: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>
   private readonly meshes: THREE.LineBasicMaterial[] = []
+  /** Every coloured part with its original colour, for the themes. */
+  private readonly colours: { target: { setHex(hex: number): unknown }; hex: number }[] = []
+  private readonly light = { rim: { value: new THREE.Color() }, bleed: { value: new THREE.Color() }, floor: { value: new THREE.Color() } }
   private time = 0
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -45,9 +49,9 @@ export class Core {
 
     this.halo = new THREE.Mesh(new THREE.PlaneGeometry(RADIUS * 3, RADIUS * 3), new THREE.ShaderMaterial({
       ...LIGHT,
-      uniforms: { time: { value: 0 }, power: { value: 0 }, level: { value: 0 } },
+      uniforms: { time: { value: 0 }, power: { value: 0 }, level: { value: 0 }, rimColour: this.light.rim, bleedColour: this.light.bleed },
       vertexShader: 'varying vec2 p; void main() { p = position.xy / 72.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec2 p; uniform float time, power, level;
+      fragmentShader: `varying vec2 p; uniform float time, power, level; uniform vec3 rimColour, bleedColour;
         float line(float r, float at, float w) { return exp(-pow((r - at) / w, 2.0)); }
         void main() {
           float r = length(p), a = atan(p.y, p.x);
@@ -56,7 +60,7 @@ export class Core {
           rim *= 0.72 + 0.28 * sin(a * 2.0 + time * 0.5);
           rim += 0.30 * smoothstep(-0.55, -1.0, p.y) * line(r, 0.985, 0.03);
           float bleed = exp(-abs(r - 0.99) / (0.045 + level * 0.09)) * (0.13 + power * 0.14 + level * 0.32);
-          vec3 c = vec3(0.38, 0.62, 0.78) * rim * (0.80 + power * 0.4 + level * 0.8) + vec3(0.07, 0.42, 0.82) * bleed;
+          vec3 c = rimColour * rim * (0.80 + power * 0.4 + level * 0.8) + bleedColour * bleed;
           gl_FragColor = vec4(c, 1.0);
         }`
     }))
@@ -74,6 +78,21 @@ export class Core {
     this.floor = this.platform()
     this.dust = new THREE.Points(scatterBox(130), additive(new THREE.PointsMaterial({ color: 0x4b9cc4, size: 1.7, map: spot, sizeAttenuation: false, opacity: 0.6 })))
     this.scene.add(this.floor, this.dust)
+    const seen = new Set<THREE.Material>()
+    this.scene.traverse((o) => {
+      const material = (o as THREE.Mesh).material as THREE.Material & { color?: THREE.Color }
+      if (material?.color && !seen.has(material)) { seen.add(material); this.colours.push({ target: material.color, hex: material.color.getHex() }) }
+    })
+    this.recolour()
+  }
+
+  recolour(): void {
+    for (const { target, hex } of this.colours) target.setHex(tintHex(hex))
+    // The shaders work with plain values, without colour conversion.
+    for (const [part, hex] of [['rim', 0x619ec7], ['bleed', 0x126bd1], ['floor', 0x2ea8eb]] as const) {
+      const c = tintHex(hex)
+      this.light[part].value.setRGB((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, THREE.LinearSRGBColorSpace)
+    }
   }
 
   resize(scale: number): void {
@@ -122,10 +141,10 @@ export class Core {
     }
     const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3))
     return new THREE.Points(geometry, new THREE.ShaderMaterial({
-      ...LIGHT, uniforms: { time: { value: 0 }, power: { value: 0 }, size: { value: 2 } },
+      ...LIGHT, uniforms: { time: { value: 0 }, power: { value: 0 }, size: { value: 2 }, colour: this.light.floor },
       vertexShader: `uniform float time, size, power; varying float a;
         void main() { float k = position.z; a = (0.22 + 0.5 * pow(0.5 + 0.5 * sin(k * 19.0 - time * 1.8), 2.0)) * (1.25 - k * 0.75) * power; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, 0.0, 1.0); gl_PointSize = size; }`,
-      fragmentShader: 'varying float a; void main() { gl_FragColor = vec4(vec3(0.18, 0.66, 0.92) * a, 1.0); }'
+      fragmentShader: 'varying float a; uniform vec3 colour; void main() { gl_FragColor = vec4(colour * a, 1.0); }'
     }))
   }
 }

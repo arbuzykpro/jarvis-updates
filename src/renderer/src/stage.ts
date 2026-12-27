@@ -63,6 +63,7 @@ export class Stage {
     root.classList.remove('off')
     setTimeout(() => parts.forEach((n) => { n.style.transitionDelay = '' }), parts.length * BOOT_STEP + 600)
   }
+  recolour(): void { this.core?.recolour() }
   setVisible(visible: boolean): void { this.visible = visible }
 
   private resize(): void {
@@ -95,6 +96,6 @@ export class Stage {
     style.setProperty('--level', level.toFixed(3))
     style.setProperty('--spin', `${this.spin.toFixed(1)}deg`)
     this.core?.draw(dt, { glow, turn: this.look.turn, level }, calm)
-    this.lights.draw({ viewing: this.hud.root.classList.contains('viewing'), busy: this.hud.busy, time: this.time, sweep: this.sweep, glow, level, boot: this.boot ** 3 })
+    if (!document.body.classList.contains('mini')) this.lights.draw({ stars: this.hud.stars, viewing: this.hud.root.classList.contains('viewing'), busy: this.hud.busy, time: this.time, sweep: this.sweep, glow, level, boot: this.boot ** 3 })
   }
 }

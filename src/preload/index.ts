@@ -21,6 +21,8 @@ const api: JarvisApi = {
   editPersonality: () => ipcRenderer.send('personality:edit'),
   openLink: (link) => ipcRenderer.send('link:open', link),
   windowAction: (action) => ipcRenderer.send('window:action', action),
+  focus: () => ipcRenderer.send('focus'),
+  backup: (action) => ipcRenderer.invoke('backup', action),
   onEvent: (listener) => void ipcRenderer.on('event', (_e, event: AppEvent) => listener(event))
 }
 
