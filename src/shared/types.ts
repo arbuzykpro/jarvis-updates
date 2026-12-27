@@ -207,6 +207,8 @@ export interface JarvisApi {
   sendText(text: string): void
   sendVoice(wav: ArrayBuffer): void
   /** Stops the current reply. `spoken` is how many sentences were actually heard. */
+  /** Reports that everything of this turn has been played or shown. */
+  played(turn: number): void
   cancel(spoken: number): void
   requestMicrophone(): Promise<boolean>
   snapshot(): Promise<Snapshot>

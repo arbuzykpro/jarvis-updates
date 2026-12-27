@@ -39,10 +39,11 @@ const player = new Player({
     subtitle('jarvis', text)
     if (data.settings.bargeIn && !data.settings.muted && (voiceTurn || data.settings.wakeWord) && mic.mode !== 'barge') void setMic('barge', true)
   },
-  onDone: (_turn, expectsReply) => {
+  onDone: (turn, expectsReply) => {
     hideSubtitles(2200)
     if (expectsReply && data.settings.followUp && !data.settings.muted) listen(true)
     else rest()
+    api.played(turn)
   }
 })
 const mic = new Microphone(onMic, () => api.requestMicrophone(), () => { if (mood === 'listening') rest(); notice(micMessage(), true) })
@@ -165,7 +166,11 @@ function onEvent(event: AppEvent): void {
       if (event.turn === shownOnlyTurn) notice(event.text)
       else player.add(event.turn, event.index, event.text, event.audio)
       break
-    case 'turn-end': player.finish(event.turn, event.count, event.expectsReply); void views.refresh(); break
+    case 'turn-end':
+      // Shown as a notice instead, which needs a moment to be read before the next one.
+      if (!player.finish(event.turn, event.count, event.expectsReply)) setTimeout(() => api.played(event.turn), 4000)
+      void views.refresh()
+      break
     case 'ignored': if (mood === 'thinking') rest(); break
     case 'error':
       // When only the voice failed, the reply carries on as text.

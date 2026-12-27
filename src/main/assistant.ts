@@ -12,6 +12,8 @@ import type { ToolBox } from './toolbox'
 const MAX_ROUNDS = 6
 const HISTORY_LINES = 14
 const HISTORY_CHARS = 5000
+/** After an interruption the user may be about to speak, so announcements wait a moment. */
+const AFTER_INTERRUPTION_MS = 800
 
 interface Deps {
   data: DataStore
@@ -32,9 +34,11 @@ export class Assistant {
   /** Questions answered since the app started. */
   answered = 0
   private announcements: string[] = []
+  /** The turn that is still being played after its text and sound are complete. */
+  private playing: { id: number; timer: NodeJS.Timeout } | null = null
   constructor(private readonly deps: Deps) {}
 
-  get busy(): boolean { return this.turn !== null }
+  get busy(): boolean { return this.turn !== null || this.playing !== null }
 
   async voice(wav: Uint8Array<ArrayBuffer>): Promise<void> {
     this.cancel(0)
@@ -62,7 +66,7 @@ export class Assistant {
 
   /** Speaks a fixed line: the greeting, or a reminder that has come due. */
   async say(line: string): Promise<void> {
-    if (this.turn) { this.announcements.push(line); return }
+    if (this.busy) { this.announcements.push(line); return }
     const turn = this.begin()
     this.deps.emit({ type: 'turn-start', turn: turn.id, source: 'system', userText: '' })
     try {
@@ -71,7 +75,9 @@ export class Assistant {
       await voice.done()
       if (turn.abort.signal.aborted) return
       this.deps.data.addLines({ role: 'assistant', content: line })
+      this.lastReply = [...turn.sentences]
       this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: false })
+      this.startPlaying(turn)
       this.finish(turn)
     } catch (error) {
       this.fail(turn, error)
@@ -81,6 +87,8 @@ export class Assistant {
   /** Stops everything in flight. History keeps only what the user actually heard. */
   cancel(spoken: number): void {
     const turn = this.turn
+    this.stopPlaying()
+    setTimeout(() => this.announceNext(), AFTER_INTERRUPTION_MS)
     if (!turn) {
       this.trimLastReply(spoken)
       return
@@ -91,7 +99,7 @@ export class Assistant {
       const heard = turn.sentences.slice(0, spoken).join(' ')
       this.deps.data.addLines({ role: 'user', content: turn.userText }, { role: 'assistant', content: heard ? `${heard} [interrupted]` : '[interrupted before replying]' })
     }
-    this.finish(turn, false)
+    this.turn = null
   }
 
   private lastReply: string[] = []
@@ -111,10 +119,32 @@ export class Assistant {
     return this.turn
   }
 
-  private finish(turn: Turn, announce = true): void {
+  private finish(turn: Turn): void {
     if (this.turn === turn) this.turn = null
-    const next = announce && !this.turn ? this.announcements.shift() : undefined
+    this.announceNext()
+  }
+
+  private announceNext(): void {
+    if (this.busy) return
+    const next = this.announcements.shift()
     if (next) void this.say(next)
+  }
+
+  /** The window reports that it has played a whole turn, so the next announcement cannot cut it off. */
+  played(id: number): void {
+    if (this.playing?.id !== id) return
+    this.stopPlaying()
+    this.announceNext()
+  }
+  private startPlaying(turn: Turn): void {
+    this.stopPlaying()
+    // Generous, and only needed if the window never reports back, for example because it was reloaded.
+    const limit = 10_000 + turn.sentences.reduce((ms, s) => ms + 2000 + s.length * 150, 0)
+    this.playing = { id: turn.id, timer: setTimeout(() => this.played(turn.id), limit) }
+  }
+  private stopPlaying(): void {
+    if (this.playing) clearTimeout(this.playing.timer)
+    this.playing = null
   }
 
   private fail(turn: Turn, error: unknown): void {
@@ -183,6 +213,7 @@ export class Assistant {
     this.lastReply = [...turn.sentences]
     this.deps.data.addLines({ role: 'user', content: turn.userText }, { role: 'assistant', content: reply })
     this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: source === 'voice' && /\?|yes or no/.test(reply) })
+    this.startPlaying(turn)
     this.finish(turn)
   }
 
@@ -217,6 +248,7 @@ export class Assistant {
     this.lastReply = [...turn.sentences]
     this.deps.data.addLines({ role: 'user', content: userText }, { role: 'assistant', content: reply })
     this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: source === 'voice' && /[?？؟]["'”’)]*$/.test(reply) })
+    this.startPlaying(turn)
     this.finish(turn)
   }
 }

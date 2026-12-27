@@ -266,6 +266,7 @@ function start(): void {
   on('chat:text', z.string().trim().min(1).max(4000), (text) => assistant.text(text))
   // 45 seconds of 16 kHz audio is about 1.4 MB.
   on('chat:voice', z.instanceof(ArrayBuffer).refine((b) => b.byteLength > 44 && b.byteLength < 2_000_000), (wav) => assistant.voice(new Uint8Array(wav)))
+  on('chat:played', z.number().int().min(1), (turn) => assistant.played(turn))
   on('chat:cancel', z.number().int().min(0).max(1000), (spoken) => assistant.cancel(spoken))
   handle('microphone:request', nothing, async () => {
     if (process.platform === 'darwin') return systemPreferences.askForMediaAccess('microphone')

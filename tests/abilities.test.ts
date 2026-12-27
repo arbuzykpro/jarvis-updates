@@ -82,6 +82,43 @@ describe('without any key', () => {
     await assistant.text('brief me')
     expect(said()).toContain('Your briefing.')
   })
+  it('finishes one announcement before the next', async () => {
+    const { assistant, events, said } = setup()
+    void assistant.say('Pizza.')
+    void assistant.say('Call mum.')
+    await vi.waitFor(() => expect(events.at(-1)?.type).toBe('turn-end'))
+    expect(said()).toBe('Pizza.')
+    expect(assistant.busy).toBe(true)
+    const first = events.at(-1) as { turn: number }
+    assistant.played(first.turn + 5)
+    expect(assistant.busy).toBe(true)
+    assistant.played(first.turn)
+    await vi.waitFor(() => expect(said()).toBe('Pizza. Call mum.'))
+  })
+  it('does not wait forever for a window that never reports back', async () => {
+    vi.useFakeTimers()
+    try {
+      const { assistant, said } = setup()
+      void assistant.say('Pizza.')
+      void assistant.say('Call mum.')
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(said()).toBe('Pizza. Call mum.')
+      expect(assistant.busy).toBe(false)
+    } finally { vi.useRealTimers() }
+  })
+  it('still announces what came up during an interrupted answer', async () => {
+    vi.useFakeTimers()
+    try {
+      const { assistant, said } = setup()
+      void assistant.text('brief me')
+      void assistant.say('Pizza.')
+      assistant.cancel(0)
+      await vi.advanceTimersByTimeAsync(100)
+      expect(said()).toBe('')
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(said()).toBe('Pizza.')
+    } finally { vi.useRealTimers() }
+  })
   it('asks before it cancels, and obeys the answer', async () => {
     const { data, assistant, said } = setup()
     await assistant.text('set a timer for 5 minutes')
@@ -225,6 +262,18 @@ describe('web pages', () => {
     expect(title).toBe('A & B')
     expect(text).toBe('Hello\nOne two ’s')
   })
+  it('drops comments, menus and unfinished tags, but keeps text after a menu that never ends', () => {
+    expect(pageText('<body><!-- a <p>b</p> --><p>One</p><SCRIPT>x</SCRIPT ><nav>Menu<p>Two</p>\r\n\r\n<p>Three</p><p unfinished').text).toBe('One\nMenu Two\nThree')
+    expect(pageText(`<article>${'İ'.repeat(20)}</ARTICLE> after`).text).toBe('İ'.repeat(20))
+    expect(pageText('just words').text).toBe('just words')
+  })
+  it.each(['<nav>', '<nav></nav>', '<!--', '<article>', '<article', '<title', '<', '\r', ' \n', '&'])('is not held up by a page full of %j', (piece) => {
+    const page = piece.repeat(Math.floor(3_000_000 / piece.length))
+    const start = performance.now()
+    pageText(page)
+    pageText(`<body>${page}</body>`)
+    expect(performance.now() - start).toBeLessThan(4000)
+  }, 20_000)
   it('reads headlines', () => expect(parseFeed('<item><title><![CDATA[Rain & sun]]></title><description>x &lt;b&gt;</description><link>https://a.b/c</link></item>')).toEqual([{ title: 'Rain & sun', summary: 'x', link: 'https://a.b/c' }]))
   it('opens only pages the user named', async () => {
     const box = new ToolBox(allTools, { data: new DataStore(folder()), openExternal: async () => {} })

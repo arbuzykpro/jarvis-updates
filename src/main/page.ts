@@ -76,11 +76,46 @@ export const unescapeHtml = (s: string): string => s.replace(/&(?:#x([\da-f]{1,6
   return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ''
 })
 
+/** Drops a tag that is never closed at the end. Without this, every "<" would make the patterns below read to the end again. */
+function closed(html: string): string {
+  const cut = html.indexOf('<', html.lastIndexOf('>') + 1)
+  return cut < 0 ? html : html.slice(0, cut)
+}
+
+/** Removes comments, and elements that are never part of the text, in one pass. A single pattern takes minutes on a hostile page. */
+function withoutClutter(html: string): string {
+  const opening = /<!--|<(script|style|noscript|svg|nav|header|footer|aside|form|template|iframe)\b/gi
+  const neverClosed = new Set<string>()
+  let out = ''
+  let from = 0
+  for (let m = opening.exec(html); m; m = opening.exec(html)) {
+    const name = m[1]?.toLowerCase() ?? '--'
+    if (neverClosed.has(name)) continue
+    const closing = name === '--' ? /-->/g : new RegExp(`</${name}\\s*>`, 'gi')
+    closing.lastIndex = opening.lastIndex
+    if (!closing.test(html)) { neverClosed.add(name); continue }
+    out += `${html.slice(from, m.index)} `
+    from = opening.lastIndex = closing.lastIndex
+  }
+  return out + html.slice(from)
+}
+
+/** What lies between the first opening and the last closing tag of this name. */
+function inside(html: string, name: string): string | null {
+  const start = new RegExp(`<${name}\\b[^>]*>`, 'i').exec(html)
+  if (!start) return null
+  const from = start.index + start[0].length
+  let to = -1
+  for (const m of html.matchAll(new RegExp(`</${name}>`, 'gi'))) to = m.index
+  return to >= from ? html.slice(from, to) : null
+}
+
 /** The readable part of a page, without menus, scripts and markup. */
 export function pageText(html: string): { title: string; text: string } {
-  const title = unescapeHtml(/<title[^>]*>([^<]*)/i.exec(html)?.[1] ?? '').replace(/\s+/g, ' ').trim()
-  const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|template|iframe)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-  const main = /<article\b[^>]*>([\s\S]*)<\/article>/i.exec(clean)?.[1] ?? /<main\b[^>]*>([\s\S]*)<\/main>/i.exec(clean)?.[1] ?? /<body\b[^>]*>([\s\S]*)/i.exec(clean)?.[1] ?? clean
-  const text = unescapeHtml(main.replace(/<(?:br|\/p|\/h\d|\/li|\/div|\/tr)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim()
+  const page = closed(html)
+  const title = unescapeHtml(/<title[^>]*>([^<]*)/i.exec(page)?.[1] ?? '').replace(/\s+/g, ' ').trim()
+  const clean = closed(withoutClutter(page))
+  const main = closed(inside(clean, 'article') ?? inside(clean, 'main') ?? /<body\b[^>]*>([\s\S]*)/i.exec(clean)?.[1] ?? clean)
+  const text = unescapeHtml(main.replace(/<(?:br|\/p|\/h\d|\/li|\/div|\/tr)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ')).replace(/[^\S\n]+/g, ' ').replace(/ ?\n[ \n]*/g, '\n').trim()
   return { title, text }
 }
