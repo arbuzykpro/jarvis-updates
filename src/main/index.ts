@@ -20,6 +20,7 @@ import { KeyStore } from './keys'
 import { listeners } from './listen'
 import { keepRunning } from './log'
 import { Phone } from './phone'
+import { away, tailscaleApp } from './tailscale'
 import { startReminders } from './reminders'
 import { capture } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
@@ -343,15 +344,16 @@ function start(): void {
       return 'The backup is restored. What was there before is kept in the backups folder beside your data.'
     } catch { return 'That did not work. The file or the folder may be locked, or the disk full.' }
   })
-  handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy']), async (action): Promise<PhoneAnswer> => {
+  handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy', 'tailscale']), async (action): Promise<PhoneAnswer> => {
     if (action === 'copy') { const code = phone.code(); if (code) clipboard.writeText(code.value) }
+    if (action === 'tailscale') { const app = tailscaleApp(); if (app) await shell.openPath(app); else await shell.openExternal('https://tailscale.com/download') }
     if (action === 'off') { phone.stop(); update({ phone: false }) }
     if (action === 'pair' || action === 'renew') {
       const { on } = await phone.start()
       if (on) { if (action === 'renew') phone.renew(); if (!settings().phone) update({ phone: true }) }
-      return { status: phone.status(), code: phone.code() }
+      return { status: phone.status(), code: phone.code(), away: await away() }
     }
-    return { status: phone.status(), code: null }
+    return { status: phone.status(), code: null, away: await away() }
   })
   on('update:check', nothing, () => updates.check('user'))
   on('update:install', nothing, () => updates.install())
