@@ -18,3 +18,16 @@ export async function capture(win: BrowserWindow): Promise<Buffer> {
     if (!win.isDestroyed()) win.setContentProtection(false)
   }
 }
+
+/** Whether the user would see something that appears inside the window. */
+export const inFront = (win: BrowserWindow): boolean => !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused()
+
+/**
+ * One picture for the paired iPhone. The user is told before it leaves this computer, and after it is taken,
+ * so that the notification is not in it. `outside` is true when a notice inside the window could be missed.
+ */
+export async function captureForPhone(win: BrowserWindow, tell: (message: string, outside: boolean) => void, take = capture): Promise<Buffer> {
+  const picture = await take(win)
+  tell('Your iPhone just took one picture of this screen.', !inFront(win))
+  return picture
+}
