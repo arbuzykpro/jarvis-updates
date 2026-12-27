@@ -38,10 +38,12 @@ export class Player {
     this.items.set(index, this.decode(text, audio))
     void this.pump()
   }
-  finish(turn: number, count: number, expectsReply: boolean): void {
-    if (turn !== this.turn) return
+  /** Returns false for a turn that is not being played. */
+  finish(turn: number, count: number, expectsReply: boolean): boolean {
+    if (turn !== this.turn) return false
     this.end = { count, expectsReply }
     this.checkEnd()
+    return true
   }
 
   /** Silences everything at once and reports how many sentences had been started. */
