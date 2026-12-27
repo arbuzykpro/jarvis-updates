@@ -11,7 +11,7 @@ const PARTS = {
   notes: z.array(z.object({ id, text: z.string().max(20_000), createdAt: time })),
   todos: z.array(z.object({ id, text: z.string().max(4000), done: z.boolean(), createdAt: time, dueAt: time.optional() })),
   reminders: z.array(z.object({ id, kind: z.enum(['timer', 'reminder']), text: z.string().max(1000), dueAt: time, repeat: z.enum(REPEATS).optional() })),
-  workflows: z.array(z.object({ id, name: z.string().max(200), steps: z.array(z.string().max(2000)).max(50), schedule: z.object({ time: z.string().regex(/^\d\d:\d\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional(), lastRun: time.optional() })),
+  workflows: z.array(z.object({ id, name: z.string().max(200), say: z.array(z.string().max(60)).max(20).optional(), steps: z.array(z.string().max(2000)).max(50), schedule: z.object({ time: z.string().regex(/^\d\d:\d\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional(), lastRun: time.optional() })),
   conversation: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(100_000), at: time.optional() }))
 }
 const file = z.object({ app: z.literal('JARVIS'), data: z.object(PARTS) })
@@ -51,5 +51,5 @@ export function clearData(data: DataStore, dir: string): void {
   let copies: string[] = []
   try { copies = readdirSync(folder) } catch { /* there never was a restore */ }
   for (const name of copies) if (/^before-restore-.*\.json$/.test(name)) rmSync(join(folder, name), { force: true })
-  for (const name of readdirSync(dir)) if (/^(?:memories|notes|todos|reminders|conversation|workflows|agent-runs)\.json\.corrupt-\d+$/.test(name)) rmSync(join(dir, name), { force: true })
+  for (const name of readdirSync(dir)) if (/^(?:memories|notes|todos|reminders|conversation|workflows|agent-runs|suggestions)\.json\.corrupt-\d+$/.test(name)) rmSync(join(dir, name), { force: true })
 }

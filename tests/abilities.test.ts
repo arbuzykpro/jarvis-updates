@@ -31,7 +31,7 @@ describe('instant commands', () => {
     ['Remind me in half an hour to call Ann', 'set_reminder', { text: 'Call Ann', at: '2027-01-06T14:50:00' }],
     ['remind me to take my bag every weekday at 8 am', 'set_reminder', { text: 'Take my bag', at: '2027-01-07T08:00:00', repeat: 'weekdays' }],
     ['remind me tomorrow at 9:30 p.m. to sleep', 'set_reminder', { text: 'Sleep', at: '2027-01-07T21:30:00' }], ['remind me at 16:00 to leave', 'set_reminder', { text: 'Leave', at: '2027-01-06T16:00:00' }],
-    ['volume to 30%', 'volume', { level: 30 }], ['turn it down', 'volume', { change: -10 }], ['next song', 'media', { action: 'next' }], ['open Spotify', 'open_app', { name: 'Spotify' }],
+    ['volume to 30%', 'volume', { level: 30 }], ['turn it down', 'volume', { change: -10 }], ['next song', 'media', { action: 'next' }], ['send a file to my iPhone', 'send_file', {}], ['open Spotify', 'open_app', { name: 'Spotify' }],
     ['open YouTube please', 'open_website', { url: 'https://www.youtube.com' }], ['open bbc.co.uk', 'open_website', { url: 'bbc.co.uk' }], ['close notepad', 'close_app', { name: 'notepad' }],
     ['google cheap flights', 'open_website', { search: 'cheap flights' }], ['start focus for 45 minutes', 'focus_session', { action: 'start', minutes: 45 }], ['focus mode', 'focus_session', { action: 'start' }],
     ['snooze', 'snooze_reminder', { minutes: 10 }], ["what's the news?", 'news', {}], ['will it rain tomorrow?', 'get_weather', { city: 'Oslo', days: 2 }], ['cancel my timer', 'cancel_reminder', { which: 'timer' }], ['tick off the milk', 'complete_todo', { which: 'milk' }]

@@ -124,3 +124,8 @@ body:is(.typing, .said) #voice-state { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .pin.on i { animation: none; } }
 .space .card { top: 74px !important; }
 #view .strip > button[aria-current] { background: var(--a); color: var(--bg); } #view .card h3 { color: var(--ink); font-size: 28px; }
+#view .time { position: absolute; z-index: 1; left: 50%; bottom: 92px; transform: translateX(-50%); display: grid; gap: 6px; } #view .time:not(.on) > button { background: color-mix(in srgb, var(--a) 14%, var(--solid)); }
+#view .time.on { width: min(470px, 46%); padding: 10px 16px 11px; border: 1px solid var(--line); border-radius: 4px 20px; background: color-mix(in srgb, var(--solid) 97%, transparent); }
+#view .time div { display: flex; align-items: center; gap: 7px; } #view .time b { flex: 1; color: var(--h); font: 600 30px/1 Rajdhani, sans-serif; white-space: nowrap; } #view .time input { width: 100%; padding: 0; accent-color: var(--h); } #view .time small { color: var(--dim); font-size: 12.5px; }
+.viewing:has(#view .time.on) #subtitles { bottom: 204px; }
+#view .ideas { margin-bottom: 14px; } #view .ideas li { border-left: 2px solid var(--h); }

@@ -104,7 +104,10 @@ export interface Note { id: string; text: string; createdAt: number }
 export interface Todo { id: string; text: string; done: boolean; createdAt: number; dueAt?: number }
 export interface Reminder { id: string; kind: 'timer' | 'reminder'; text: string; dueAt: number; repeat?: Repeat }
 export interface Schedule { time: string; repeat: 'daily' | 'weekdays' }
-export interface Workflow { id: string; name: string; steps: string[]; schedule?: Schedule; lastRun?: number }
+/** Something JARVIS would like to remember. Dropped ones are kept, so that he never asks twice. */
+export interface Suggestion { id: string; text: string; createdAt: number; replaces?: string; dropped?: true }
+/** `say` holds the phrases that start it. */
+export interface Workflow { id: string; name: string; steps: string[]; say?: string[]; schedule?: Schedule; lastRun?: number }
 export const workflowPrompt = (w: Workflow): string => `Run my workflow "${w.name}". Carry out every step in order with your tools, then report briefly.\n${w.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
 export interface ChatLine { role: 'user' | 'assistant'; content: string; at?: number }
 export interface Agent {
@@ -118,13 +121,13 @@ export interface Forecast { place: string; now: { sky: string; celsius: number; 
 /** One place on the map. `box` is west, south, east, north. */
 export interface MapStop { name: string; full: string; lon: number; lat: number; box?: [number, number, number, number]; country?: string; what?: string; when?: string }
 /** Places in the order of events. `connect` draws the way between them. */
-export interface MapStory { title: string; stops: MapStop[]; connect: boolean }
+export interface MapStory { title: string; stops: MapStop[]; connect: boolean; /** Shows the borders of that year. Negative is BC. */ year?: number }
 export interface ServiceCard { id: string; name: string; state: string; on: boolean }
 export interface UpdateStatus { state: 'unsupported' | 'unset' | 'idle' | 'checking' | 'current' | 'downloading' | 'ready' | 'failed'; version: string; next: string; percent: number; message: string }
 
 /** Everything the tabs show. */
 export interface Snapshot {
-  memories: Memory[]; notes: Note[]; todos: Todo[]; reminders: Reminder[]; workflows: Workflow[]; conversation: ChatLine[]
+  memories: Memory[]; suggestions: Suggestion[]; notes: Note[]; todos: Todo[]; reminders: Reminder[]; workflows: Workflow[]; conversation: ChatLine[]
   agents: Agent[]; feed: FeedItem[]
   tools: { name: string; description: string; on: boolean; uses: number }[]
   system: { name: string; value: string }[]
@@ -144,9 +147,11 @@ export const changeSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('reminder.delete'), id }),
   z.object({ do: z.literal('memory.add'), text: z.string().trim().min(2).max(300) }),
   z.object({ do: z.literal('memory.delete'), id }),
+  z.object({ do: z.literal('suggestion.keep'), id }),
+  z.object({ do: z.literal('suggestion.drop'), id }),
   z.object({ do: z.literal('note.save'), id: id.optional(), text }),
   z.object({ do: z.literal('note.delete'), id }),
-  z.object({ do: z.literal('workflow.save'), id: id.optional(), name: z.string().trim().min(1).max(80), steps: z.array(z.string().trim().min(1).max(500)).min(1).max(20), schedule: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional() }),
+  z.object({ do: z.literal('workflow.save'), id: id.optional(), name: z.string().trim().min(1).max(80), say: z.array(z.string().trim().min(2).max(60)).max(5).optional(), steps: z.array(z.string().trim().min(1).max(500)).min(1).max(20), schedule: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), repeat: z.enum(['daily', 'weekdays']) }).optional() }),
   z.object({ do: z.literal('workflow.delete'), id }),
   z.object({ do: z.literal('conversation.clear') }),
   z.object({ do: z.literal('agent.run'), id, task: text }),
@@ -212,7 +217,7 @@ export interface PhoneStatus { on: boolean; error: string | null; lastSeen: numb
 export interface PhoneCode { value: string; size: number; path: string }
 /** Whether the phone can reach this computer from another network. */
 export interface Away { state: 'missing' | 'signed-out' | 'off' | 'no-phone' | 'ready'; phoneOnline?: boolean }
-export interface PhoneAnswer { status: PhoneStatus; code: PhoneCode | null; away: Away }
+export interface PhoneAnswer { status: PhoneStatus; code: PhoneCode | null; away: Away; waiting: string[] }
 
 export interface KeyTest { name: KeyName; ok: boolean; message: string }
 
@@ -261,6 +266,6 @@ export interface JarvisApi {
   /** Saves, restores or clears the user's data. Returns what to tell the user. */
   backup(action: 'save' | 'restore' | 'clear'): Promise<string>
   /** Shows the pairing code, makes a new one, switches the connection off, or only asks how it is. */
-  phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy' | 'tailscale'): Promise<PhoneAnswer>
+  phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy' | 'tailscale' | 'send' | 'folder' | 'unsend'): Promise<PhoneAnswer>
   onEvent(listener: (event: AppEvent) => void): void
 }

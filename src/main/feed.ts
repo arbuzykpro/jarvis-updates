@@ -1,6 +1,7 @@
 import type { Agent, FeedItem, HudData, Reminder, Todo, UpdateStatus } from '../shared/types'
 
 export interface Facts {
+  suggestions?: number
   now: number; todos: Todo[]; reminders: Reminder[]; agents: Agent[]; update: UpdateStatus
   cpu: number; ram: number; disk: number; diskFreeGb: number; online: boolean
   weather: HudData['weather']; missing: string[]; declined: string[]
@@ -36,6 +37,7 @@ export function buildFeed(f: Facts): FeedItem[] {
   for (const a of f.agents.filter((x) => x.status === 'working' || (x.at && f.now - x.at < DAY / 2)).toSorted((x, y) => y.at - x.at).slice(0, 2)) {
     normal.push({ icon: 'bot', title: a.task, sub: `${a.name}: ${a.status === 'working' ? 'working' : a.status === 'done' ? 'finished' : 'did not finish'}`, tag: a.status === 'working' ? 'LIVE' : 'INFO', tone: a.status === 'failed' ? 'amber' : 'green', act: `agent:${a.id}` })
   }
+  if (f.suggestions) normal.push({ icon: 'brain', title: `${plural(f.suggestions, 'thing')} I could remember`, sub: 'You decide', tag: 'TIP', tone: 'cyan', act: 'view:memory' })
   if (f.weather) normal.push({ icon: 'sun', title: `${Math.round(f.weather.celsius)}°C, ${f.weather.sky}`, sub: f.weather.place, tag: 'LIVE', tone: 'cyan', act: 'view:weather' })
   normal.push(open.length
     ? { icon: 'list-checks', title: `${plural(open.length, 'open task')}`, sub: open.at(-1)!.text, tag: 'INFO', tone: 'green', act: 'view:tasks' }

@@ -1,13 +1,13 @@
-import type { Memory, Note, Reminder, Todo } from './types'
+import type { Memory, Note, Reminder, Todo, Workflow } from './types'
 
-export const LISTS = ['memories', 'notes', 'todos', 'reminders'] as const
+export const LISTS = ['memories', 'notes', 'todos', 'reminders', 'workflows'] as const
 export type ListName = (typeof LISTS)[number]
-export interface Lists { memories: Memory[]; notes: Note[]; todos: Todo[]; reminders: Reminder[] }
+export interface Lists { memories: Memory[]; notes: Note[]; todos: Todo[]; reminders: Reminder[]; workflows: Workflow[] }
 type Item = { id: string }
 /** One change. Without an item the entry is deleted. Applying the same change twice does no harm. */
 export interface Op { list: ListName; id: string; item?: Item }
 
-export const emptyLists = (): Lists => ({ memories: [], notes: [], todos: [], reminders: [] })
+export const emptyLists = (): Lists => ({ memories: [], notes: [], todos: [], reminders: [], workflows: [] })
 
 export function applyOps(lists: Lists, ops: Op[]): Lists {
   const out: Record<ListName, Item[]> = { ...lists }

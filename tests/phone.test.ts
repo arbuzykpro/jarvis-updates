@@ -40,6 +40,13 @@ test('the code pairs a phone, and changes go straight into the lists', async () 
   expect((await call('sync', { ops: [{ list: 'todos', id: 't2', item: { id: 't2', text: 5 } }] })).ok).toBe(false)
   expect(data.todos.get()).toHaveLength(1)
 })
+test('routines are shared too, and a new schedule does not start at once', async () => {
+  const item = { id: 'r1', name: 'Bedtime', say: ['good night'], steps: ['Brief me'], schedule: { time: '00:00', repeat: 'daily' }, lastRun: 5 }
+  const { result } = await call('sync', { ops: [{ list: 'workflows', id: 'r1', item }] })
+  expect(result.lists.workflows.at(-1)).toMatchObject({ name: 'Bedtime', say: ['good night'] })
+  expect(data.workflows.get().at(-1)!.lastRun).toBeGreaterThan(Date.now() - 5000)
+  expect((await call('sync', { ops: [{ list: 'workflows', id: 'r2', item: { id: 'r2', name: 'X', steps: [] } }] })).ok).toBe(false)
+})
 test('only listed actions run, and power needs a one-time yes', async () => {
   expect((await call('tool', { name: 'media', input: {} })).ok).toBe(true)
   expect(await call('tool', { name: 'see_screen', input: {} })).toMatchObject({ ok: false, error: 'Switched off.' })

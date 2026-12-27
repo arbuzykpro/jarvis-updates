@@ -1,4 +1,5 @@
 import type { Change } from '../shared/types'
+import { usablePhrase } from '../shared/routine'
 import type { Agents } from './agents'
 import { newId, type DataStore } from './data'
 
@@ -20,10 +21,15 @@ export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'st
     case 'reminder.delete': data.reminders.update(without(c.id)); break
     case 'memory.add': data.addMemory(c.text); break
     case 'memory.delete': data.memories.update(without(c.id)); break
+    case 'suggestion.keep': data.decide(c.id, true); break
+    case 'suggestion.drop': data.decide(c.id, false); break
     case 'note.save': data.notes.update((all) => put(all, { id: c.id ?? newId(), text: c.text, createdAt })); break
     case 'note.delete': data.notes.update(without(c.id)); break
     // Counted as run just now, so a time that has passed today first applies tomorrow.
-    case 'workflow.save': data.workflows.update((all) => put(all, { id: c.id ?? newId(), name: c.name, steps: c.steps, schedule: c.schedule, lastRun: c.schedule ? createdAt : undefined })); break
+    case 'workflow.save':
+      if (c.say?.some((p) => !usablePhrase(p))) return 'That phrase is too short or already has a meaning. Choose another one.'
+      data.workflows.update((all) => put(all, { id: c.id ?? newId(), name: c.name, say: c.say?.length ? c.say : undefined, steps: c.steps, schedule: c.schedule, lastRun: c.schedule ? createdAt : undefined }))
+      break
     case 'workflow.delete': data.workflows.update(without(c.id)); break
     case 'conversation.clear': data.conversation.set([]); break
     case 'agent.run': return agents.start(c.id, c.task)

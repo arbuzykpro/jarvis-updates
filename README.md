@@ -38,8 +38,10 @@ Clear English commands are carried out on this computer at once, for free: "set 
 
 - **Reminders** can repeat daily, on weekdays or weekly, and offer a 10-minute snooze.
 - **Focus Mode** counts down (25 minutes by default) and keeps reminders and finished agents for afterwards. Timers still ring.
-- **Workflows** can run by themselves at a set time while JARVIS is open or in the tray. They use the AI key. If the computer was off for more than two hours after that time, the run is skipped.
+- **Routines:** say "When I say good night, set the volume to 10 and pause the music", or write one in the Workflows tab. Clear steps run without a key.
+- **Workflows** can run by themselves at a set time while JARVIS is open or in the tray. Steps he cannot do by himself use the AI key. If the computer was off for more than two hours after that time, the run is skipped.
 - **Daily briefing** is spoken once a day, at the first start or unlock. Turn it off in Settings.
+- **Memory suggestions:** when you mention a lasting fact, JARVIS may suggest it in the Memory tab. Nothing is kept until you press **Remember**. Passwords and card numbers are never suggested.
 - **Memory** shows a map of memories and notes. Those that share words are joined.
 - **Small orb:** the picture-in-picture button at the top shrinks JARVIS to an orb above all windows. Click it to talk; double-click it or use its corner button to return.
 - **Look at the screen** is off until you allow it in Settings. One picture is taken when you ask, goes to the chosen AI and is not stored.
@@ -71,6 +73,7 @@ JARVIS checks at the start, every six hours, when you press **Check for updates*
 | Talk, finish early, or interrupt | `Ctrl/Cmd+Shift+J` anywhere (configurable), the microphone, or the Talk to JARVIS bar |
 | Wake words | Say "Hey Jarvis", or teach him up to five words of your own by saying each three times (off by default, Settings > Talking) |
 | Map | "Open the map", "show me Mount Everest on the map", or ask about an event or a journey: he opens the map and follows the story |
+| Time travel | "Show me Europe in 1648", "go back in time to 500 BC", or **Time travel** on the map. Old borders are incomplete |
 | Space and atoms | "Show me the solar system", "zoom out to the universe", "show me an atom", or scroll on the map: from the whole universe down to quarks |
 | Windows | "Minimise everything", "minimise Chrome", "bring everything back" |
 | Screen | "What is on my screen?" (Settings > allow him to see the screen) |
@@ -116,7 +119,7 @@ For anything destructive, return `new NeedsConfirmation('What will happen', asyn
 
 ## Privacy
 
-Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. The names of your installed apps go along with your speech, so that they are understood, except to ElevenLabs. Switch off the ability to open apps to stop that. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. Places on the map are looked up with Photon, or with Nominatim when Photon does not answer, and the map itself comes from OpenFreeMap; both use OpenStreetMap data and need no key. Your own wake words are stored as sound patterns, not as recordings, and never leave this computer. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
+Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. The names of your installed apps go along with your speech, so that they are understood, except to ElevenLabs. Switch off the ability to open apps to stop that. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. Places on the map are looked up with Photon, or with Nominatim when Photon does not answer, and the map itself comes from OpenFreeMap; both use OpenStreetMap data and need no key. Old borders come from OpenHistoricalMap (public domain), and only when you use time travel. Your own wake words are stored as sound patterns, not as recordings, and never leave this computer. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
 
 Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free tier may use what you send to improve Google's products.
 
@@ -129,3 +132,7 @@ The bundled "Hey Jarvis" model comes from openWakeWord, whose pre-trained models
 Open **Settings > iPhone** and press **Pair iPhone**, then scan the code in the PC tab of the iPhone app. The connection is off until you do this. It works on the home network, and from any other network once Tailscale (free) is installed on both and signed in to the same account; **Away from home** in the same section shows what is still missing. JARVIS must be running and the computer awake. Messages are encrypted with the key in the code, and the phone can only use a fixed list of actions (`src/main/phone.ts`). Closing apps, sleep, restart and shutdown ask on the phone first. **Lock out paired phones** makes a new code.
 
 The iPhone can ask for one picture of this screen, for example with "What's on my PC screen?". This works only while "May look at the screen" is on, and a notice appears here each time: inside JARVIS, and also as a system notification without the picture when his window is hidden, minimised or not in front. If notifications are switched off for JARVIS, or Do not disturb is on, the system does not pop it up.
+
+**Files:** the iPhone app sends files to `Downloads/JARVIS` on this computer. In the other direction, say "Send a file to my iPhone" or use **Settings > iPhone**, choose the files, and get them in the PC tab of the app. Up to 200 MB each, encrypted, straight between the two.
+
+**Alerts:** low battery, a full disk, lasting high load, finished agents and updates appear on the iPhone while its app is open, or when it is next opened. iOS pauses it in the background.
