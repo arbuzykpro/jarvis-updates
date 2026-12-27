@@ -72,6 +72,7 @@ JARVIS checks at the start, every six hours, when you press **Check for updates*
 | Wake words | Say "Hey Jarvis", or teach him up to five words of your own by saying each three times (off by default, Settings > Talking) |
 | Map | "Open the map", "show me Mount Everest on the map", or ask about an event or a journey: he opens the map and follows the story |
 | Space and atoms | "Show me the solar system", "zoom out to the universe", "show me an atom", or scroll on the map: from the whole universe down to quarks |
+| Windows | "Minimise everything", "minimise Chrome", "bring everything back" |
 | Screen | "What is on my screen?" (Settings > allow him to see the screen) |
 | Type | `Ctrl/Cmd+K` |
 | Search everything stored | `Ctrl/Cmd+F`. Enter opens the first result, or asks JARVIS if there is none |

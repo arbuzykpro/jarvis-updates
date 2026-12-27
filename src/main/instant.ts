@@ -116,6 +116,8 @@ const RULES: Rule[] = [
   [/^(?:next|skip)(?: (?:this|the))?(?: (?:song|track|video))?$/i, () => media('next')],
   [/^(?:previous|last)(?: (?:song|track|video))$|^go back a (?:song|track)$/i, () => media('previous')],
 
+  [/^(minimi[sz]e|hide|restore|bring back|unminimi[sz]e) (?:everything|(?:all|every)(?: of)?(?: (?:the|my))?(?: (?:open|single|running))*(?: (?:windows?|apps?|applications?|programs?))?)(?: at once| again)?(?: on (?:my |the )?(?:pc|computer|laptop))?$|^(bring) (?:everything|(?:all )?(?:the |my )?(?:windows|apps)|them all) back$|^(bring back) (?:my|the) windows$|^(?:show|go to)(?: me)? (?:the |my )?desktop$/i, ([, a, b, c]) => minimize(/^(?:re|bring|un)/i.test(a ?? b ?? c ?? '') ? 'restore' : 'minimize')],
+  [/^(minimi[sz]e|unminimi[sz]e) (?:the )?(.{1,60}?)(?: app| window)?$/i, ([, verb, app]) => /^(?:it|this|that|them|jarvis|yourself)$|\b(?:and|then|except|but)\b/i.test(app!) ? null : minimize(/^un/i.test(verb!) ? 'restore' : 'minimize', app)],
   [/^(?:open|show)(?: me)?(?: the| my| your)? (?:world )?map$/i, () => ({ special: 'map' })],
   [/^(?:close|hide) (?:the |your )?map$/i, () => ({ special: 'close-map' })],
   [/^(?:show|open|fly to|go to|zoom (?:in |out )?to|take me to)(?: me)? (.{2,60}?)(?: on (?:the|a|your) map)?$/i, ([, name]) => { const s = scaleOf(name!); return s && { tool: 'show_scale', input: { stops: [s.id] }, say: () => `${s.name}. ${s.text}` } }],
@@ -163,6 +165,7 @@ const RULES: Rule[] = [
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const todo = (text: string): Instant => ({ tool: 'add_todo', input: { text: capital(text) }, say: () => `Added: ${text}.` })
 const volume = (input: Record<string, unknown>): Instant => ({ tool: 'volume', input, say: (r) => 'mute' in input ? (input.mute ? 'The sound is off.' : 'The sound is back on.') : `The volume is at ${r.volume} percent.` })
+const minimize = (action: 'minimize' | 'restore', app?: string): Instant => ({ tool: 'minimize', input: { action, ...(app ? { app } : {}) }, say: (r) => r.said })
 const media = (action: string): Instant => ({ tool: 'media', input: { action }, say: () => 'Done.' })
 const weather = (r: any) => `It is ${Math.round(r.now.celsius)} degrees with ${r.now.sky} in ${r.place.split(',')[0]}, between ${Math.round(r.days[0].low)} and ${Math.round(r.days[0].high)} today.`
 /** Turns "call my mother" into words JARVIS can say back. */
@@ -202,4 +205,4 @@ export function understand(text: string, s: Situation): Instant | null {
   return null
 }
 
-export const HELP = 'Without any key I can set timers and reminders, keep your tasks and notes, open apps and websites, control volume and music, do sums, run focus sessions, and read you the weather, the news and your briefing. With an AI key you can ask me anything, in your own words.'
+export const HELP = 'Without any key I can set timers and reminders, keep your tasks and notes, open apps and websites, minimise everything, control volume and music, do sums, run focus sessions, and read you the weather, the news and your briefing. With an AI key you can ask me anything, in your own words.'
