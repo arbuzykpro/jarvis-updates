@@ -15,9 +15,10 @@ const data = new DataStore(mkdtempSync(join(tmpdir(), 'jp-')))
 const ran: string[] = []
 let secret: string | null = null
 let mediaOn = true
+let screenOn = false
 const tool = (name: string, run: (i: any) => unknown) => defineTool({ name, description: '', input: z.object({ action: z.string().optional() }), run: async (i) => { ran.push(name); return run(i) } })
 const phone = new Phone({
-  data, version: '9', port: PORT, settings: () => defaultSettings, enabled: () => mediaOn, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
+  data, version: '9', port: PORT, settings: () => defaultSettings, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
   tools: [tool('media', () => ({ sent: 1 })), tool('see_screen', () => ({})), tool('power', () => new NeedsConfirmation('sleep', async () => { ran.push('REALLY'); return {} }))],
   secret: { load: () => secret, save: (key) => { secret = key } }
 })
@@ -41,7 +42,10 @@ test('the code pairs a phone, and changes go straight into the lists', async () 
 })
 test('only listed actions run, and power needs a one-time yes', async () => {
   expect((await call('tool', { name: 'media', input: {} })).ok).toBe(true)
-  expect((await call('tool', { name: 'see_screen', input: {} })).ok).toBe(false)
+  expect(await call('tool', { name: 'see_screen', input: {} })).toMatchObject({ ok: false, error: 'Switched off.' })
+  screenOn = true; expect((await call('tool', { name: 'see_screen', input: {} })).result.result.jpeg).toBe(btoa('picture'))
+  mediaOn = false; expect((await call('tool', { name: 'see_screen', input: {} })).ok).toBe(false); mediaOn = true
+  expect(ran).not.toContain('see_screen')
   mediaOn = false; expect((await call('tool', { name: 'media', input: {} })).ok).toBe(false); mediaOn = true
   const { result } = await call('tool', { name: 'power', input: {} })
   expect(ran).not.toContain('REALLY')

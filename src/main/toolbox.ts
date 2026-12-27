@@ -22,6 +22,8 @@ export interface Host {
   see(question: string, signal: AbortSignal): Promise<string>
   /** Shows a story on the map, or closes it with null. */
   map(story: MapStory | null): void
+  /** Flies to these stops between the universe and a quark. */
+  scale(ids: string[]): void
 }
 
 /** Returned instead of acting, when the user has to agree first. */

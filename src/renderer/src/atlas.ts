@@ -140,13 +140,21 @@ export class Atlas {
   private removed = false
   private readonly watch: MutationObserver
 
-  constructor(root: HTMLElement) {
-    root.append(this.box, this.panel, this.note, el('small', {}, '© OpenStreetMap, OpenMapTiles, OpenFreeMap. Search by Photon.'))
+  /** `leave` is called when the user zooms out beyond the globe (true), or in beyond the ground. */
+  constructor(root: HTMLElement, leave?: (out: boolean) => void) {
+    root.append(this.box, this.panel, this.note, el('small', {}, '© OpenStreetMap, OpenMapTiles, OpenFreeMap. Search by Photon and Nominatim.'))
     const zoom = Number(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1
-    this.map = new MapView({ container: this.box, style: style(), center: [20, 25], zoom: 1.3, attributionControl: false, pixelRatio: Math.min(2, devicePixelRatio * zoom), maxPitch: 65, fadeDuration: 150 })
+    this.map = new MapView({ container: this.box, style: style(), center: [20, 25], zoom: 1.3, attributionControl: false, pixelRatio: Math.min(2, devicePixelRatio * zoom), maxPitch: 65, minZoom: 0, maxZoom: 20, fadeDuration: 150 })
     this.ready = new Promise((done) => { this.map.once('style.load', () => done()) })
     void this.ready.then(() => this.outlines())
     for (const event of ['mousedown', 'wheel', 'touchstart'] as const) this.map.on(event, () => this.pause())
+    this.map.on('zoom', (e) => {
+      if (!e.originalEvent || !leave || this.left) return
+      const zoom = this.map.getZoom()
+      if (zoom > 0.6 && zoom < 19.6) return
+      this.left = true
+      setTimeout(() => { if (!this.removed) leave(zoom < 10) })
+    })
     let seen = false
     this.map.on('sourcedata', (e) => { if (e.sourceId === 'earth' && e.tile && this.map.isSourceLoaded('earth')) { if (!seen) this.offline(false); seen = true } })
     this.map.on('error', (e) => { if (!seen && 'sourceId' in e && e.sourceId === 'earth') this.offline(true); else if (!('sourceId' in e)) console.warn('map:', e.error.message) })
@@ -156,6 +164,7 @@ export class Atlas {
     this.turn()
   }
 
+  private left = false
   remove(): void {
     this.removed = true
     clearTimeout(this.timer)

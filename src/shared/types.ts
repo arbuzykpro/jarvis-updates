@@ -186,6 +186,7 @@ export type AppEvent =
   | { type: 'notice'; message: string; action?: 'restart' | 'settings'; snooze?: string }
   /** Opens the map with this story, or closes it with null. */
   | { type: 'map'; story: MapStory | null }
+  | { type: 'scale'; ids: string[] }
   | { type: 'alert' }
   | { type: 'mini'; on: boolean }
   | { type: 'update'; update: UpdateStatus }
