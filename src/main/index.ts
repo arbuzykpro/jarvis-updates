@@ -20,6 +20,7 @@ import { KeyStore } from './keys'
 import { listeners } from './listen'
 import { keepRunning } from './log'
 import { Phone } from './phone'
+import { scaleOf } from '../shared/scale'
 import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
 import { startReminders } from './reminders'
@@ -115,9 +116,17 @@ function start(): void {
     }
     emit({ type: 'map', story })
   }
+  const showScale = (ids: string[]) => {
+    if (isMini()) void mini(false)
+    if (!win.isVisible() || win.isMinimized()) win.showInactive()
+    win.moveTop()
+    emit({ type: 'scale', ids })
+  }
   const findPlace = async (name: string): Promise<string | null> => {
     const place = name || settings().city
     if (!place) { showMap({ title: '', stops: [], connect: false }); return null }
+    const scale = name && scaleOf(name)
+    if (scale) { showScale([scale.id]); return null }
     try {
       const { story } = await plan(name ? '' : 'Your city', [{ place }], false)
       showMap(story)
@@ -131,6 +140,7 @@ function start(): void {
       focus: setFocus,
       copy: (text: string) => clipboard.writeText(text),
       map: showMap,
+      scale: showScale,
       see: async (question: string, signal: AbortSignal) => {
         const { ai, screen } = settings()
         const key = keys.get(ai)
@@ -171,6 +181,11 @@ function start(): void {
   const phoneFile = new JsonFile<{ key?: string }>(join(dir, 'phone.json'), {})
   const phone = new Phone({
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name),
+    screen: async () => {
+      if (!settings().screen) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
+      emit({ type: 'notice', message: 'Your iPhone is looking at this screen once.' })
+      return capture(win)
+    },
     secret: {
       load: () => { try { const { key } = phoneFile.get(); return key ? safeStorage.decryptString(Buffer.from(key, 'base64')) : null } catch { return null } },
       save: (key) => {

@@ -2,7 +2,7 @@ import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
 import { workflowPrompt, type Change, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
-import type { Atlas } from './atlas'
+import type { World } from './world'
 import { MemoryMap } from './map'
 
 export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'tools', 'workflows', 'alerts', 'system', 'weather', 'map', 'search'] as const
@@ -48,8 +48,8 @@ export class Views {
   private readonly history: { cpu: number; ram: number }[] = []
   private drawGraphs: () => void = () => {}
   /** What the map shows. It stays until the next story. */
-  story: MapStory | null = null
-  private atlas: Atlas | null = null
+  story: MapStory | { ids: string[] } | null = null
+  private atlas: World | null = null
   constructor(private readonly root: HTMLElement, private readonly host: Host) {}
 
   close(): void { this.current = 'home'; this.leave() }
@@ -314,11 +314,11 @@ export class Views {
     if (this.current === 'system') this.drawGraphs()
   }
 
-  showStory(): void { if (this.story) this.atlas?.show(this.story) }
+  showStory(): void { if (this.story) { if ('ids' in this.story) this.atlas?.scale(this.story.ids); else this.atlas?.show(this.story) } }
   /** The map follows what JARVIS says. */
   heard(text: string): void { this.atlas?.heard(text) }
   private map(body: HTMLElement): (d: Snapshot) => void {
-    const search = this.input('Find a place')
+    const search = this.input('Find a place, a planet, an atom…')
     search.maxLength = 120
     const form = this.form([search], 'Show', async () => {
       const place = search.value.trim()
@@ -327,12 +327,12 @@ export class Views {
       if (trouble) this.host.notice(trouble)
       return !trouble
     })
-    const box = el('div', { className: 'atlas' })
+    const box = el('div', { className: 'space' })
     body.append(box, form)
-    void import('./atlas').then(({ Atlas }) => {
+    void import('./world').then(({ World }) => {
       if (!box.isConnected) return
-      this.atlas = new Atlas(box)
-      if (this.story) this.atlas.show(this.story)
+      this.atlas = new World(box)
+      if (this.story) this.showStory()
       else void this.host.api.findPlace('')
     }).catch((e: unknown) => { console.error('map:', e); this.host.notice('The map could not start. This computer may lack 3D graphics.') })
     return () => {}

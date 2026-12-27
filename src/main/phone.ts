@@ -41,6 +41,8 @@ export interface PhoneOptions {
   enabled: (name: string) => boolean
   settings: () => Settings
   version: string
+  /** One picture of the screen, as a JPEG. Throws when the user has not allowed that. */
+  screen: () => Promise<Buffer>
   /** Another port, for tests beside a running JARVIS. */
   port?: number
   /** Keeps the secret of the pairing, encrypted. */
@@ -143,6 +145,10 @@ export class Phone {
       this.confirmations.delete(token)
       if (!action || action.until < Date.now()) throw new Error('That question has expired. Please ask again.')
       return action.execute()
+    }
+    if (input.name === 'see_screen') {
+      if (!this.o.enabled('see_screen')) throw new Error('That ability is switched off in JARVIS on the computer.')
+      return { result: { jpeg: (await this.o.screen()).toString('base64') } }
     }
     const tool = this.tool(String(input.name))
     const result = await tool.run(tool.input.parse(input.input ?? {}), this.context())

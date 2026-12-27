@@ -66,7 +66,7 @@ describe('without any key', () => {
   const setup = () => {
     const data = new DataStore(folder())
     const events: AppEvent[] = []
-    const host = { focus: () => 'Focus starts now.', copy: () => {}, see: async () => 'x', map: () => {} }
+    const host = { focus: () => 'Focus starts now.', copy: () => {}, see: async () => 'x', map: () => {}, scale: () => {} }
     const tools = new ToolBox(allTools, { data, openExternal: async () => {}, host })
     const assistant = new Assistant({ data, tools, keys: { get: () => null, has: () => false }, settings: () => defaultSettings, personality: () => '', emit: (e) => events.push(e), line: async () => 'Your briefing.', map: () => 'Here is the map.' })
     const said = () => events.flatMap((e) => (e.type === 'sentence' ? [e.text] : [])).join(' ')

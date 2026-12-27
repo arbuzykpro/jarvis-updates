@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { understand } from '../src/main/instant'
 import { plan } from '../src/main/places'
 import { mapFile } from '../src/main/tiles'
+import { SCALES, scaleOf } from '../src/shared/scale'
 
 const S = { now: 0, city: '', address: 'sir', waiting: false }
 const ask = (text: string) => understand(text, S)
@@ -35,4 +36,31 @@ it('hands out map data only for proper addresses', async () => {
   expect(asked).toEqual(['https://tiles.openfreemap.org/planet', 'https://tiles.openfreemap.org/planet/x/1/0/1.pbf', 'https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf'])
   vi.stubGlobal('fetch', async () => { throw new Error('offline') })
   expect((await mapFile('/map/t/1/0/1.pbf'))!.status).toBe(503)
+})
+
+it('space and the smallest things are found by name', () => {
+  expect(scaleOf('the whole galaxy')?.id).toBe('galaxy')
+  expect(scaleOf('an atom')?.id).toBe('atom')
+  expect(scaleOf('Saturn')?.id).toBe('saturn')
+  expect(scaleOf('Lviv')).toBeNull()
+  expect(ask('show me the solar system')).toMatchObject({ tool: 'show_scale', input: { stops: ['solar'] } })
+  expect(ask('show me an atom on the map')).toMatchObject({ tool: 'show_scale', input: { stops: ['atom'] } })
+  expect(ask('zoom out to the universe')).toMatchObject({ tool: 'show_scale', input: { stops: ['universe'] } })
+  expect(ask('open YouTube')).not.toMatchObject({ tool: 'show_scale' })
+})
+it('from large to small, every size only once', () => {
+  expect(new Set(SCALES.map((s) => s.id)).size).toBe(SCALES.length)
+  for (const s of SCALES) expect(scaleOf(s.short)?.id ?? s.id).toBe(s.id)
+})
+
+it('asks a second service when the first does not answer', async () => {
+  const asked: string[] = []
+  vi.stubGlobal('fetch', async (u: string | URL) => {
+    asked.push(new URL(String(u)).host)
+    if (String(u).includes('photon')) throw new Error('down')
+    return new Response(JSON.stringify({ features: [{ bbox: [22, 44, 40, 52], geometry: { coordinates: [31, 49] }, properties: { name: 'Ukraine', addresstype: 'country', address: { country: 'Ukraine', country_code: 'ua' } } }] }))
+  })
+  const { story } = await plan('', [{ place: 'Spareland' }, { place: 'Spareland two' }], false)
+  expect(story.stops[0]).toEqual({ name: 'Ukraine', full: 'Ukraine', lon: 31, lat: 49, box: [22, 44, 40, 52], country: 'UA' })
+  expect(asked.filter((h) => h.includes('photon'))).toHaveLength(1)
 })

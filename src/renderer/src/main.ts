@@ -166,6 +166,10 @@ function onEvent(event: AppEvent): void {
       notice(event.message, text ? { label: 'Snooze 10 min', run: () => void api.change({ do: 'reminder.add', text, dueAt: Date.now() + 600_000 }).then(() => notice('I will bring it back in 10 minutes.')) } : event.action ?? false, event.action === 'restart' || !!text)
       break
     }
+    case 'scale':
+      views.story = { ids: event.ids }
+      if (views.current === 'map') views.showStory(); else show('map')
+      break
     case 'map':
       if (event.story) { views.story = event.story; if (views.current === 'map') views.showStory(); else show('map') }
       else if (views.current === 'map') show('home')

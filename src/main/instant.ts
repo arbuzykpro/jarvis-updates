@@ -1,4 +1,5 @@
 import type { Repeat } from '../shared/repeat'
+import { scaleOf } from '../shared/scale'
 import { calculate } from './calc'
 
 /** What a clear command means: either a tool with its input, or a line JARVIS can say at once. */
@@ -117,6 +118,7 @@ const RULES: Rule[] = [
 
   [/^(?:open|show)(?: me)?(?: the| my| your)? (?:world )?map$/i, () => ({ special: 'map' })],
   [/^(?:close|hide) (?:the |your )?map$/i, () => ({ special: 'close-map' })],
+  [/^(?:show|open|fly to|go to|zoom (?:in |out )?to|take me to)(?: me)? (.{2,60}?)(?: on (?:the|a|your) map)?$/i, ([, name]) => { const s = scaleOf(name!); return s && { tool: 'show_scale', input: { stops: [s.id] }, say: () => `${s.name}. ${s.text}` } }],
   [/^(?:show|find|open)(?: me)? (?:where )?(.{2,80}?)(?: is)? on (?:the |a |your )?map$/i, ([, place]) => /^(?:it|this|that|them|these|those|what|how)\b|\b(?:and|then|happen\w*)\b/i.test(place!) ? null : { tool: 'show_map', input: { title: capital(place!), stops: [{ place }] }, say: (r) => `Here is ${r.shown[0]}.` }],
   [/^(?:(?:look at|check|see|view|read|share|describe)(?: what(?:'s| is) on)? (?:my|the) screen|(?:look at|see) what(?:'s| is) on (?:my|the) screen|what(?:'s| is| do you see| can you see) on (?:my|the) screen|what am i looking at)(?: now| right now)?$/i, () => ({ tool: 'see_screen', input: { question: 'What is on this screen? Say what matters most, in two or three short sentences that will be spoken aloud.' }, say: (r) => r.seen })],
   [/^(?:google|search (?:the web|google|online|the internet) for) (.{1,280})$/i, ([, search]) => ({ tool: 'open_website', input: { search }, say: () => `Here is what the web says about ${search}.` })],
