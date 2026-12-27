@@ -67,7 +67,7 @@ if ($owner -ne [uint32]$env:JARVIS_PID) { Say @{ state='gone' } }
 $do = $env:JARVIS_DO
 if ($do -eq 'minimize') { [void][D]::ShowWindow($h, 6); Start-Sleep -Milliseconds 300; Say @{ state=$(if ([D]::IsIconic($h)) {'ok'} else {'failed'}) } }
 if ($do -eq 'maximize') { [void][D]::ShowWindow($h, 3); Start-Sleep -Milliseconds 300; Say @{ state=$(if ([D]::IsZoomed($h)) {'ok'} else {'failed'}) } }
-if ($do -eq 'restore') { [void][D]::ShowWindow($h, 9); Start-Sleep -Milliseconds 300; Say @{ state=$(if ([D]::IsIconic($h) -or [D]::IsZoomed($h)) {'failed'} else {'ok'}) } }
+if ($do -eq 'restore') { $was = [D]::IsIconic($h); [void][D]::ShowWindow($h, 9); Start-Sleep -Milliseconds 300; Say @{ state=$(if ([D]::IsIconic($h) -or (-not $was -and [D]::IsZoomed($h))) {'failed'} else {'ok'}) } }
 $front = [D]::Front($h)
 if ($do -eq 'focus') { Say @{ state=$(if ($front) {'ok'} else {'failed'}) } }
 if (-not $front) { Say @{ state='nofocus' } }
