@@ -36,6 +36,8 @@ export const settingsSchema = z.object({
   theme: z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]),
   /** Whether JARVIS may look at the screen when asked. */
   screen: z.boolean(),
+  /** Whether JARVIS may use other programs' windows: clicking, typing and pressing keys. */
+  control: z.boolean(),
   /** The GitHub repository that holds new versions, as owner/name. */
   updateRepo: z.string().trim().regex(/^$|^[A-Za-z0-9-]{1,39}\/[\w.-]{1,100}$/)
 })
@@ -64,11 +66,13 @@ export const defaultSettings: Settings = {
   dailyBriefing: true,
   sounds: 0.4,
   theme: 'arc',
-  screen: false
+  screen: false,
+  control: false
 }
 
-/** Looking at the screen has its own setting, because it is off until the user allows it. */
-export const toolOn = (s: Settings, name: string): boolean => name === 'see_screen' ? s.screen : !s.disabledTools.includes(name)
+export const CONTROL_TOOLS: readonly string[] = ['window', 'read_window', 'click', 'type_text', 'press_keys']
+/** Looking at the screen and controlling the computer have their own settings, because they are off until the user allows them. */
+export const toolOn = (s: Settings, name: string): boolean => name === 'see_screen' ? s.screen : CONTROL_TOOLS.includes(name) ? s.control : !s.disabledTools.includes(name)
 
 const keyField = z.string().trim().min(1).max(400).regex(/^[\x21-\x7e]+$/)
 export const KEY_NAMES = ['claude', 'groq', 'gemini', 'openai', 'elevenlabs', 'elevenlabsVoice', 'fish', 'fishModel'] as const
@@ -206,9 +210,9 @@ export interface JarvisApi {
   listener(): Promise<string | null>
   sendText(text: string): void
   sendVoice(wav: ArrayBuffer): void
-  /** Stops the current reply. `spoken` is how many sentences were actually heard. */
   /** Reports that everything of this turn has been played or shown. */
   played(turn: number): void
+  /** Stops the current reply. `spoken` is how many sentences were actually heard. */
   cancel(spoken: number): void
   requestMicrophone(): Promise<boolean>
   snapshot(): Promise<Snapshot>
@@ -222,7 +226,7 @@ export interface JarvisApi {
   windowAction(action: 'minimize' | 'close' | 'fullscreen' | 'mini'): void
   /** Starts a focus session, or ends the running one. */
   focus(): void
-  /** Saves or restores everything except keys. Returns what to tell the user. */
-  backup(action: 'save' | 'restore'): Promise<string>
+  /** Saves, restores or clears the user's data. Returns what to tell the user. */
+  backup(action: 'save' | 'restore' | 'clear'): Promise<string>
   onEvent(listener: (event: AppEvent) => void): void
 }

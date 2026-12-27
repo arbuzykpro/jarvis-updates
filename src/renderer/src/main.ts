@@ -276,7 +276,7 @@ function onHud(act: string): void {
   const [kind, name = '', detail = ''] = act.split(':')
   if (kind === 'view' && (VIEWS as readonly string[]).includes(name)) show(name as ViewName, detail)
   else if (kind === 'agent') show('agents', name)
-  else if (kind === 'settings') void openSettings(name === 'keys' || name === 'voice' || name === 'general' || name === 'updates' ? name : 'top')
+  else if (kind === 'settings') void openSettings(name === 'keys' || name === 'voice' || name === 'general' || name === 'data' || name === 'updates' ? name : 'top')
   else if (kind === 'service') void useService(name as AiName | VoiceName)
   else if (kind === 'talk') pushToTalk()
   else if (kind === 'type') toggleTyping(true)

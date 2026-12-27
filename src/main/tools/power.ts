@@ -23,7 +23,8 @@ export default defineTool({
     if (!isWindows && !isMac) unsupported('Power control')
     const execute = async () => {
       await (isMac ? osascript(macos[action]) : powershell(windows[action]))
-      return { started: action, ...(isWindows && /restart|shutdown/.test(action) ? { delay_seconds: 15 } : {}) }
+      const soon = isWindows ? ' in 15 seconds' : ''
+      return { started: action, said: { lock: 'The computer is locked.', sleep: 'Going to sleep.', restart: `Restarting${soon}.`, shutdown: `Shutting down${soon}.` }[action] }
     }
     return action === 'lock' ? execute() : new NeedsConfirmation(`${action} the computer`, execute)
   }

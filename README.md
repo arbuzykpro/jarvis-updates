@@ -43,7 +43,9 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Memory** shows a map of memories and notes. Those that share words are joined.
 - **Small orb:** the first window button shrinks JARVIS to an orb above all windows. Click it to talk; double-click it or use its corner button to return.
 - **Look at the screen** is off until you allow it in Settings. One picture is taken when you ask, goes to the chosen AI and is not stored.
-- **Settings** also holds colour themes, interface sounds, and **Your data** for saving and restoring a backup. A backup never contains keys, but it is not encrypted.
+- **Control the computer** (Windows) is off until you allow it in Settings. JARVIS can then list and arrange windows, read what is in them, click, type and press shortcuts. He asks before Enter, Delete, Alt+F4 and buttons such as Send, Buy or Delete. He never types into terminals, and Windows keeps him out of programs that run as administrator. This needs an AI key.
+- **Closing programs:** he checks whether it really closed and says so if not. "Force close Notepad" ends it completely, after asking.
+- **Settings** also holds colour themes, interface sounds, and **Your data** for saving and restoring a backup, or clearing everything he knows. A backup never contains keys, but it is not encrypted.
 
 ## Updates
 
@@ -110,7 +112,7 @@ For anything destructive, return `new NeedsConfirmation('What will happen', asyn
 
 ## Privacy
 
-Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
+Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
 
 Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free tier may use what you send to improve Google's products.
 

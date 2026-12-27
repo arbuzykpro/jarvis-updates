@@ -29,7 +29,7 @@ const item = (main: Node | string, small: string, ...actions: Node[]) => el('li'
 const choose = (label: string, options: Record<string, string>) => el('select', { ariaLabel: label }, ...Object.entries(options).map(([value, text]) => el('option', { value }, text)))
 const COMMANDS: [string, string, string][] = [
   ['Start or stop a focus session', 'Command', 'focus'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'],
-  ['Hear the weather', 'Command', 'weather'], ['Change the colour theme', 'Command', 'settings:general'], ['Back up or restore my data', 'Command', 'settings:data'], ['Full screen', 'Command', 'fullscreen']
+  ['Hear the weather', 'Command', 'weather'], ['Change the colour theme', 'Command', 'settings:general'], ['Back up, restore or clear my data', 'Command', 'settings:data'], ['Full screen', 'Command', 'fullscreen']
 ]
 const skyIcon = (sky: string) => /thunder/.test(sky) ? 'cloud-lightning' : /snow/.test(sky) ? 'cloud-snow' : /rain|drizzle|shower/.test(sky) ? 'cloud-rain' : /fog/.test(sky) ? 'cloud-fog' : /partly/.test(sky) ? 'cloud-sun' : /overcast/.test(sky) ? 'cloud' : 'sun'
 const HISTORY = 150
