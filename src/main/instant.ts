@@ -116,6 +116,8 @@ const RULES: Rule[] = [
   [/^(?:previous|last)(?: (?:song|track|video))$|^go back a (?:song|track)$/i, () => media('previous')],
 
   [/^(?:google|search (?:the web|google|online|the internet) for) (.{1,280})$/i, ([, search]) => ({ tool: 'open_website', input: { search }, say: () => `Here is what the web says about ${search}.` })],
+  // "Click launch in Prism Launcher" or "press the launch button".
+  [/^(double[ -])?(?:click|press|hit|push|tap)(?: on)? (?:the )?(.{1,60}?)(?: button)? (?:in|inside|on) (?:the )?(.{2,60}?)(?: app| window)?$|^(?:click|press|hit|push|tap)(?: on)? (?:the )?(.{1,60}?) button$/i, ([, twice, control, window, alone]) => /\b(?:and|then|key|enter|ctrl|alt|shift)\b/i.test(`${control ?? alone} ${window ?? ''}`) ? null : { tool: 'click', input: { control: control ?? alone, ...(window ? { window } : {}), ...(twice ? { double: true } : {}) }, say: (r) => r.said }],
   [/^(?:open|launch)(?: up)? (?:the )?(.{1,60}?)(?: app| website)?$/i, ([, name]) => {
     const n = name!.toLowerCase()
     if (/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/.test(n)) return { tool: 'open_website', input: { url: name }, say: (r) => `Opening ${r.opened}.` }

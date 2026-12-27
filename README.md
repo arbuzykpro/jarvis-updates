@@ -45,7 +45,7 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Look at the screen** is off until you allow it in Settings. One picture is taken when you ask, goes to the chosen AI and is not stored.
 - **Control the computer** (Windows) is off until you allow it in Settings. JARVIS can then list and arrange windows, read what is in them, click, type and press shortcuts. He asks before Enter, Delete, Alt+F4 and buttons such as Send, Buy or Delete. He never types into terminals, and Windows keeps him out of programs that run as administrator. This needs an AI key.
 - **Closing programs:** he checks whether it really closed and says so if not. "Force close Notepad" ends it completely, after asking.
-- **Settings** also holds colour themes, interface sounds, and **Your data** for saving and restoring a backup, or clearing everything he knows. A backup never contains keys, but it is not encrypted.
+- **Settings** also holds ten colour themes, interface sounds, and **Your data** for saving and restoring a backup, or clearing everything he knows. A backup never contains keys, but it is not encrypted.
 
 ## Updates
 

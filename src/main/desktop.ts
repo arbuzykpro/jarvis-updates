@@ -33,6 +33,7 @@ public static class D {
     return ok;
   }
   public static bool Click() { I i = new I(); i.u.m.f = 2; bool a = Send(i); i.u.m.f = 4; bool b = Send(i); return a && b; }
+  public static bool Double() { bool a = Click(); Thread.Sleep(70); return Click() && a; }
   public static bool Front(IntPtr h) {
     if (IsIconic(h)) ShowWindow(h, 9);
     for (int n = 0; n < 6 && GetForegroundWindow() != h; n++) {
@@ -46,6 +47,8 @@ public static class D {
 }
 '@
 $A = [System.Windows.Automation.AutomationElement]
+# Without these, the buttons and lists of older programs look like empty panes.
+[void]$A::RootElement; try { [System.Windows.Automation.ClientSettings]::RegisterClientSideProviderAssembly([Reflection.Assembly]::Load('UIAutomationClientsideProviders, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35').GetName()) } catch {}
 `
 
 const LIST = `${NATIVE}
@@ -93,7 +96,7 @@ if ($do -eq 'read') {
 if ($do -eq 'click' -or ($do -eq 'type' -and $q)) {
   $hit = Find $(if ($do -eq 'type') { @('Edit','Document','ComboBox') } else { $null })
   if (-not $hit.Count) { Start-Sleep -Milliseconds 1200; $hit = Find $(if ($do -eq 'type') { @('Edit','Document','ComboBox') } else { $null }) }
-  if (-not $hit.Count) { Say @{ state='missing' } }
+  if (-not $hit.Count) { Say @{ state='missing'; items=@(Items | Where-Object { $_.on -and $_.type -notin 'Text','Image','Group','Pane','Custom','ToolBar','StatusBar' } | Select-Object -First 40 | ForEach-Object { $_.name.Substring(0, [Math]::Min(60, $_.name.Length)) }) } }
   $which = [int]$env:JARVIS_WHICH
   if ($hit.Count -gt 1 -and -not $which) { Say @{ state='several'; items=@($hit | Select-Object -First 12 | ForEach-Object { "$($_.type): $($_.name)" }) } }
   if ($which -gt $hit.Count) { Say @{ state='missing' } }
@@ -101,14 +104,16 @@ if ($do -eq 'click' -or ($do -eq 'type' -and $q)) {
   if (-not $t.on) { Say @{ state='disabled'; name=$t.name } }
 }
 if ($do -eq 'click') {
-  $e = $t.e; $x = $null
-  if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$x)) { $x.Invoke() }
-  elseif ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$x)) { $x.Select() }
-  elseif ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$x)) { $x.Toggle() }
-  elseif ($e.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$x)) { if ($x.Current.ExpandCollapseState -eq 'Collapsed') { $x.Expand() } else { $x.Collapse() } }
+  $e = $t.e; $x = $null; $twice = $env:JARVIS_DOUBLE -eq '1'
+  # Pressing an entry of a list can open it, so it is only selected unless a double click was asked for.
+  if (-not $twice -and $t.type -in 'ListItem','TreeItem','DataItem','TabItem' -and $e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$x)) { $x.Select() }
+  elseif (-not $twice -and $e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$x)) { $x.Invoke() }
+  elseif (-not $twice -and $e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$x)) { $x.Select() }
+  elseif (-not $twice -and $e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$x)) { $x.Toggle() }
+  elseif (-not $twice -and $e.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$x)) { if ($x.Current.ExpandCollapseState -eq 'Collapsed') { $x.Expand() } else { $x.Collapse() } }
   else {
     $pt = New-Object System.Windows.Point; if (-not $e.TryGetClickablePoint([ref]$pt)) { Say @{ state='failed' } }
-    [void][D]::SetCursorPos([int]$pt.X, [int]$pt.Y); Start-Sleep -Milliseconds 60; if (-not [D]::Click()) { Say @{ state='failed' } }
+    [void][D]::SetCursorPos([int]$pt.X, [int]$pt.Y); Start-Sleep -Milliseconds 60; if (-not $(if ($twice) { [D]::Double() } else { [D]::Click() })) { Say @{ state='failed' } }
   }
   Say @{ state='ok'; name=$t.name }
 }
@@ -129,7 +134,7 @@ if ($do -eq 'type') {
 if ($do -eq 'keys') { Say @{ state=$(if ([D]::Press([int[]]($env:JARVIS_KEYS -split ','))) {'ok'} else {'failed'}) } }`
 
 export type Action = 'focus' | 'minimize' | 'maximize' | 'restore' | 'read' | 'click' | 'type' | 'keys'
-interface Details { control?: string; which?: number; text?: string; enter?: boolean; keys?: number[] }
+interface Details { control?: string; which?: number; double?: boolean; text?: string; enter?: boolean; keys?: number[] }
 interface Outcome { state: string; name?: string; items?: string[] | string; seen?: boolean | null }
 
 /** Whatever is typed here would run as a command, so JARVIS never writes into these. */
@@ -146,14 +151,18 @@ export function chooseWindow(all: Win[], name: string): Win | null {
   return matchName(items, name)?.w ?? null
 }
 
+/** The window in front of all others, apart from JARVIS himself. Windows lists them from front to back. */
+export const frontWindow = (all: Win[]): Win | null => all.find((w) => !w.minimized && !/overlay|input experience/i.test(`${w.title} ${w.app}`)) ?? null
+
 /** A program that was opened a moment ago may still be drawing its window. */
-export async function findWindow(name: string): Promise<Win> {
+export async function findWindow(name?: string): Promise<Win> {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) await new Promise((done) => setTimeout(done, 1000))
-    const found = chooseWindow(await listWindows(), name)
+    const all = await listWindows()
+    const found = name ? chooseWindow(all, name) : frontWindow(all)
     if (found) return found
   }
-  throw new Error(`I can't find an open window called ${name}`)
+  throw new Error(name ? `I can't find an open window called ${name}` : 'No other window is open')
 }
 
 export function assertAllowed(w: Win, action: Action): void {
@@ -170,8 +179,8 @@ export function readOutcome(o: Outcome, w: Win, control = ''): Outcome {
       if (o.seen === false) throw new Error(`I typed, but nothing appeared in ${program}. A text field probably has to be selected first`)
       return { ...o, items }
     case 'several': throw new Error(`Several things in ${program} match "${control}": ${items!.join('; ')}. Give the exact name, or its number with "which"`)
-    case 'missing': throw new Error(`I can't find "${control}" in ${program}`)
-    case 'disabled': throw new Error(`"${o.name}" in ${program} is greyed out`)
+    case 'missing': throw new Error(`I can't find "${control}" in ${program}${items?.length ? `. What can be clicked there: ${items.join('; ')}` : ''}`)
+    case 'disabled': throw new Error(`"${o.name}" in ${program} is greyed out. Something may have to be selected first, or it is already running`)
     case 'gone': throw new Error(`The window of ${program} has closed`)
     case 'nofocus': throw new Error(`Windows did not let me bring ${program} to the front, so I did nothing`)
     case 'interrupted': throw new Error(`Another window came to the front, so I stopped typing halfway`)
@@ -182,7 +191,7 @@ export function readOutcome(o: Outcome, w: Win, control = ''): Outcome {
 export async function act(w: Win, action: Action, d: Details = {}): Promise<Outcome> {
   assertAllowed(w, action)
   const raw = await powershell(ACT, {
-    JARVIS_HANDLE: w.handle, JARVIS_PID: String(w.pid), JARVIS_DO: action, JARVIS_CONTROL: d.control ?? '', JARVIS_WHICH: String(d.which ?? 0),
+    JARVIS_HANDLE: w.handle, JARVIS_PID: String(w.pid), JARVIS_DO: action, JARVIS_CONTROL: d.control ?? '', JARVIS_WHICH: String(d.which ?? 0), JARVIS_DOUBLE: d.double ? '1' : '',
     JARVIS_TEXT: (d.text ?? '').replace(/\r\n?/g, '\n'), JARVIS_ENTER: d.enter ? '1' : '', JARVIS_KEYS: (d.keys ?? []).join(',')
   }, 40_000)
   return readOutcome(JSON.parse(raw) as Outcome, w, d.control)
@@ -199,4 +208,4 @@ export function parseKeys(text: string): number[] {
 /** Keys that can send, delete or close something. */
 export const riskyKeys = (codes: number[]): boolean => codes.includes(13) || codes.includes(0x2e) || (codes.includes(0x12) && codes.includes(0x73))
 /** Controls that can send, spend or destroy, in English, Russian and Ukrainian. */
-export const riskyControl = (name: string): boolean => /delet|remov|eras|format|uninstall|reset|discard|don.?t save|send|submit|post|publish|share|buy|pay|purchas|order|checkout|subscrib|confirm|accept|agree|allow|sign out|log ?out|shut ?down|restart|overwrit|replac|clear|empty|удал|очист|сброс|отправ|опублик|куп|оплат|заказ|подтверд|принять|соглас|разреш|выйти|не сохран|замен|видал|очист|скин|надісл|опубл|придб|сплат|замов|підтверд|прийня|погод|дозвол|вийти|не збер|замін/i.test(name)
+export const riskyControl = (name: string): boolean => /\bkill\b|end task|delet|remov|eras|format|uninstall|reset|discard|don.?t save|send|submit|post|publish|share|buy|pay|purchas|order|checkout|subscrib|confirm|accept|agree|allow|sign out|log ?out|shut ?down|restart|overwrit|replac|clear|empty|удал|очист|сброс|отправ|опублик|куп|оплат|заказ|подтверд|принять|соглас|разреш|выйти|не сохран|замен|видал|очист|скин|надісл|опубл|придб|сплат|замов|підтверд|прийня|погод|дозвол|вийти|не збер|замін/i.test(name)

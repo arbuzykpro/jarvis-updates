@@ -249,6 +249,8 @@ describe('feed', () => {
     const feed = buildFeed({ ...facts, ram: 97, todos: [{ id: '1', text: 'Tax', done: false, createdAt: 0, dueAt: now - 1 }], missing: ['Groq key'] })
     expect(feed.slice(0, 3).map((f) => f.title)).toEqual(['Still needed: Groq key', '1 task overdue', 'Memory is 97% full'])
     expect(briefing({ ...facts, reminders: [{ id: 'r', kind: 'reminder', text: 'Dentist', dueAt: now + 2 * 3_600_000 }] }, 'sir')).toMatch(/Dentist, in 2 hours/)
+    expect(briefing({ ...facts, reminders: [{ id: 'r', kind: 'reminder', text: 'Dentist', dueAt: now + (21 * 60 + 57) * 60_000 }] }, 'sir')).toMatch(/Dentist, in 21 hours and 57 minutes\./)
+    expect(briefing({ ...facts, reminders: [{ id: 'r', kind: 'reminder', text: 'Dentist', dueAt: now + 5 * 60_000 }] }, 'sir')).toMatch(/Dentist, in 5 minutes\./)
   })
 })
 

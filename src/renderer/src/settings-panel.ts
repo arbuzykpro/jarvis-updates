@@ -201,13 +201,19 @@ export class SettingsPanel {
   }
 
   private look(): HTMLElement {
-    const theme = el('select', { onchange: () => void this.change({ theme: theme.value as ThemeName }) }, ...Object.entries(THEMES).map(([value, name]) => el('option', { value }, name)))
-    theme.value = this.state().settings.theme
+    const swatches = Object.entries(THEMES).map(([value, name]) => {
+      const colour = el('i', {})
+      colour.dataset.t = value
+      const button = el('button', { type: 'button', onclick: () => { void this.change({ theme: value as ThemeName }); for (const b of swatches) b.setAttribute('aria-pressed', String(b === button)) } }, colour, name)
+      button.setAttribute('aria-pressed', String(this.state().settings.theme === value))
+      return button
+    })
     const minutes = el('input', { type: 'number', min: '1', max: '240', value: String(this.state().settings.focusMinutes), onchange: () => { const n = Math.round(Number(minutes.value)); if (n >= 1 && n <= 240) void this.change({ focusMinutes: n }); else minutes.value = String(this.state().settings.focusMinutes) } })
     const address = el('input', { type: 'text', maxLength: 40, value: this.state().settings.address, onchange: () => { if (address.value.trim()) void this.change({ address: address.value.trim() }) } })
     const city = el('input', { type: 'text', maxLength: 80, value: this.state().settings.city, onchange: () => void this.change({ city: city.value.trim() }) })
     return el('section', { id: 'set-general' }, el('h2', {}, 'General'),
-      row('How to address you', address), row('City for the weather', city), row('Colour theme', theme), row('Focus session, minutes', minutes),
+      row('How to address you', address), row('City for the weather', city), row('Focus session, minutes', minutes),
+      el('h3', {}, 'Colours'), el('div', { className: 'swatches' }, ...swatches),
       this.check('dailyBriefing', 'Daily briefing', 'Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.'),
       this.check('screen', 'May look at the screen', 'When you ask about something on your screen, he takes one picture and sends it to your chosen AI. It is never stored.'),
       ...(this.state().platform === 'win32' ? [this.check('control', 'May control the computer', 'He can use the windows of other programs for you: click, type and press keys. What such a window shows then goes to your chosen AI. He asks before he sends, deletes or presses Enter, and never types into a terminal.')] : []),
