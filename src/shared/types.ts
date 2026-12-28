@@ -1,3 +1,4 @@
+import type { Watching } from './watch'
 import { z } from 'zod'
 import { OWN_VOICE_NAMES, type OwnVoiceStatus } from './ownvoice'
 import { UI_LANGUAGES } from './language'
@@ -135,7 +136,7 @@ export const defaultSettings: Settings = {
 
 export const CONTROL_TOOLS: readonly string[] = ['window', 'read_window', 'click', 'type_text', 'press_keys']
 /** Looking at the screen and controlling the computer have their own settings, because they are off until the user allows them. */
-export const toolOn = (s: Settings, name: string): boolean => name === 'see_screen' ? s.screen : CONTROL_TOOLS.includes(name) ? s.control : !s.disabledTools.includes(name)
+export const toolOn = (s: Settings, name: string): boolean => name === 'see_screen' || name === 'watch_screen' ? s.screen : CONTROL_TOOLS.includes(name) ? s.control : !s.disabledTools.includes(name)
 
 const keyField = z.string().trim().min(1).max(400).regex(/^[\x21-\x7e]+$/)
 export const KEY_NAMES = ['claude', 'groq', 'gemini', 'openai', 'elevenlabs', 'elevenlabsVoice', 'fish', 'fishModel'] as const
@@ -259,6 +260,8 @@ export type AppEvent =
   | { type: 'alert' }
   /** Asks how long he should be quiet. */
   | { type: 'ask-quiet' }
+  | { type: 'watching'; state: Watching }
+  | { type: 'watched'; jpeg: Uint8Array }
   /** Opens the clipboard history with this search. */
   | { type: 'clips'; search: string }
   | { type: 'clips-changed' }
@@ -349,6 +352,8 @@ export interface JarvisApi {
   focus(): void
   /** The welcome tour was finished or closed. */
   toured(done: boolean): void
+  /** Nobody sees the screen live any more, neither JARVIS nor the phone. */
+  stopWatching(): void
   /** Starts a quiet time of this many minutes, or ends it with null. */
   quiet(minutes: number | null): void
   /** What uses the most memory right now. */

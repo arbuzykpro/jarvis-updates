@@ -13,6 +13,7 @@ const LANGS: Record<Exclude<UiLanguage, 'en'>, Words> = {
     yes: r('так|да|добре|звісно|давай|підтверджую|ага'), no: r('ні|не треба|скасуй|не потрібно'),
     when: /^коли я (?:кажу|скажу)[, ]+(?:["“«]([^"”»]{2,60})["”»]|([^,:]{2,60}?))[,:] ?(.{3,300})$/iu, join: / (?:і|й|та) /iu,
     rules: [
+      [r('(?:покажи|дивися на|дивись на|стеж за) (?:мені )?(?:мій |мої[мй] )?екран(?:ом)?(?: наживо)?'), 'show me my screen'], [r('що (?:зараз )?на (?:моєму )?екрані'), "what's on my screen"], [r('(?:перестань|досить|припини) (?:дивитися|стежити)(?: на (?:мій )?екран)?'), 'stop watching'],
       [r('(?:котра|яка) (?:зараз )?година|скільки (?:зараз )?часу|котра зараз година'), 'what time is it'],
       [r('яке сьогодні число|який сьогодні день|яка сьогодні дата'), 'what is the date'],
       [r(`(?:постав|встанови|запусти|увімкни|заведи)(?:те)? таймер на ${D}|таймер на ${D}`), ([, a, b]) => `set a timer for {d:${a ?? b}}`],
@@ -57,6 +58,7 @@ const LANGS: Record<Exclude<UiLanguage, 'en'>, Words> = {
     rules: [
       [r('wie spät ist es(?: jetzt)?|wie viel uhr ist es'), 'what time is it'], [r('welcher tag ist heute|welches datum (?:haben wir|ist heute)'), 'what is the date'],
       [r(`(?:stelle?|setze?|starte) (?:einen )?timer (?:auf|für|von) ${D}|timer (?:auf|für) ${D}`), ([, a, b]) => `set a timer for {d:${a ?? b}}`],
+      [r('(?:zeige? mir|schau auf|beobachte) (?:meinen|den) bildschirm(?: live)?'), 'show me my screen'], [r('was ist auf (?:meinem|dem) bildschirm'), "what's on my screen"], [r('(?:hör auf zu(?:zu)?schauen|schau nicht mehr zu)'), 'stop watching'],
       [r('(?:stoppe?|lösche?|beende) (?:den |meinen )?timer'), 'cancel my timer'],
       [r('erinnere? mich in ((?:einer halben stunde|\\S+ \\S+)) (?:an |daran,? )?(.{1,280})'), ([, a, t]) => `remind me in {d:${a!.replace(/einer halben/i, 'eine halbe')}} to ${t}`],
       [r('erinnere? mich (?:(heute|morgen|täglich|jeden tag|werktags) )?um (\\d{1,2}(?:[:.]\\d{2})?)(?: uhr)? (?:an |daran,? )?(.{1,280})'), ([, day, at, t]) => `remind me ${day ? `{day:${day}} ` : ''}at {t:${at}} to ${t}`],
@@ -84,6 +86,7 @@ const LANGS: Record<Exclude<UiLanguage, 'en'>, Words> = {
     yes: r('sí|si|sí por favor|vale|claro|adelante|hazlo|confirmo'), no: r('no|no gracias|cancela|déjalo'),
     when: /^cuando (?:yo )?diga (?:["“«]([^"”»]{2,60})["”»]|([^,:]{2,60}?))[,:] ?(.{3,300})$/iu, join: / y /iu,
     rules: [
+      [r('(?:muéstrame|enséñame|mira|vigila) (?:mi|la) pantalla(?: en directo)?'), 'show me my screen'], [r('qué hay en (?:mi|la) pantalla'), "what's on my screen"], [r('deja de (?:mirar|vigilar)(?: (?:mi|la) pantalla)?'), 'stop watching'],
       [r('qué hora es|dime la hora'), 'what time is it'], [r('qué (?:día|fecha) es(?: hoy)?'), 'what is the date'],
       [r(`(?:pon|inicia|programa)(?:me)? (?:un )?temporizador (?:de|para|a) ${D}|temporizador (?:de|para) ${D}`), ([, a, b]) => `set a timer for {d:${a ?? b}}`],
       [r('(?:cancela|para|quita) (?:el |mi )?temporizador'), 'cancel my timer'],

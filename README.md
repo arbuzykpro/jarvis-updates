@@ -54,7 +54,7 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Memory suggestions:** when you mention a lasting fact, JARVIS may suggest it in the Memory tab. Nothing is kept until you press **Remember**. Passwords and card numbers are never suggested.
 - **Memory** shows a map of memories and notes. Those that share words are joined.
 - **Small orb:** the picture-in-picture button at the top shrinks JARVIS to an orb above all windows. Click it to talk; double-click it or use its corner button to return.
-- **Look at the screen** is off until you allow it in Settings. One picture is taken when you ask, goes to the chosen AI and is not stored.
+- **Live screen** is off until you allow it in Settings, under General: "May look at the screen". When you ask about your screen he watches it live, and goes on for 5 minutes after your last question. The small panel in the corner shows it, and **Stop** or "stop watching" ends it. The chosen AI gets pictures only when you ask: the screen now and up to two from the seconds before. With "Watch my screen and tell me when the download is finished" he also checks by himself, at most every 20 seconds and only while something on the screen changes, for up to an hour. That uses your AI key. Nothing is stored. While he watches, his own window is left out of screenshots and recordings.
 - **Control the computer** (Windows) is off until you allow it in Settings. JARVIS can then list and arrange windows, read what is in them, click, type and press shortcuts. He asks before Enter, Delete, Alt+F4 and buttons such as Send, Buy or Delete. He never types into terminals, and Windows keeps him out of programs that run as administrator. This needs an AI key.
 - **Closing programs:** he checks whether it really closed and says so if not. "Force close Notepad" ends it completely, after asking.
 - **Settings** also holds ten colour themes, a theme maker, interface sounds, and **Your data** for saving and restoring a backup, or clearing everything he knows. A backup never contains keys, but it is not encrypted.
@@ -95,7 +95,7 @@ JARVIS checks at the start, every six hours, when you press **Check for updates*
 | Themes | "Switch to the sunset theme", "make a theme like a sunset over Tokyo" (needs an AI key), or Settings > General |
 | Space and atoms | "Show me the solar system", "zoom out to the universe", "show me an atom", or scroll on the map: from the whole universe down to quarks |
 | Windows | "Minimise everything", "minimise Chrome", "bring everything back" |
-| Screen | "What is on my screen?" (Settings > allow him to see the screen) |
+| Screen | "What is on my screen?", "Watch my screen", "Watch my screen and tell me when the download is finished", "Stop watching" (Settings > allow him to see the screen) |
 | Type | `Ctrl/Cmd+K` |
 | Search everything stored | `Ctrl/Cmd+F`. Enter opens the first result, or asks JARVIS if there is none |
 | Stop, or leave a tab | `Esc` |
@@ -164,7 +164,7 @@ The JARVIS voice is Kokoro 82M (Apache-2.0), downloaded from its own page. Its e
 
 Open **Settings > iPhone** and press **Pair iPhone**, then scan the code in the PC tab of the iPhone app. The connection is off until you do this. It works on the home network, and from any other network once Tailscale (free) is installed on both and signed in to the same account; **Away from home** in the same section shows what is still missing. JARVIS must be running and the computer awake. Messages are encrypted with the key in the code, and the phone can only use a fixed list of actions (`src/main/phone.ts`). Closing apps, sleep, restart and shutdown ask on the phone first. **Lock out paired phones** makes a new code.
 
-The iPhone can ask for one picture of this screen, for example with "What's on my PC screen?". This works only while "May look at the screen" is on, and a notice appears here each time: inside JARVIS, and also as a system notification without the picture when his window is hidden, minimised or not in front. If notifications are switched off for JARVIS, or Do not disturb is on, the system does not pop it up.
+The iPhone can show this screen live: say "Show me my screen", press **See the screen** in its PC tab, or open **Touchpad and keyboard**, where the live screen is above the touchpad. This works only while "May look at the screen" is on. The panel in the corner shows it as long as it lasts, with a **Stop** button, and a notice appears here when it starts: inside JARVIS, and also as a system notification without the picture when his window is hidden, minimised or not in front. If notifications are switched off for JARVIS, or Do not disturb is on, the system does not pop it up.
 
 **Files:** the iPhone app sends files to `Downloads/JARVIS` on this computer. In the other direction, say "Send a file to my iPhone" or use **Settings > iPhone**, choose the files, and get them in the PC tab of the app. Up to 200 MB each, encrypted, straight between the two.
 

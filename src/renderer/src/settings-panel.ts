@@ -389,7 +389,7 @@ export class SettingsPanel {
       this.language(), row('How to address you', address), row('City for the weather', city), row('Focus session, minutes', minutes),
       el('h3', {}, 'Colours'), el('div', { className: 'swatches' }, ...swatches), this.themes(swatches),
       this.check('dailyBriefing', 'Daily briefing', 'Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.'),
-      this.check('screen', 'May look at the screen', 'When you ask about something on your screen, he takes one picture and sends it to your chosen AI. It is never stored.'),
+      this.check('screen', 'May look at the screen', 'When you ask about your screen, he watches it live for a few minutes. Your chosen AI gets pictures only when you ask, or while he waits for something you named. Nothing is stored. Your paired iPhone can show this screen live too.'),
       ...(this.state().platform === 'win32' ? [this.check('control', 'May control the computer', 'He can use the windows of other programs for you: click, type and press keys. What such a window shows then goes to your chosen AI. He asks before he sends, deletes or presses Enter, and never types into a terminal.')] : []),
       ...(this.state().platform === 'win32' ? [this.check('guard', 'Warn me when memory runs short', 'He says which programs use the most, and you can close them there.')] : []),
       this.check('clips', 'Remember what I copy', 'Kept for 7 days, encrypted, on this computer only. No AI sees it. Passwords and codes are left out when he recognises them. Switching this off deletes the list.'),

@@ -44,7 +44,9 @@ import { readYear } from '../shared/year'
 import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
 import { startReminders } from './reminders'
-import { capture, captureForPhone } from './screen'
+import { mouse, ScreenCamera } from './camera'
+import { Eye, Lookout } from './eye'
+import { capture, captureForPhone, inFront } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
 import { JsonFile } from './store'
 import { health } from './services'
@@ -166,6 +168,45 @@ function start(): void {
   /** Says something the user did not ask for just now, or keeps it until they have finished focusing. */
   const announce = (line: string) => { if (!quiet!.hold(line) && !focus.hold(line)) void assistant.say(line) }
 
+  /** Tells the user at the computer something they must not miss. */
+  const tellHere = (message: string, wait = 0) => { emit({ type: 'notice', message }); if (!inFront(win)) setTimeout(() => notify('JARVIS', message, show, true), wait) }
+
+  // --- Watching the screen ---
+  let shownAt = 0
+  const eye = new Eye(new ScreenCamera(), (now) => {
+    // JARVIS himself is not in his own way. The phone sees everything, because it may be steering him.
+    if (!win.isDestroyed()) win.setContentProtection(now.jarvis && !now.phone)
+    if (!now.until) lookout.stop()
+    emit({ type: 'watching', state: now })
+    refreshTray()
+  }, (frame) => {
+    if (win.isDestroyed() || !win.isVisible() || win.isMinimized() || frame.at - shownAt < 450) return
+    shownAt = frame.at
+    emit({ type: 'watched', jpeg: frame.jpeg })
+  })
+  const veiled = () => eye.state.jarvis && !eye.state.phone
+  /** Asks the chosen AI about the screen as it is now and as it was just before. */
+  const lookNow = async (question: string, signal: AbortSignal): Promise<string> => {
+    const { ai, key } = aiKey()
+    const earlier = eye.earlier()
+    const picture = await capture(win, veiled)
+    signal.throwIfAborted()
+    return look(ai, key, picture, question, signal, earlier)
+  }
+  const lookout = new Lookout({
+    seq: () => eye.latest?.seq ?? 0, ask: lookNow,
+    done: (line) => { eye.watch(null); emit({ type: 'alert' }); notify('JARVIS', line); announce(line) }
+  })
+  const watchScreen = (on: boolean, until?: string): string => {
+    if (!on) return eye.unwatch() ? 'I have stopped watching.' : 'I am not watching the screen.'
+    if (!settings().screen) throw new Error('Watching the screen is switched off. The user can allow it in Settings, under General: "May look at the screen".')
+    if (until) aiKey()
+    const first = eye.watch(until)
+    if (until) lookout.start(until)
+    if (first && !inFront(win)) notify('JARVIS', 'I am watching your screen live.', show, true)
+    return until ? 'I am watching. I will tell you as soon as I see it.' : 'I am watching your screen live. Ask me about anything on it.'
+  }
+
   /** Brings the window forward without taking the keyboard from another program. */
   const showMap = (story: MapStory | null) => {
     if (story) {
@@ -248,14 +289,13 @@ function start(): void {
         const { ai, key } = aiKey()
         try { return { document: desk.doc.name, answer: await askDocument(ai, key, desk.doc, question, signal) } } catch (error) { throw error instanceof AppError ? new Error(spokenError(error, settings().address).message) : error }
       },
+      watch: watchScreen,
       see: async (question: string, signal: AbortSignal) => {
         const { ai, screen } = settings()
         const key = keys.get(ai)
         if (!screen || !key) throw new Error('The user has not allowed this in Settings.')
-        emit({ type: 'notice', message: `I'm looking at your screen once, for ${SERVICE_NAMES[ai]}.` })
-        const picture = await capture(win)
-        signal.throwIfAborted()
-        try { return await look(ai, key, picture, question, signal) } catch (error) { throw error instanceof AppError ? new Error(spokenError(error, settings().address).message) : error }
+        if (eye.watch()) tellHere(`I'm watching your screen live. ${SERVICE_NAMES[ai]} sees it only when you ask about it.`, 800)
+        try { return await lookNow(question, signal) } catch (error) { throw error instanceof AppError ? new Error(spokenError(error, settings().address).message) : error }
       }
     }
   }
@@ -343,9 +383,15 @@ function start(): void {
       return null
     },
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
-    screen: async () => {
+    live: {
+      open: (light) => { const first = !eye.state.phone; eye.show(light); if (first) tellHere('Your iPhone is showing this screen live now.') },
+      next: (after) => eye.next(after), close: () => eye.hide(), mouse,
+      watch: () => { const earlier = eye.earlier(); if (eye.watch()) tellHere('JARVIS on your iPhone is watching this screen live.', 800); return earlier }
+    },
+    screen: async (quietly) => {
       if (!settings().screen) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
-      return captureForPhone(win, (message, outside) => { emit({ type: 'notice', message }); if (outside) notify('JARVIS', message, show, true) })
+      if (quietly) return capture(win, veiled)
+      return captureForPhone(win, (message, outside) => { emit({ type: 'notice', message }); if (outside) notify('JARVIS', message, show, true) }, (w) => capture(w, veiled))
     },
     secret: {
       load: () => { try { const { key } = phoneFile.get(); return key ? safeStorage.decryptString(Buffer.from(key, 'base64')) : null } catch { return null } },
@@ -407,6 +453,7 @@ function start(): void {
     }
     if (next.openAtLogin !== before.openAtLogin && app.isPackaged) app.setLoginItemSettings({ openAtLogin: next.openAtLogin })
     if (!next.remote) remote.stop()
+    if (!next.screen) eye.stop()
     screenTime.set(next.screenTime)
     if (before.clips && !next.clips) clips.clear()
     clips.set(next.clips)
@@ -428,6 +475,7 @@ function start(): void {
     { label: say('Focus session'), click: () => { announceFocus() } },
     quiet!.running ? { label: say(`End quiet mode (until ${quietUntil()})`), click: () => { setQuiet(null) } } : { label: say('Quiet mode'), submenu: QUIET_CHOICES.map((m) => ({ label: say(lengthText(m)), click: () => { setQuiet(m) } })) },
     { label: say('Mute'), type: 'checkbox', checked: settingsFile.get().muted, enabled: !quiet!.running, click: (item) => { update({ muted: item.checked }) } },
+    ...(eye.state.jarvis || eye.state.phone ? [{ label: say('Stop the live screen'), click: () => eye.stop() }] : []),
     { label: say('Pair iPhone'), click: () => { show(); emit({ type: 'open-settings', section: 'phone' }) } },
     { label: say('Settings'), click: () => { show(); emit({ type: 'open-settings' }) } },
     { type: 'separator' },
@@ -447,7 +495,7 @@ function start(): void {
   const fromInstaller = (args: string[]) => args.includes('--from-installer')
   app.on('second-instance', (_e, args) => { show(); if (fromInstaller(args)) void updates.check('installer') })
   app.on('activate', show)
-  app.on('before-quit', () => { quitting = true; own.stop(); remote.stop(); screenTime.stop(); JsonFile.flush() })
+  app.on('before-quit', () => { quitting = true; own.stop(); remote.stop(); eye.stop(); screenTime.stop(); JsonFile.flush() })
   app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => app.quit())
 
@@ -480,9 +528,10 @@ function start(): void {
     await assistant.say(await hud.line('briefing', opening))
     return true
   }
+  powerMonitor.on('lock-screen', () => eye.stop())
   powerMonitor.on('unlock-screen', () => { if (greeted) setTimeout(() => void dailyBriefing(), 2500) })
   on('ready', nothing, async () => {
-    if (greeted) { emit({ type: 'mini', on: isMini() }); return }
+    if (greeted) { emit({ type: 'mini', on: isMini() }); emit({ type: 'watching', state: eye.state }); return }
     greeted = true
     void hud.tick()
     if (tour) return
@@ -537,7 +586,7 @@ function start(): void {
   handle('change', changeSchema, (change) => {
     const error = applyChange(change, data, agents, (name, on) => {
       // Confirming is part of the safety of the other tools, so it stays.
-      if (name === 'see_screen') update({ screen: on })
+      if (name === 'see_screen' || name === 'watch_screen') update({ screen: on })
       else if (CONTROL_TOOLS.includes(name)) update({ control: on })
       else if (name !== 'confirm_action' && allTools.some((t) => t.name === name)) update({ disabledTools: [...settings().disabledTools.filter((n) => n !== name), ...(on ? [] : [name])] })
     }, () => screenTime.clear())
@@ -628,6 +677,7 @@ function start(): void {
   on('update:install', nothing, () => updates.install())
   on('personality:edit', nothing, () => shell.openPath(personalityPath()))
   on('link:open', z.enum(Object.keys(LINKS) as [keyof typeof LINKS]), (link) => shell.openExternal(LINKS[link]))
+  on('watch:stop', nothing, () => eye.stop())
   on('window:action', z.enum(['minimize', 'close', 'fullscreen', 'mini']), (action) => {
     if (action === 'mini') void mini(!isMini())
     else if (action === 'minimize') win.minimize()

@@ -35,6 +35,7 @@ const api: JarvisApi = {
   clips: () => ipcRenderer.invoke('clips'),
   clip: (action, id) => ipcRenderer.invoke('clip', { action, id }),
   toured: (done) => ipcRenderer.send('toured', done),
+  stopWatching: () => ipcRenderer.send('watch:stop'),
   quiet: (minutes) => ipcRenderer.send('quiet', minutes),
   backup: (action) => ipcRenderer.invoke('backup', action),
   phone: (action) => ipcRenderer.invoke('phone', action),

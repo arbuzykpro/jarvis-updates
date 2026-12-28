@@ -48,7 +48,9 @@ export interface PhoneOptions {
   settings: () => Settings
   version: string
   /** One picture of the screen, as a JPEG. Throws when the user has not allowed that. */
-  screen: () => Promise<Buffer>
+  screen: (quiet?: boolean) => Promise<Buffer>
+  /** The screen as a live film. */
+  live?: { open(light: boolean): void; next(after: number): Promise<{ seq: number; jpeg: Buffer } | null>; close(): void; mouse(): { x: number; y: number }; /** Goes on watching for the JARVIS on the phone, and gives what was there before. */ watch(): Buffer[] }
   /** Makes speech with the JARVIS voice. Null only wakes it up and drops what the phone no longer needs. */
   speak?: (text: string | null) => Promise<Uint8Array | null>
   /** Files between here and the phone. */
@@ -162,7 +164,18 @@ export class Phone {
     }
     if (input.name === 'see_screen') {
       if (!this.o.enabled('see_screen')) throw new Error('That ability is switched off in JARVIS on the computer.')
-      return { result: { jpeg: (await this.o.screen()).toString('base64') } }
+      // Older apps ask for one picture only.
+      const live = this.o.live && (input.input as { live?: unknown } | undefined)?.live === true
+      const earlier = live ? this.o.live!.watch() : []
+      return { result: { jpeg: (await this.o.screen(live)).toString('base64'), ...(live ? { earlier: earlier.map((b) => b.toString('base64')) } : {}) } }
+    }
+    if (input.name === 'live_screen' && this.o.live) {
+      if (!this.o.enabled('see_screen')) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
+      const { action, after, light } = z.object({ action: z.enum(['open', 'next', 'close']), after: z.number().int().min(0).default(0), light: z.boolean().default(false) }).parse(input.input ?? {})
+      if (action === 'close') { this.o.live.close(); return { result: { ok: true } } }
+      if (action === 'open') this.o.live.open(light)
+      const frame = await this.o.live.next(after)
+      return { result: { mouse: this.o.live.mouse(), ...(frame ? { seq: frame.seq, jpeg: frame.jpeg.toString('base64') } : {}) } }
     }
     if (input.name === 'speak' && this.o.speak) {
       const { text: line } = z.object({ text: z.string().trim().min(1).max(1000).optional() }).parse(input.input ?? {})

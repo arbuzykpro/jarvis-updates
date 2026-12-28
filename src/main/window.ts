@@ -10,6 +10,9 @@ export const isOwnPage = (url: string): boolean => {
   try { return new URL(url).href.split(/[?#]/)[0] === new URL(pageUrl).href.split(/[?#]/)[0] } catch { return false }
 }
 
+/** The hidden window that may film the screen, and nothing else may. 0 means none. */
+export const filming = { id: 0 }
+
 export function secureSession(): void {
   const s = session.defaultSession
   const allowed = (permission: string, url: string, audioOnly: boolean) => {
@@ -18,9 +21,10 @@ export function secureSession(): void {
   }
   s.setPermissionRequestHandler((contents, permission, done, details) => {
     const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : []
+    if (filming.id && contents.id === filming.id) { done(permission === 'display-capture' && !types.includes('audio')); return }
     done(allowed(permission, contents.getURL(), !types.includes('video')))
   })
-  s.setPermissionCheckHandler((_c, permission, origin, details) => allowed(permission, origin, details.mediaType !== 'video'))
+  s.setPermissionCheckHandler((contents, permission, origin, details) => filming.id && contents?.id === filming.id ? permission === 'media' && details.mediaType !== 'audio' : allowed(permission, origin, details.mediaType !== 'video'))
   if (DEV_URL)
     s.webRequest.onHeadersReceived({ urls: [`${new URL(DEV_URL).origin}/*`] }, (details, done) =>
       done({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [DEV_CSP] } }))

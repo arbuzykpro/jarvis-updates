@@ -2,6 +2,12 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.14.0 (2026-12-28)
+
+- Live screen: when you ask about your screen, he watches it live instead of taking one picture. He goes on for 5 minutes after your last question, so he also sees what changes. A small live panel shows it, with a Stop button.
+- "Watch my screen and tell me when the download is finished": he keeps looking and speaks up by himself, for up to an hour.
+- Your iPhone can show this screen live, also above the touchpad. The iPhone app needs version 1.14.0 or newer.
+
 ## 1.13.1 (2026-12-28)
 
 - In Ukrainian, German and Spanish, the list after "Still needed" on the home screen is now translated completely.

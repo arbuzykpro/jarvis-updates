@@ -115,7 +115,6 @@ You were at the computer for {} today, most of it in {}.|Сьогодні ви �
 yesterday|учора|gestern|ayer
 this week|цього тижня|diese Woche|esta semana
 Magnitude {}, {}, {}, {} km deep|Магнітуда {}, {}, {}, глибина {} км|Stärke {}, {}, {}, {} km tief|Magnitud {}, {}, {}, a {} km de profundidad
-{} (key saved)|{} (ключ збережено)|{} (Schlüssel gespeichert)|{} (clave guardada)
 Hearing|Слух|Hören|Oído
 Installed app only|Лише у встановленій програмі|Nur in der installierten App|Solo en la app instalada
 Not set up|Не налаштовано|Nicht eingerichtet|Sin configurar
@@ -145,7 +144,6 @@ I can't save to the disk at the moment, {}. It may be full or locked. I'll keep 
 While you were busy: {}|Поки ви були зайняті: {}|Während Sie beschäftigt waren: {}|Mientras estaba ocupado: {}
 The map does not know {}.|Мапа не знає {}.|Die Karte kennt {} nicht.|El mapa no conoce {}.
 The place search is not answering. Is this computer online?|Пошук місць не відповідає. Чи є інтернет?|Die Ortssuche antwortet nicht. Besteht Internet?|La búsqueda de lugares no responde. ¿Hay conexión?
-I'm looking at your screen once, for {}.|Я один раз дивлюся на екран: {}.|Ich sehe einmal auf Ihren Bildschirm, für {}.|Miro su pantalla una vez, para {}.
 I am interpreting between {} and {}. Say "stop interpreting" when you are finished.|Я перекладаю: {} ↔ {}. Щоб закінчити, скажіть "stop interpreting".|Ich dolmetsche: {} ↔ {}. Zum Beenden "stop interpreting" sagen.|Interpreto: {} ↔ {}. Diga "stop interpreting" para terminar.
 The interpreter is off, {}.|Перекладач вимкнено, {}.|Der Dolmetscher ist aus, {}.|El intérprete está apagado, {}.
 The {} has finished|{} завершив роботу|{} ist fertig|{} ha terminado
@@ -236,3 +234,20 @@ It also deletes the alerts for your iPhone and the list of files waiting for it,
 The files themselves are not deleted.|Самі файли не видаляються.|Die Dateien selbst bleiben.|Los archivos no se borran.
 It cannot be undone.|Це не можна скасувати.|Das lässt sich nicht rückgängig machen.|No se puede deshacer.
 Your settings stay, and so do backups you saved yourself.|Налаштування й збережені вами копії лишаються.|Einstellungen und Ihre Sicherungen bleiben.|Los ajustes y sus copias se conservan.
+I'm watching your screen live. {} sees it only when you ask about it.|Я дивлюся на ваш екран наживо. {} бачить його, лише коли ви про нього питаєте.|Ich sehe Ihren Bildschirm live. {} sieht ihn nur, wenn Sie danach fragen.|Veo su pantalla en directo. {} la ve solo cuando pregunta por ella.
+I am watching your screen live.|Я дивлюся на ваш екран наживо.|Ich sehe Ihren Bildschirm live.|Veo su pantalla en directo.
+Ask me about anything on it.|Питайте мене про все, що на ньому.|Fragen Sie mich nach allem, was darauf ist.|Pregúnteme lo que quiera sobre ella.
+I am watching. I will tell you as soon as I see it.|Я дивлюся. Скажу, щойно побачу.|Ich schaue zu. Ich sage es Ihnen, sobald ich es sehe.|Estoy mirando. Se lo diré en cuanto lo vea.
+I have stopped watching.|Я більше не дивлюся.|Ich sehe nicht mehr zu.|He dejado de mirar.
+I am not watching the screen.|Я не дивлюся на екран.|Ich sehe den Bildschirm nicht.|No estoy mirando la pantalla.
+I watched the screen for an hour, but I did not see this: {}.|Я годину дивився на екран, але не побачив цього: {}.|Ich habe den Bildschirm eine Stunde beobachtet, aber das nicht gesehen: {}.|He mirado la pantalla una hora, pero no he visto esto: {}.
+I had to stop watching for this: {}. My AI did not answer.|Мені довелося припинити чекати на це: {}. Мій ШІ не відповів.|Ich musste aufhören, darauf zu warten: {}. Meine KI hat nicht geantwortet.|He tenido que dejar de esperar esto: {}. Mi IA no respondió.
+Watching live|Дивлюся наживо|Ich sehe live zu|Mirando en directo
+Live on your iPhone|Наживо на iPhone|Live auf Ihrem iPhone|En directo en su iPhone
+I will tell you: {}|Скажу, коли: {}|Ich sage Bescheid: {}|Le avisaré: {}
+Your iPhone sees this screen now.|Ваш iPhone зараз бачить цей екран.|Ihr iPhone sieht jetzt diesen Bildschirm.|Su iPhone ve ahora esta pantalla.
+Your iPhone is showing this screen live now.|Ваш iPhone зараз показує цей екран наживо.|Ihr iPhone zeigt jetzt diesen Bildschirm live.|Su iPhone muestra ahora esta pantalla en directo.
+JARVIS on your iPhone is watching this screen live.|JARVIS на вашому iPhone дивиться на цей екран наживо.|JARVIS auf Ihrem iPhone sieht diesen Bildschirm live.|JARVIS en su iPhone ve esta pantalla en directo.
+Stop the live screen|Зупинити показ екрана|Live-Bildschirm beenden|Detener la pantalla en directo
+Live screen|Екран наживо|Live-Bildschirm|Pantalla en directo
+Live picture of your screen|Зображення вашого екрана наживо|Live-Bild Ihres Bildschirms|Imagen en directo de su pantalla

@@ -88,3 +88,15 @@ dialog#ask-quiet { width: min(460px, 94vw); } dialog .lengths { display: grid; g
 dialog#ask-quiet form { display: flex; gap: 10px; align-items: end; } dialog#ask-quiet label { flex: 1; display: grid; gap: 4px; font-size: 12.5px; color: var(--dim); }
 dialog footer { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 14px 26px; background: var(--solid); border-top: 1px solid var(--line); } dialog footer span { flex: 1; color: var(--dim); font-size: 13px; }
 dialog button.main { background: color-mix(in srgb, var(--a) 30%, transparent); } dialog.tour > section > p { font-size: 15px; line-height: 1.5; margin: 0 0 12px; color: inherit; }
+
+/* Shown while somebody sees the screen */
+#watch { position: fixed; z-index: 5; right: 18px; bottom: 18px; width: 236px; display: grid; gap: 7px; padding: 9px; background: var(--solid); border: 1px solid color-mix(in srgb, #ff5c5c 55%, transparent); border-radius: 4px 18px; box-shadow: 0 8px 40px #000a; }
+#watch[hidden] { display: none; }
+#watch canvas { width: 100%; height: auto; border-radius: 3px 12px; background: #000; }
+#watch div { display: flex; align-items: center; gap: 8px; } #watch i { width: 9px; height: 9px; border-radius: 50%; background: #ff5c5c; animation: live 1.6s ease-in-out infinite; }
+#watch p { margin: 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+#watch button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px 12px; background: var(--soft); font-size: 14px; cursor: pointer; }
+.mini #watch { display: none; }
+@keyframes live { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { #watch i { animation: none; } }
+@media (max-height: 400px) { #watch canvas { display: none; } }

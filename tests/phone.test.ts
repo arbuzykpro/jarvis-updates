@@ -18,10 +18,11 @@ let mediaOn = true
 let screenOn = false
 let remoteOn = false
 let voiceOn = false
+let filming = false
 const steered: unknown[] = []
 const tool = (name: string, run: (i: any) => unknown) => defineTool({ name, description: '', input: z.object({ action: z.string().optional() }), run: async (i) => { ran.push(name); return run(i) } })
 const phone = new Phone({
-  data, version: '9', port: PORT, settings: () => ({ ...defaultSettings, remote: remoteOn }), remote: { handle: async (i: unknown) => { steered.push(i); return { ok: true } } } as any, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
+  data, version: '9', port: PORT, settings: () => ({ ...defaultSettings, remote: remoteOn }), remote: { handle: async (i: unknown) => { steered.push(i); return { ok: true } } } as any, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, live: { open: () => { filming = true }, close: () => { filming = false }, next: async (after) => { if (!filming) throw new Error('The live screen was stopped on the computer.'); return after < 7 ? { seq: 7, jpeg: Buffer.from('film') } : null }, mouse: () => ({ x: 0.5, y: 0.25 }), watch: () => [Buffer.from('before')] }, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
   tools: [tool('media', () => ({ sent: 1 })), tool('see_screen', () => ({})), tool('power', () => new NeedsConfirmation('sleep', async () => { ran.push('REALLY'); return {} }))],
   speak: async (t) => { if (!voiceOn) throw new Error('Not here yet.'); return t === null ? null : new TextEncoder().encode(t) },
   secret: { load: () => secret, save: (key) => { secret = key } }
@@ -50,6 +51,18 @@ test('routines are shared too, and a new schedule does not start at once', async
   expect(result.lists.workflows.at(-1)).toMatchObject({ name: 'Bedtime', say: ['good night'] })
   expect(data.workflows.get().at(-1)!.lastRun).toBeGreaterThan(Date.now() - 5000)
   expect((await call('sync', { ops: [{ list: 'workflows', id: 'r2', item: { id: 'r2', name: 'X', steps: [] } }] })).ok).toBe(false)
+})
+test('the phone sees the screen live, only while it is allowed and open', async () => {
+  const live = (input: object) => call('tool', { name: 'live_screen', input })
+  expect(await live({ action: 'next' })).toMatchObject({ ok: false, error: 'The live screen was stopped on the computer.' })
+  expect((await live({ action: 'open' })).result.result).toEqual({ seq: 7, jpeg: btoa('film'), mouse: { x: 0.5, y: 0.25 } })
+  expect((await live({ action: 'next', after: 7 })).result.result).toEqual({ mouse: { x: 0.5, y: 0.25 } })
+  mediaOn = false; expect((await live({ action: 'open' })).ok).toBe(false); mediaOn = true
+  expect((await live({ action: 'film' })).ok).toBe(false)
+  await live({ action: 'close' }); expect((await live({ action: 'next' })).ok).toBe(false)
+  screenOn = true
+  expect((await call('tool', { name: 'see_screen', input: { live: true } })).result.result).toEqual({ jpeg: btoa('picture'), earlier: [btoa('before')] })
+  screenOn = false
 })
 test('the phone gets speech from the JARVIS voice', async () => {
   const say = (input: object) => call('tool', { name: 'speak', input })

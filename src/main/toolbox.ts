@@ -29,6 +29,8 @@ export interface Host {
   repository?(): string
   /** Takes a picture of the screen and asks the chosen AI about it. */
   see(question: string, signal: AbortSignal): Promise<string>
+  /** Starts watching the screen live, or stops. Returns what to say. */
+  watch?(on: boolean, until?: string): string
   /** Shows a story on the map, or closes it with null. */
   map(story: MapStory | null): void
   /** Lets the user pick files for the iPhone. Returns what to say. */

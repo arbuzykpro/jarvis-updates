@@ -3,7 +3,7 @@ import { desktopCapturer, screen, type BrowserWindow } from 'electron'
 const MAX_WIDTH = 1600
 
 /** One picture of the screen the mouse is on, without JARVIS himself in it. It exists only in memory. */
-export async function capture(win: BrowserWindow): Promise<Buffer> {
+export async function capture(win: BrowserWindow, hidden: () => boolean = () => false): Promise<Buffer> {
   const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
   const { width, height } = display.size
   const scale = Math.min(1, MAX_WIDTH / width)
@@ -15,7 +15,7 @@ export async function capture(win: BrowserWindow): Promise<Buffer> {
     if (!source || source.thumbnail.isEmpty()) throw new Error('The screen could not be captured. The system may not allow it.')
     return source.thumbnail.toJPEG(80)
   } finally {
-    if (!win.isDestroyed()) win.setContentProtection(false)
+    if (!win.isDestroyed()) win.setContentProtection(hidden())
   }
 }
 

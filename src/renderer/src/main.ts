@@ -14,6 +14,7 @@ import { Sounds } from './sounds'
 import { Stage, type Mood } from './stage'
 import { applyTheme } from './theme'
 import { PAUSES } from '../../shared/accent'
+import { WatchPanel } from './watch'
 import { Views, VIEWS, type ViewName } from './views'
 
 declare global { interface Window { jarvis: JarvisApi } }
@@ -54,6 +55,7 @@ const player = new Player({
   }
 })
 const mic = new Microphone(onMic, () => api.requestMicrophone(), () => { if (mood === 'listening') rest(); notice(micMessage(), true) })
+const watch = new WatchPanel(() => api.stopWatching())
 const panel = new SettingsPanel($<HTMLDialogElement>('settings'), api, () => data, learnWord, recordSentence)
 
 stage.readLevel = () => {
@@ -203,6 +205,8 @@ function onEvent(event: AppEvent): void {
     case 'alert': chime('alert'); break
     case 'clips': show('clips', event.search); break
     case 'clips-changed': if (views.current === 'clips') void views.refresh(); break
+    case 'watching': watch.update(event.state); break
+    case 'watched': void watch.draw(event.jpeg); break
     case 'ask-quiet': askQuiet((minutes) => api.quiet(minutes)); break
     case 'mini': setMini(event.on); break
     case 'update': data.update = event.update; views.updated(); panel.updated(); break

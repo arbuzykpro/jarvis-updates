@@ -19,13 +19,13 @@ export default defineConfig({
   // Sandboxed preload scripts must be a single CommonJS file.
   preload: {
     build: {
-      rollupOptions: { input: resolve('src/preload/index.ts'), output: { format: 'cjs', entryFileNames: 'index.cjs' } }
+      rollupOptions: { input: { index: resolve('src/preload/index.ts'), eye: resolve('src/preload/eye.ts') }, output: { format: 'cjs', entryFileNames: '[name].cjs' } }
     }
   },
   renderer: {
     root: 'src/renderer',
     // Never inline: the Content Security Policy forbids data: scripts and models.
-    build: { assetsInlineLimit: 0, rollupOptions: { input: resolve('src/renderer/index.html') } },
+    build: { assetsInlineLimit: 0, rollupOptions: { input: { index: resolve('src/renderer/index.html'), eye: resolve('src/renderer/eye.html') } } },
     worker: { format: 'es' },
     optimizeDeps: { exclude: ['onnxruntime-web'] },
     server: { fs: { allow: [resolve('.')] } }
