@@ -269,7 +269,7 @@ export class Cosmos {
   constructor(private readonly root: HTMLElement, private readonly on: { stop: (scale: Scale) => void; touched: () => void; earth: (above: boolean) => void }) {
     root.append(this.canvas, this.over)
     this.c = this.over.getContext('2d')!
-    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null })
+    this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; this.canvas.style.visibility = 'hidden' })
     this.canvas.addEventListener('webglcontextrestored', () => { for (const cloud of CLOUDS) this.made.delete(cloud); this.setup() })
     this.setup()
     this.size = new ResizeObserver(() => this.resize())
@@ -315,6 +315,7 @@ export class Cosmos {
     this.programs = { dots: make(DOTS, GLOW), ball: make(BALL, SHADE) }
     this.balls = gl.createBuffer()
     this.gl = gl
+    this.canvas.style.visibility = ''
   }
 
   // --- Moving ---

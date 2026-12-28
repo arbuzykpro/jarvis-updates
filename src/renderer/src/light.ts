@@ -25,8 +25,9 @@ export class Core {
 
   constructor(private readonly points: HTMLCanvasElement, private readonly lines: HTMLCanvasElement) {
     this.c = lines.getContext('2d')!
-    // The graphics driver may restart, for example after sleep.
-    points.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null })
+    // The graphics driver may restart, for example after sleep. Until it is back the browser
+    // paints this canvas solid white, over everything below it, so it is hidden.
+    points.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; points.style.visibility = 'hidden' })
     points.addEventListener('webglcontextrestored', () => this.setup())
     this.setup()
   }
@@ -54,6 +55,7 @@ export class Core {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE)
     this.at = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(program, n)]))
     this.gl = gl
+    this.points.style.visibility = ''
   }
 
   recolour(): void {

@@ -155,6 +155,10 @@ export class Atlas {
     root.append(this.box, this.panel, this.note, el('small', {}, '© OpenStreetMap, OpenMapTiles, OpenFreeMap. Search by Photon and Nominatim.'))
     const zoom = Number(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1
     this.map = new MapView({ container: this.box, style: style(), center: [20, 25], zoom: 1.3, attributionControl: false, pixelRatio: Math.min(2, devicePixelRatio * zoom), maxPitch: 65, minZoom: 0, maxZoom: 20, fadeDuration: 150 })
+    // White while the graphics driver restarts, so hide it. The map draws itself again.
+    const canvas = this.map.getCanvas()
+    canvas.addEventListener('webglcontextlost', () => { canvas.style.visibility = 'hidden' })
+    canvas.addEventListener('webglcontextrestored', () => { canvas.style.visibility = '' })
     this.past = new Past(this.map, pastLook, () => this.pause())
     this.now = new LiveLayer(this.map, async (what) => { const r = await fetch(`${ORIGIN}/map/live/${what}`); if (!r.ok) throw new Error('offline'); return r.json() }, (lon, lat) => this.countries.find((c) => inside([lon, lat], c))?.properties.name ?? seaAt(lon, lat), () => this.pause())
     root.append(this.past.bar, this.now.bar)

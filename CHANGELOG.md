@@ -2,6 +2,10 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.10.1 (2026-12-28)
+
+- When the graphics card drops out, the window stays dark and readable. Before, the background turned white.
+
 ## 1.10.0 (2026-12-28)
 
 - Accent settings: choose your accent, test how well he understands you, let him wait longer when you pause, and tell him which words he always gets wrong.
