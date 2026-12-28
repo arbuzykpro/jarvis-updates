@@ -26,6 +26,7 @@ export class Alerts {
   add(title: string, text: string, now = Date.now()): void {
     this.file.set([...this.file.get().filter((a) => a.at > now - DAY), { id: randomUUID(), at: now, title, text }].slice(-30))
   }
+  clear(): void { this.file.set([]) }
   /** What happened after this moment, at most a day ago. */
   since(at: number, now = Date.now()): PcAlert[] { return this.file.get().filter((a) => a.at > Math.max(at, now - DAY)) }
 

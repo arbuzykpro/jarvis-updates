@@ -436,15 +436,16 @@ function start(): void {
       if (action === 'clear') {
         const { response, checkboxChecked } = await dialog.showMessageBox(win, {
           type: 'warning', buttons: ['Clear data', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Clear everything JARVIS knows about you?',
-          detail: 'This deletes the conversation, memories, notes, tasks, reminders, your workflows and the results of agents. It cannot be undone. Your settings stay, and so do backups you saved yourself.',
+          detail: 'This deletes the conversation, memories, notes, tasks, reminders, habits, memory suggestions, your workflows and the results of agents. It also deletes the alerts for your iPhone and the list of files waiting for it, and closes the open document. The files themselves are not deleted. It cannot be undone. Your settings stay, and so do backups you saved yourself.',
           checkboxLabel: 'Also remove my saved keys'
         })
         if (response !== 0) return ''
         assistant.forget()
         agents.forget()
-        clearData(data, dir)
+        clearData(data, dir, { alerts, files: exchange, desk })
+        changed()
+        emit({ type: 'phone' })
         if (checkboxChecked) { keys.remove([...KEY_NAMES]); keysChanged() }
-        void hud.tick(false)
         return checkboxChecked ? 'Your data and keys are cleared.' : 'Your data is cleared. Your settings and keys are still here.'
       }
       if (action === 'save') {
