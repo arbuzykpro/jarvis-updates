@@ -1,3 +1,4 @@
+import { sayRelease, VERSION } from '../shared/about'
 import { readYear, yearText } from '../shared/year'
 import { interpretRequest, type Lang } from '../shared/languages'
 import { spokenRoutine } from '../shared/routine'
@@ -166,6 +167,10 @@ const RULES: Rule[] = [
 
   [/^(?:flip|toss) a coin$/i, () => ({ line: Math.random() < 0.5 ? 'Heads.' : 'Tails.' })],
   [/^roll (?:a|the) (?:die|dice)$/i, () => ({ line: `${1 + Math.floor(Math.random() * 6)}.` })],
+  [/^(?:what|which) version (?:are you|is this|of jarvis is this|do i have)(?: on| running)?$|^what(?:'s| is) your version$/i, (_m, s) => ({ line: `I am version ${VERSION}, ${s.address}.` })],
+  [/^(?:(?:show|read|open|tell)(?: me)? )?(?:the |your )?(?:changelog|change log|release notes)$|^what(?:'s| is| has)? (?:new|changed) (?:in|with) (?:the |this |your )?(?:(?:last|latest|new|newest|current) )?(?:version|update|jarvis|you)$|^what(?:'s| is| has)? (?:new|changed) in$/i, () => ({ line: sayRelease() })],
+  [/^what(?:'s| is| has)? (?:new|changed) in (?:version |jarvis )?(\d+\.\d+(?:\.\d+)?)$/i, ([, v]) => ({ line: sayRelease(v) || `I have no notes about a version ${v}.` })],
+  [/^(?:ask|tell|get) claude to (.{3,1000})$/i, ([, request]) => ({ tool: 'ask_claude', input: { request: capital(request!) }, say: (r) => r.opened ? 'I have copied your request and opened Claude. Paste it into a chat in the Code tab and send it.' : 'I have copied your request, but I could not open the Claude app. You can paste it at claude.ai, under Code.' })],
   [/^(?:help|what can you do(?: for me)?|what can i (?:say|ask))$/i, () => ({ special: 'help' })],
   [/^(?:(?:what(?:'s| is)|calculate|work out|how much is) )?(.*\d.*)$/i, ([, sum]) => {
     if (!/[-+*/^×÷x%√]|plus|minus|times|divided|percent of|squared|cubed|power|root/i.test(sum!) || /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$/.test(sum!.trim())) return null

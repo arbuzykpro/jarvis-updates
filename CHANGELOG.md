@@ -1,0 +1,101 @@
+# Changelog
+
+JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
+
+## 1.9.0 (2026-12-28)
+
+- JARVIS knows himself: ask how something works, what he can do or where a setting is, and he looks it up in his own guide.
+- He knows this changelog: ask "what's new in this version" or "what changed in 1.7". It is also in Settings, under Updates.
+- He knows that his code is worked on in the Claude app. Say "ask Claude to" and what you want changed: he writes the request, copies it and opens Claude, and you paste and send it.
+
+## 1.8.1 (2026-12-28)
+
+- Clear data also removes the alerts for the iPhone, the list of files waiting for it and the open document, and its warning names everything that goes.
+
+## 1.8.0 (2026-12-27)
+
+- The iPhone can be a touchpad, keyboard and presenter for this computer. This is off until you allow it.
+- Documents: open a PDF, a photo of a page or a text file and ask about it.
+- Habits with streaks and a chart.
+- An evening review of what you finished, what is left and what tomorrow brings.
+- An interpreter that translates both ways between two languages.
+- Three personalities and ready-made wishes such as "Short and friendly", in the Memory tab.
+
+## 1.7.0 (2026-12-27)
+
+- Send files between the iPhone and this computer.
+- Alerts on the iPhone, for example for a low battery or a finished agent.
+- Time travel on the map, with the borders of earlier centuries.
+- Your own routines: "When I say good night, set the volume to 10 and pause the music".
+- Memory suggestions, kept only when you agree.
+
+## 1.6.2 (2026-12-27)
+
+- Minimise every window, or one program, and bring them back.
+
+## 1.6.1 (2026-12-27)
+
+- A Windows notification appears when the iPhone takes a picture of this screen, even while JARVIS is hidden.
+
+## 1.6.0 (2026-12-27)
+
+- One map from the whole universe down to quarks.
+- The iPhone can look at this computer's screen, if you allow it.
+
+## 1.5.0 (2026-12-27)
+
+- A live map that follows what JARVIS is talking about.
+- He can look at your screen when you ask, if you allow it.
+- Wake words of your own.
+
+## 1.4.1 (2026-12-27)
+
+- He asks before risky buttons by their real name, so "click all" can no longer press "Delete all" unasked.
+
+## 1.4.0 (2026-12-27)
+
+- He can press buttons in other programs, if you allow it.
+- Six new colour themes.
+
+## 1.3.0 (2026-12-27)
+
+- A new look with a living core and a ring that shows your day.
+
+## 1.2.5 (2026-12-27)
+
+- The iPhone app works away from home through Tailscale.
+
+## 1.2.4 (2026-12-27)
+
+- He understands speech better: you can choose the speech language, and he knows the names of your apps.
+
+## 1.2.3 (2026-12-27)
+
+- Pair an iPhone in Settings.
+
+## 1.2.2 (2026-12-27)
+
+- He checks whether a program really closed, and says so if it did not.
+- Computer control, off until you allow it: list windows, read, click, type and press keys.
+- Clear data in Settings.
+
+## 1.2.1 (2026-12-27)
+
+- Reminders are no longer cut off or lost, and a bad web page can no longer freeze him.
+
+## 1.2.0 (2026-12-27)
+
+- Clear commands work at once and without any key.
+- Repeating reminders, snooze, focus sessions, a daily briefing, the news and a weather tab.
+- A memory map, a small floating orb, sounds and colour themes.
+- Backups of everything he knows.
+
+## 1.1.0 (2026-12-26)
+
+- Every tab and button works with real data.
+- Choose the AI (Claude, Groq, Gemini or OpenAI) and the voice (ElevenLabs or Fish Audio).
+- The installer updates JARVIS in place and keeps keys, settings and memory.
+
+## 1.0.0 (2026-12-26)
+
+- The first version: a voice assistant with tools, memory and the home screen.

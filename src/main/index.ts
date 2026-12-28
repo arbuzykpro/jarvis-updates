@@ -160,6 +160,7 @@ function start(): void {
     host: {
       focus: setFocus,
       copy: (text: string) => clipboard.writeText(text),
+      repository: () => settings().updateRepo,
       map: showMap,
       sendFile: () => sendFile(),
       scale: showScale,

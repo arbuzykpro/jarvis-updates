@@ -18,6 +18,8 @@ export interface Host {
   /** Starts a session of this many minutes, or ends it with null. */
   focus(minutes: number | null): string
   copy(text: string): void
+  /** Where the user keeps the code, as name/repository. */
+  repository?(): string
   /** Takes a picture of the screen and asks the chosen AI about it. */
   see(question: string, signal: AbortSignal): Promise<string>
   /** Shows a story on the map, or closes it with null. */

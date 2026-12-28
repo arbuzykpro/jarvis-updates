@@ -39,15 +39,19 @@ async function installedApps(): Promise<Installed[]> {
   return apps
 }
 
+/** With "exact", a program that only has a similar name is not opened instead. */
+export async function openApp(name: string, exact = false): Promise<string> {
+  const apps = await installedApps()
+  const app = exact ? apps.find((a) => a.name.toLowerCase() === name.toLowerCase()) : matchName(apps, name)
+  if (!app) throw new Error(`No installed application matches "${name}".`)
+  if (isMac) await mac('/usr/bin/open', ['-a', app.id])
+  else await powershell('Start-Process -FilePath "$env:SystemRoot\\explorer.exe" -ArgumentList ("shell:AppsFolder\\" + $env:JARVIS_APP)', { JARVIS_APP: app.id })
+  return app.name
+}
+
 export default defineTool({
   name: 'open_app',
   description: 'Open an installed application by name.',
   input: z.object({ name: z.string().min(1).max(100) }),
-  async run({ name }) {
-    const app = matchName(await installedApps(), name)
-    if (!app) throw new Error(`No installed application matches "${name}".`)
-    if (isMac) await mac('/usr/bin/open', ['-a', app.id])
-    else await powershell('Start-Process -FilePath "$env:SystemRoot\\explorer.exe" -ArgumentList ("shell:AppsFolder\\" + $env:JARVIS_APP)', { JARVIS_APP: app.id })
-    return { opened: app.name }
-  }
+  async run({ name }) { return { opened: await openApp(name) } }
 })

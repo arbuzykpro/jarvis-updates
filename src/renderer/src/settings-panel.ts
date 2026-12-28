@@ -1,6 +1,7 @@
 import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
 import { el, twice } from './dom'
 import { ALIKE, difference } from './words'
+import { RELEASES } from '../../shared/about'
 import { updateText } from './views'
 
 const VOICE_KEYS: Record<VoiceName, KeyName> = { elevenlabs: 'elevenlabsVoice', fish: 'fishModel' }
@@ -121,7 +122,8 @@ export class SettingsPanel {
     }
     this.updated()
     return el('section', { id: 'set-updates' }, el('h2', {}, 'Updates'), this.updateLine, line,
-      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.checkForUpdates() }, 'Check for updates'), el('button', { type: 'button', onclick: () => this.api.openLink('github') }, 'Create a repository')))
+      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.checkForUpdates() }, 'Check for updates'), el('button', { type: 'button', onclick: () => this.api.openLink('github') }, 'Create a repository')),
+      el('details', { className: 'changelog' }, el('summary', {}, "What's new"), ...RELEASES.flatMap((r) => [el('h3', {}, `${r.version} · ${new Date(`${r.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`), el('ul', {}, ...r.changes.map((c) => el('li', {}, c)))])))
   }
 
   private voice(devices: MediaDeviceInfo[]): HTMLElement {

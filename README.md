@@ -65,7 +65,7 @@ To let JARVIS find new versions online, once:
 
 For each new version:
 
-1. Raise `version` in `package.json` and run `npm run build`.
+1. Raise `version` in `package.json`, describe the changes in `CHANGELOG.md` and run `npm run build`.
 2. On GitHub, choose **Releases > Draft a new release**, with the tag `v` plus the version, such as `v1.2.0`.
 3. Add these files from `dist/`: `JARVIS-Setup-<version>.exe`, its `.exe.blockmap`, and `latest.yml`. Then **Publish release**.
 
@@ -94,6 +94,16 @@ Closing the window hides it in the tray. Quit from the tray menu.
 ## Agents
 
 Each agent is the chosen AI with its own instructions and a few of JARVIS's tools, working in the background. The Research Agent reads Wikipedia, not the whole web. The Coding Agent writes code as text and does not touch your files. No agent can delete anything, close programs or shut down. The AI service charges for their work as for any other question.
+
+## Working on JARVIS with Claude
+
+JARVIS cannot read or change his own code. That happens in the Claude app, in its **Code** tab, in a chat about JARVIS: Claude has the code, can explain how something works, fix faults, add features, test them and build a new installer.
+
+- **Pass a wish on:** say "Ask Claude to" and what you want, for example "Ask Claude to add a dark red theme". JARVIS writes the request, copies it and opens the Claude app. Paste it into the chat and send it. He never sends it himself.
+- **Describe a fault well:** say what you did, what happened and what you expected, and add a screenshot if you can.
+- **Only one chat at a time** should change the code. Tell the other one to wait until the new version is on `main`.
+- **Get the new version:** Claude builds `JARVIS-Setup-<version>.exe`. Run it to update; keys, settings and memory stay.
+- **What changed:** ask JARVIS "What's new in this version?" or "What changed in 1.7?", or open **What's new** in Settings > Updates. Every version is described in `CHANGELOG.md`.
 
 ## Change things
 
