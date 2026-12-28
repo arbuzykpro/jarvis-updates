@@ -241,6 +241,14 @@ function onEvent(event: AppEvent): void {
       } else if (mood === 'idle' && (micChanged || before.muted !== event.settings.muted)) rest()
       break
     }
+    case 'own-voice': {
+      const before = data.own.state
+      data.own = event.status
+      panel.ownChanged()
+      if (event.status.state === 'ready' && before === 'loading') { notice('The JARVIS voice is ready.'); if (data.settings.voice === 'jarvis') api.tryVoice() }
+      if (!missingKeys().length) $('notice').hidden = event.status.state !== 'ready'
+      break
+    }
     case 'keys': data.keys = event.keys; if (!missingKeys().length) $('notice').hidden = true; break
     case 'push-to-talk': pushToTalk(); break
     case 'open-settings': void (event.section ? openSettings(event.section) : openSettings()); break
@@ -391,8 +399,8 @@ function show(view: ViewName, detail = ''): void {
 
 /** Switches to a service whose key is saved, otherwise opens the place to add it. */
 async function useService(name: AiName | VoiceName): Promise<void> {
-  const patch = name === 'elevenlabs' || name === 'fish' ? { voice: name } : { ai: name }
-  const ready = data.keys[name] !== 'missing' && (name !== 'elevenlabs' || data.keys.elevenlabsVoice !== 'missing') && (name !== 'fish' || data.keys.fishModel !== 'missing')
+  const patch = name === 'jarvis' || name === 'elevenlabs' || name === 'fish' ? { voice: name } : { ai: name }
+  const ready = name === 'jarvis' ? data.own.state === 'ready' : data.keys[name] !== 'missing' && (name !== 'elevenlabs' || data.keys.elevenlabsVoice !== 'missing') && (name !== 'fish' || data.keys.fishModel !== 'missing')
   if (!ready) { void openSettings('keys', name); return }
   await api.updateSettings(patch)
   notice(`${SERVICE_NAMES[name]} is now ${'ai' in patch ? 'the AI' : 'the voice'}.`)
@@ -467,9 +475,10 @@ addEventListener('keydown', (event) => {
 
 function missingKeys(only?: 'voice'): string[] {
   const { ai, voice } = data.settings
-  const id = voice === 'fish' ? 'fishModel' : 'elevenlabsVoice'
   const names: string[] = []
   if (only !== 'voice' && data.keys[ai] === 'missing') names.push(`${SERVICE_NAMES[ai]} key`)
+  if (voice === 'jarvis') return data.own.state === 'ready' ? names : [...names, 'JARVIS voice download']
+  const id = voice === 'fish' ? 'fishModel' : 'elevenlabsVoice'
   if (data.keys[voice] === 'missing') names.push(`${SERVICE_NAMES[voice]} key`)
   if (data.keys[id] === 'missing') names.push(`${SERVICE_NAMES[voice]} voice ID`)
   return names

@@ -123,7 +123,7 @@ export class Views {
     body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'In use now'), services, el('div', { className: 'bar' }, button('Choose AI and voice', () => this.host.act('settings:keys'), 'main'), button('Edit personality', () => this.host.api.editPersonality())), el('h3', {}, 'What he can draw on'), counts), el('div', {}, el('h3', {}, 'Switch with one click'), others)))
     return (d) => {
       services.replaceChildren(...d.models.map((m) => item(m.name, m.model)))
-      others.replaceChildren(...this.host.services().slice(0, 6).map((s) => { const row = item(s.name, s.state, button(s.on ? 'Use' : 'Add key', () => this.host.act(`service:${s.id}`))); row.className = s.on ? 'green' : ''; row.prepend(el('i', { className: 'dot' })); if (s.on) (row.firstChild as HTMLElement).dataset.state = 'done'; return row }))
+      others.replaceChildren(...this.host.services().slice(0, 7).map((s) => { const row = item(s.name, s.state, button(s.on ? 'Use' : s.id === 'jarvis' ? 'Download' : 'Add key', () => this.host.act(`service:${s.id}`))); row.className = s.on ? 'green' : ''; row.prepend(el('i', { className: 'dot' })); if (s.on) (row.firstChild as HTMLElement).dataset.state = 'done'; return row }))
       counts.replaceChildren(
         fixed(`${d.memories.length} memories`, 'Used in every answer', button('Open', () => this.host.act('view:memory'))),
         fixed(`${d.tools.filter((t) => t.on).length} of ${d.tools.length} tools switched on`, 'What he can do on this computer', button('Open', () => this.host.act('view:tools'))),

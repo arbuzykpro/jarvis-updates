@@ -1,6 +1,6 @@
 # JARVIS
 
-A desktop voice assistant: Electron, TypeScript and Three.js. You choose the AI (Claude, Groq, Gemini or OpenAI) and the voice (ElevenLabs or Fish Audio).
+A desktop voice assistant: Electron, TypeScript and Three.js. You choose the AI (Claude, Groq, Gemini or OpenAI) and the voice (his own free one, ElevenLabs or Fish Audio).
 
 ## Start
 
@@ -15,7 +15,7 @@ Keep the project in a short path such as `C:\Projects\jarvis`. In very deep fold
 
 ## Keys
 
-Open **Settings > AI and voice**, choose an AI and a voice, paste their keys and the voice ID, and press **Save and test**. Buttons beside the fields open the right pages.
+Open **Settings > AI and voice**, choose an AI and a voice, paste their keys and the voice ID, and press **Save and test**. Buttons beside the fields open the right pages. The JARVIS voice needs no key.
 
 | Service | Keys | Voice ID |
 | --- | --- | --- |
@@ -27,6 +27,8 @@ Open **Settings > AI and voice**, choose an AI and a voice, paste their keys and
 | Fish Audio | https://fish.audio/app/developers/ | https://fish.audio/app/my-voices/ |
 
 Every service keeps its own key, so you can switch at any time, also by clicking its card in LLM Status. Keys are encrypted by the operating system and never leave the main process, except to the service they belong to. When running from source you can use a `.env` file instead (copy `.env.example`); it wins over saved keys, is ignored by Git and is never packaged.
+
+**The JARVIS voice** is free and has no limit, because this computer makes it. Choose it in Settings > AI and voice and press "Download the voice" once (94 MB, from huggingface.co). After that he speaks without internet, and nothing he says leaves this computer for the voice. There are seven voices: Gentleman, Butler, Assistant, George, Fable, Daniel and Lewis. They speak English only; in other languages he shows his answers as text. While he talks he uses about half of the processor and about 500 MB of memory, which he gives back after ten quiet minutes. In heavy games an online voice may be smoother.
 
 **Listening** needs no choice. JARVIS uses the chosen AI if it can hear. Claude cannot, so then another saved key does it, at the latest the one of your voice. If one fails, the next takes over.
 
@@ -146,13 +148,15 @@ For anything destructive, return `new NeedsConfirmation('What will happen', asyn
 
 ## Privacy
 
-Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. The names of your installed apps go along with your speech, so that they are understood, except to ElevenLabs. Switch off the ability to open apps to stop that. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. Places on the map are looked up with Photon, or with Nominatim when Photon does not answer, and the map itself comes from OpenFreeMap; both use OpenStreetMap data and need no key. Old borders come from OpenHistoricalMap (public domain), and only when you use time travel. The live world comes from the US Geological Survey and wheretheiss.at, which learn nothing about you. Your corrections go along with your speech as hints. Screen time stays in `screen-time.json` on this computer; it goes to the chosen AI only when you ask about it in your own words, and to your paired iPhone when you ask there. Your own wake words are stored as sound patterns, not as recordings, and never leave this computer. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
+Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. The names of your installed apps go along with your speech, so that they are understood, except to ElevenLabs. Switch off the ability to open apps to stop that. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice, unless it is the JARVIS voice, which stays on this computer. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. Places on the map are looked up with Photon, or with Nominatim when Photon does not answer, and the map itself comes from OpenFreeMap; both use OpenStreetMap data and need no key. Old borders come from OpenHistoricalMap (public domain), and only when you use time travel. The live world comes from the US Geological Survey and wheretheiss.at, which learn nothing about you. Your corrections go along with your speech as hints. Screen time stays in `screen-time.json` on this computer; it goes to the chosen AI only when you ask about it in your own words, and to your paired iPhone when you ask there. Your own wake words are stored as sound patterns, not as recordings, and never leave this computer. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
 
 Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free tier may use what you send to improve Google's products.
 
 ## Licences
 
 The bundled "Hey Jarvis" model comes from openWakeWord, whose pre-trained models are licensed CC BY-NC-SA 4.0 (non-commercial). Replace it before any commercial use.
+
+The JARVIS voice is Kokoro 82M (Apache-2.0), downloaded from its own page. Its engine is ONNX Runtime Web (MIT). The spelling into sounds uses phonemizer.js (Apache-2.0), which contains eSpeak NG (GPL-3.0). Whoever passes on the installer must therefore follow the GPL, which includes offering the source code. The rules for reading numbers follow kokoro-js (Apache-2.0).
 
 ## iPhone
 

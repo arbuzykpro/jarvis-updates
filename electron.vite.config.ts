@@ -1,10 +1,20 @@
 import { resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'electron-vite'
+
+/** The engine of the JARVIS voice, next to the program because it loads these files itself. */
+const engine = {
+  name: 'voice-engine',
+  generateBundle(this: { emitFile(file: { type: 'asset'; fileName: string; source: Uint8Array }): void }) {
+    for (const f of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) this.emitFile({ type: 'asset', fileName: `voice-engine/${f}`, source: readFileSync(resolve('node_modules/onnxruntime-web/dist', f)) })
+  }
+}
 
 export default defineConfig({
   main: {
     define: { __TEST_FEED__: JSON.stringify(process.env.JARVIS_BUILD_TEST_FEED ?? '') },
-    build: { rollupOptions: { input: resolve('src/main/index.ts') } }
+    plugins: [engine],
+    build: { rollupOptions: { input: { index: resolve('src/main/index.ts'), voice: resolve('src/main/voice/worker.ts') } } }
   },
   // Sandboxed preload scripts must be a single CommonJS file.
   preload: {

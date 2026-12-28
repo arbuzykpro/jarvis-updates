@@ -203,3 +203,22 @@ Animation intensity|Інтенсивність анімації|Animationsstärk
 Start at login|Запускати разом із Windows|Beim Anmelden starten|Abrir al iniciar sesión
 Takes effect in the installed app.|Діє у встановленій програмі.|Gilt in der installierten App.|Vale en la app instalada.
 Show the welcome tour|Показати екскурсію|Begrüßungstour zeigen|Mostrar la visita
+To think I use an online service, and it needs a key from you. A key is a long password for one service. Groq and Gemini have free tiers. My own voice, the JARVIS voice, is free and needs no key.|Щоб думати, я використовую онлайн-службу, і їй потрібен ваш ключ. Ключ — це довгий пароль для однієї служби. Groq і Gemini мають безплатні тарифи. Мій власний голос, голос JARVIS, безплатний і не потребує ключа.|Zum Denken nutze ich einen Online-Dienst, und der braucht einen Schlüssel von Ihnen. Das ist ein langes Passwort für einen Dienst. Groq und Gemini gibt es auch kostenlos. Meine eigene Stimme, die JARVIS-Stimme, ist kostenlos und braucht keinen Schlüssel.|Para pensar uso un servicio en línea, que necesita una clave suya. Una clave es una contraseña larga para un servicio. Groq y Gemini tienen planes gratuitos. Mi propia voz, la voz de JARVIS, es gratis y no necesita clave.
+JARVIS voice|Голос JARVIS|JARVIS-Stimme|Voz de JARVIS
+JARVIS voice (free)|Голос JARVIS (безплатно)|JARVIS-Stimme (kostenlos)|Voz de JARVIS (gratis)
+JARVIS voice download|завантаження голосу JARVIS|Download der JARVIS-Stimme|descarga de la voz de JARVIS
+How he sounds|Як він звучить|Wie er klingt|Cómo suena
+Made on this computer: free, without limit and without a key. It speaks English only.|Створюється на цьому комп'ютері: безплатно, без обмежень і без ключа. Говорить лише англійською.|Entsteht auf diesem Computer: kostenlos, ohne Limit und ohne Schlüssel. Spricht nur Englisch.|Se crea en este ordenador: gratis, sin límite y sin clave. Solo habla inglés.
+Voice files|Файли голосу|Stimmdateien|Archivos de voz
+Hear him|Послухати|Anhören|Escuchar
+Download the voice (94 MB)|Завантажити голос (94 МБ)|Stimme laden (94 MB)|Descargar la voz (94 MB)
+Ready. It works without internet.|Готово. Працює без інтернету.|Bereit. Funktioniert ohne Internet.|Listo. Funciona sin internet.
+Once, from huggingface.co. After that he speaks without internet.|Один раз, з huggingface.co. Далі він говорить без інтернету.|Einmal, von huggingface.co. Danach spricht er ohne Internet.|Una vez, desde huggingface.co. Después habla sin internet.
+There is not enough space on the disk.|На диску замало місця.|Auf der Festplatte ist nicht genug Platz.|No hay espacio suficiente en el disco.
+The download arrived damaged. Please try again.|Файл завантажився пошкодженим. Спробуйте ще раз.|Der Download kam beschädigt an. Bitte noch einmal versuchen.|La descarga llegó dañada. Inténtelo de nuevo.
+The download did not work. Check the internet connection and try again.|Завантажити не вдалося. Перевірте інтернет і спробуйте ще раз.|Der Download hat nicht geklappt. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.|La descarga no funcionó. Compruebe la conexión e inténtelo de nuevo.
+The JARVIS voice is ready.|Голос JARVIS готовий.|Die JARVIS-Stimme ist bereit.|La voz de JARVIS está lista.
+The JARVIS voice only speaks English, so I show this as text.|Голос JARVIS говорить лише англійською, тому показую це текстом.|Die JARVIS-Stimme spricht nur Englisch, daher zeige ich das als Text.|La voz de JARVIS solo habla inglés, así que lo muestro como texto.
+Not downloaded|Не завантажено|Nicht geladen|Sin descargar
+Butler (a bit slower)|Butler (трохи повільніший)|Butler (etwas langsamer)|Butler (algo más lento)
+Lewis (the deepest)|Lewis (найнижчий)|Lewis (der tiefste)|Lewis (el más grave)

@@ -7,6 +7,8 @@ files:
   - package.json
   - "!**/.env*"
   - "!**/node_modules/**"
+asarUnpack:
+  - out/main/voice-engine/**
 extraResources:
   - { from: prompts, to: prompts }
   - { from: build/icon.png, to: icon.png }

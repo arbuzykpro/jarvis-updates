@@ -2,6 +2,11 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.12.0 (2026-12-28)
+
+- The JARVIS voice: a voice of his own that is free, has no limit and needs no key. This computer makes it, so it also works without internet. Choose it in Settings, under AI and voice, and download it once (94 MB).
+- Seven ways to sound: Gentleman, Butler, Assistant, George, Fable, Daniel and Lewis. Press "Hear him" to compare them. They speak English only; other languages are shown as text.
+
 ## 1.11.0 (2026-12-28)
 
 - Quiet mode: press the button, choose how long, and he is silent and shows no pop-ups. Afterwards he tells you what you missed. You can also say "quiet mode for 45 minutes" or "quiet mode until 10:30".

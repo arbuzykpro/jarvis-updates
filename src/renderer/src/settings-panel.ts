@@ -1,4 +1,5 @@
-import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type OnlineVoice, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { OWN_VOICES, OWN_VOICE_NAMES, type OwnVoiceName, type OwnVoiceStatus } from '../../shared/ownvoice'
 import { UI_LANGUAGES, UI_NAMES, type UiLanguage } from '../../shared/language'
 import { locale } from './lang'
 import { el, twice } from './dom'
@@ -9,9 +10,9 @@ import { accentSection } from './accent-panel'
 import { paint } from './theme'
 import { updateText } from './views'
 
-const VOICE_KEYS: Record<VoiceName, KeyName> = { elevenlabs: 'elevenlabsVoice', fish: 'fishModel' }
+const VOICE_KEYS: Record<OnlineVoice, KeyName> = { elevenlabs: 'elevenlabsVoice', fish: 'fishModel' }
 const AI_HINTS: Record<AiName, string> = { claude: 'Anthropic. Paid by use. It cannot hear, so another key does the listening.', groq: 'Very fast, with a free tier.', gemini: 'Google. Has a free tier.', openai: 'Paid by use.' }
-const getKey = (name: AiName | VoiceName) => `Get ${/^[AEIOU]/.test(SERVICE_NAMES[name]) ? 'an' : 'a'} ${SERVICE_NAMES[name]} key`
+const getKey = (name: AiName | OnlineVoice) => `Get ${/^[AEIOU]/.test(SERVICE_NAMES[name]) ? 'an' : 'a'} ${SERVICE_NAMES[name]} key`
 const STATUS = { missing: 'Not set', env: 'Set in .env', saved: 'Saved, encrypted' }
 
 let counter = 0
@@ -21,7 +22,7 @@ function row(label: string, control: HTMLElement, hint = ''): HTMLElement {
 }
 
 export class SettingsPanel {
-  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus }, private readonly learn: () => Promise<string | null>, private readonly record: () => Promise<ArrayBuffer | null>) {}
+  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus; own: OwnVoiceStatus }, private readonly learn: () => Promise<string | null>, private readonly record: () => Promise<ArrayBuffer | null>) {}
 
   private updateLine = el('p')
 
@@ -47,7 +48,7 @@ export class SettingsPanel {
     this.services(keys, listener)
     const pages: [title: string, body: () => HTMLElement[]][] = [
       ['Hello, I am JARVIS', () => [el('section', {}, el('p', {}, 'I am your assistant on this computer. I set reminders, keep your tasks and notes, open and control programs, answer questions and much more.'), el('p', {}, 'Setting me up takes about five minutes. You can skip any page and come back later in Settings.'), this.language(), row('How to address you', address, 'For example sir, boss or your name.'))]],
-      ['My mind and my voice', () => [el('section', {}, el('p', {}, 'To think and speak I use online services, and each needs a key from you. A key is a long password for one service. Groq and Gemini have free tiers.'), el('p', {}, 'Choose a service, press “Get a key”, copy the key there and paste it here. Without keys I still do timers, reminders, tasks and other clear commands.')), keys]],
+      ['My mind and my voice', () => [el('section', {}, el('p', {}, 'To think I use an online service, and it needs a key from you. A key is a long password for one service. Groq and Gemini have free tiers. My own voice, the JARVIS voice, is free and needs no key.'), el('p', {}, 'Choose a service, press “Get a key”, copy the key there and paste it here. Without keys I still do timers, reminders, tasks and other clear commands.')), keys]],
       ['Talking to me', () => [el('section', {}, this.check('wakeWord', 'Wake words', 'Say “Hey Jarvis” and I start listening. Until then, nothing leaves this computer.'), this.device('microphoneId', 'Microphone', devices.filter((d) => d.kind === 'audioinput')), this.device('speakerId', 'Speaker', devices.filter((d) => d.kind === 'audiooutput')), row('Talk shortcut', el('input', { type: 'text', readOnly: true, value: this.state().settings.shortcut }), 'Works in every program. You can change it in Settings.'))]],
       ['Your iPhone', () => [this.phone()]],
       ['Ready', () => [el('section', {}, el('p', {}, 'Try one of these:'), el('ul', {}, ...['Set a timer for 10 minutes', 'Remind me tomorrow at 8 am to take my bag', 'Open YouTube', 'Quiet mode for an hour', 'When I say game time, open Prism Launcher and set the volume to 40', 'What can you do?'].map((t) => el('li', {}, t))), el('p', {}, 'You find this tour again in Settings, under General.'))]]
@@ -107,7 +108,7 @@ export class SettingsPanel {
     const message = el('p', { role: 'status' })
 
     const choose = (label: string, names: readonly (AiName | VoiceName)[], current: string, hint: string, pick: (name: string) => Partial<Settings>) => {
-      const select = el('select', { onchange: () => void this.change(pick(select.value)).then(async () => this.services(section, await this.api.listener())) }, ...names.map((n) => el('option', { value: n }, `${SERVICE_NAMES[n]}${keys[n] === 'missing' ? '' : ' (key saved)'}`)))
+      const select = el('select', { onchange: () => void this.change(pick(select.value)).then(async () => this.services(section, await this.api.listener())) }, ...names.map((n) => el('option', { value: n }, `${SERVICE_NAMES[n]}${n === 'jarvis' ? ' (free)' : keys[n] === 'missing' ? '' : ' (key saved)'}`)))
       select.value = current
       return row(label, select, hint)
     }
@@ -122,7 +123,7 @@ export class SettingsPanel {
       line.append(el('span'), el('div', {}, el('button', { type: 'button', onclick: () => this.api.openLink(name satisfies LinkName) }, get)))
       return line
     }
-    const names = (): KeyName[] => [ai, voice, VOICE_KEYS[voice]]
+    const names = (): KeyName[] => voice === 'jarvis' ? [ai] : [ai, voice, VOICE_KEYS[voice]]
     const save = async () => {
       const values: KeyInput = {}
       for (const [name, input] of inputs) if (input.value.trim()) values[name] = input.value.trim()
@@ -147,9 +148,30 @@ export class SettingsPanel {
     remove.className = ''
     section.replaceChildren(el('h2', {}, 'AI and voice'),
       choose('AI', AI_NAMES, ai, AI_HINTS[ai], (v) => ({ ai: v as AiName })), field(ai, `${SERVICE_NAMES[ai]} API key`, getKey(ai)),
-      choose('Voice', VOICE_NAMES, voice, '', (v) => ({ voice: v as VoiceName })), field(voice, `${SERVICE_NAMES[voice]} API key`, getKey(voice)), field(VOICE_KEYS[voice], `${SERVICE_NAMES[voice]} voice ID`, 'Find a voice ID'),
+      choose('Voice', VOICE_NAMES, voice, '', (v) => ({ voice: v as VoiceName })), ...(voice === 'jarvis' ? this.ownVoice() : [field(voice, `${SERVICE_NAMES[voice]} API key`, getKey(voice)), field(VOICE_KEYS[voice], `${SERVICE_NAMES[voice]} voice ID`, 'Find a voice ID')]),
       el('div', { className: 'row' }, el('label', {}, 'Hearing'), el('span', { className: listener ? 'good' : 'bad' }, listener ? `${listener} turns your speech into text` : 'Add one of these keys and listening works'), el('small', {}, 'Chosen by itself from the keys you have saved, whichever AI you pick.')),
       el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => void save() }, 'Save and test'), remove), message)
+  }
+
+  private ownBox: HTMLElement | null = null
+  /** The voice that is made on this computer: which one, and its download. */
+  private ownVoice(): HTMLElement[] {
+    const select = el('select', { onchange: () => void this.change({ ownVoice: select.value as OwnVoiceName }).then(() => { if (this.state().own.state === 'ready') this.api.tryVoice() }) }, ...OWN_VOICE_NAMES.map((n) => el('option', { value: n }, OWN_VOICES[n].name)))
+    select.value = this.state().settings.ownVoice
+    this.ownBox = el('div', { className: 'row' })
+    this.ownChanged()
+    return [row('How he sounds', select, 'Made on this computer: free, without limit and without a key. It speaks English only.'), this.ownBox]
+  }
+  /** Shows how far the download is, while Settings are open. */
+  ownChanged(): void {
+    if (!this.ownBox) return
+    const { state, percent, error } = this.state().own
+    const get = () => { void this.change({ voice: 'jarvis' }); this.api.downloadVoice() }
+    this.ownBox.replaceChildren(el('label', {}, 'Voice files'),
+      state === 'ready' ? el('div', {}, el('button', { type: 'button', onclick: () => void this.change({ voice: 'jarvis' }).then(() => this.api.tryVoice()) }, 'Hear him'))
+        : state === 'loading' ? el('span', { role: 'status' }, `Downloading ${percent}%`)
+          : el('div', {}, el('button', { type: 'button', onclick: get }, 'Download the voice (94 MB)')),
+      el('small', { className: error ? 'bad' : state === 'ready' ? 'good' : '' }, error ?? (state === 'ready' ? 'Ready. It works without internet.' : 'Once, from huggingface.co. After that he speaks without internet.')))
   }
 
   private updates(): HTMLElement {

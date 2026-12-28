@@ -3,9 +3,9 @@ import { tr } from '../shared/language'
 import { freemem, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
-import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
+import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, utilityProcess, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type VoiceName } from '../shared/types'
+import { toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type OnlineVoice } from '../shared/types'
 import { Agents } from './agents'
 import { Alerts, alertsSchema, type PcAlert } from './alerts'
 import { Assistant } from './assistant'
@@ -48,6 +48,7 @@ import { capture, captureForPhone } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
 import { JsonFile } from './store'
 import { health } from './services'
+import { OwnVoice } from './voice'
 import { ToolBox } from './toolbox'
 import { allTools } from './tools'
 import { battery } from './tools/system_status'
@@ -106,6 +107,13 @@ function start(): void {
   }
   JsonFile.onTrouble = (saved) => emit({ type: 'notice', message: saved ? 'Everything is saved again.' : `I can't save to the disk at the moment, ${settings().address}. It may be full or locked. I'll keep trying, so please don't quit yet.` })
 
+  // The engine lies outside the archive, because it starts threads of its own from there.
+  const own = new OwnVoice({
+    dir: join(dir, 'voice'),
+    start: (threads) => utilityProcess.fork(join(import.meta.dirname, 'voice.js'), [join(dir, 'voice'), join(import.meta.dirname, 'voice-engine').replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked'), String(threads)], { serviceName: 'JARVIS voice' }),
+    changed: (status) => { emit({ type: 'own-voice', status }); if (status.state !== 'loading') void hud.tick(false) }
+  })
+
   const focus = new Focus((minutes, held, finished) => {
     if (!finished && !held.length) return
     if (quiet?.running) { for (const line of held) quiet.hold(line); return }
@@ -134,6 +142,8 @@ function start(): void {
   })
   /** Only for someone who has never talked to him. */
   let tour = state.get().toured === undefined && !state.get().briefed && !data.conversation.get().length
+  // Someone new without a voice key starts with the voice that needs none.
+  if (tour && settings().voice === 'fish' && !keys.has('fish') && !keys.has('elevenlabs')) settingsFile.set({ ...settingsFile.get(), voice: 'jarvis' })
   const quietUntil = () => new Date(quiet!.running!.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   const quietChanged = () => { emit({ type: 'settings', settings: settings() }); refreshTray(); void hud.tick(false) }
   const setQuiet = (minutes: number | null): string => {
@@ -250,7 +260,7 @@ function start(): void {
     }
   }
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
-  const assistant = new Assistant({ data, keys, tools, settings, personality: readPersonality, emit, line: (what) => hud.line(what),
+  const assistant = new Assistant({ data, keys, tools, settings, own, personality: readPersonality, emit, line: (what) => hud.line(what),
     paper: {
       name: () => desk.doc?.name ?? null,
       take: () => { const doc = desk.take(); return doc && ((question, signal) => { const { ai, key } = aiKey(); return askDocument(ai, key, doc, question, signal) }) }
@@ -290,7 +300,7 @@ function start(): void {
     }
   })
 
-  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ ownVoice: () => own.installed, data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   const received = join(app.getPath('downloads'), 'JARVIS')
   const exchange = new Exchange({
@@ -428,7 +438,7 @@ function start(): void {
   const fromInstaller = (args: string[]) => args.includes('--from-installer')
   app.on('second-instance', (_e, args) => { show(); if (fromInstaller(args)) void updates.check('installer') })
   app.on('activate', show)
-  app.on('before-quit', () => { quitting = true; remote.stop(); screenTime.stop(); JsonFile.flush() })
+  app.on('before-quit', () => { quitting = true; own.stop(); remote.stop(); screenTime.stop(); JsonFile.flush() })
   app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => app.quit())
 
@@ -452,7 +462,7 @@ function start(): void {
     })
   }
 
-  handle('init', nothing, (): InitData => ({ settings: settings(), keys: keys.status(), platform: process.platform, packaged: app.isPackaged, shortcutError, update: updates.status, listener: listener(), tour }))
+  handle('init', nothing, (): InitData => ({ settings: settings(), keys: keys.status(), platform: process.platform, packaged: app.isPackaged, shortcutError, update: updates.status, listener: listener(), own: own.status(), tour }))
   /** Once a day, when the user is first here. Never at night. */
   const dailyBriefing = async (opening = ''): Promise<boolean> => {
     const today = new Date().toDateString()
@@ -484,6 +494,8 @@ function start(): void {
   handle('keys:save', keysSchema, (input) => { keys.save(input); return keysChanged() })
   handle('keys:remove', z.array(keyNameSchema).max(8), (names) => { keys.remove(names); return keysChanged() })
   handle('listener', nothing, listener)
+  on('voice:download', nothing, () => own.download())
+  on('voice:try', nothing, () => assistant.say(`This is how I sound, ${settings().address}. I hope it suits you.`))
   handle('keys:test', z.array(keyNameSchema).max(8), (names): Promise<KeyTest[]> => Promise.all(names.map(async (name): Promise<KeyTest> => {
     const key = keys.get(name)
     if (!key) return { name, ok: false, message: 'Not set' }
@@ -491,7 +503,7 @@ function start(): void {
   })))
   const testKey = async (name: KeyName, key: string): Promise<string> => {
     if (name === 'elevenlabsVoice' || name === 'fishModel') {
-      const service: VoiceName = name === 'fishModel' ? 'fish' : 'elevenlabs'
+      const service: OnlineVoice = name === 'fishModel' ? 'fish' : 'elevenlabs'
       const account = keys.get(service)
       return account ? checkVoiceId(service, account, key) : `Saved. Add the ${SERVICE_NAMES[service]} key to check it.`
     }

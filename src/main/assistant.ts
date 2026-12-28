@@ -14,6 +14,8 @@ import { accentPrompt, fixHeard } from '../shared/accent'
 import { SentenceSplitter, speakable } from './sentences'
 import type { KeyStore } from './keys'
 import { synthesize, VOICE_ID } from './speak'
+import type { OwnVoice } from './voice'
+import { speaksEnglish } from '../shared/ownvoice'
 import type { ToolBox } from './toolbox'
 
 const MAX_ROUNDS = 10
@@ -31,6 +33,8 @@ interface Deps {
   /** Names of installed applications, to help the listening service. */
   names?: () => string[]
   emit: (event: AppEvent) => void
+  /** The voice that is made on this computer. */
+  own?: Pick<OwnVoice, 'installed' | 'speak' | 'warm'>
   /** Spoken summaries made from real data, without the AI. */
   line: (what: 'briefing' | 'weather' | 'review') => Promise<string>
   /** The open document. `take` is there when the next thing said belongs to it. */
@@ -57,6 +61,7 @@ export class Assistant {
 
   async voice(wav: Uint8Array<ArrayBuffer>): Promise<void> {
     this.cancel(0)
+    warm(this.deps)
     const turn = this.begin()
     try {
       const heard = await transcribe(this.deps.settings().ai, this.deps.settings().voice, this.deps.keys, wav, turn.abort.signal, this.deps.interpreter?.pair() ? { language: 'auto', names: [] } : speechHints(this.deps.settings(), this.deps.names?.() ?? []))
@@ -88,7 +93,7 @@ export class Assistant {
     this.deps.emit({ type: 'turn-start', turn: turn.id, source: 'system', userText: '' })
     try {
       const voice = new VoiceQueue(turn, this.deps)
-      new SentenceSplitter().push(`${line}\n`).forEach((s) => voice.add(s))
+      new SentenceSplitter(this.deps.settings().voice === 'jarvis').push(`${line}\n`).forEach((s) => voice.add(s))
       await voice.done()
       if (turn.abort.signal.aborted) return
       this.deps.data.addLines({ role: 'assistant', content: line })
@@ -275,7 +280,7 @@ export class Assistant {
   private async answer(turn: Turn, english: string, source: TurnSource, goOn = false): Promise<void> {
     const reply = tr(english, this.deps.settings().language)
     const voice = new VoiceQueue(turn, this.deps)
-    new SentenceSplitter().push(`${reply}\n`).forEach((s) => voice.add(s))
+    new SentenceSplitter(this.deps.settings().voice === 'jarvis').push(`${reply}\n`).forEach((s) => voice.add(s))
     await voice.done()
     if (turn.abort.signal.aborted) return
     this.answered++
@@ -290,6 +295,7 @@ export class Assistant {
   private async run(turn: Turn, userText: string, source: TurnSource, byUser = true, given?: Workflow): Promise<void> {
     const { signal } = turn.abort
     turn.userText = userText
+    warm(this.deps)
     this.lastReply = []
     this.deps.emit({ type: 'turn-start', turn: turn.id, source, userText })
     const { ai, city, address } = this.deps.settings()
@@ -332,10 +338,10 @@ export class Assistant {
     }
     const messages: ChatMessage[] = [...this.history(), { role: 'user', content: request }]
     const voice = new VoiceQueue(turn, this.deps)
-    let splitter = new SentenceSplitter()
+    let splitter = new SentenceSplitter(this.deps.settings().voice === 'jarvis')
     await converse(ai, { key, system: this.systemPrompt(), messages, signal }, this.deps.tools, MAX_ROUNDS,
       (text) => splitter.push(text).forEach((s) => voice.add(s)),
-      () => { splitter.flush().forEach((s) => voice.add(s)); splitter = new SentenceSplitter() })
+      () => { splitter.flush().forEach((s) => voice.add(s)); splitter = new SentenceSplitter(this.deps.settings().voice === 'jarvis') })
     await voice.done()
     if (signal.aborted) return
     if (!turn.sentences.length) throw new AppError('server', SERVICE_NAMES[ai], 'empty reply')
@@ -353,13 +359,18 @@ export class Assistant {
 
 const PARALLEL_SPEECH = 3
 
+const warm = ({ settings, own }: Deps) => { const s = settings(); if (s.voice === 'jarvis' && !s.muted) own?.warm() }
+
+/** Said once until the next start. */
+let toldEnglish = false
+
 /** Requests speech for several sentences at once and hands them over strictly in order. */
 class VoiceQueue {
   private active = 0
   private readonly waiting: (() => void)[] = []
   private chain: Promise<void> = Promise.resolve()
   private broken = false
-  constructor(private readonly turn: Turn, private readonly deps: Deps) {}
+  constructor(private readonly turn: Turn, private readonly deps: Deps) { warm(deps) }
 
   add(raw: string): void {
     const text = speakable(raw)
@@ -376,16 +387,28 @@ class VoiceQueue {
   done(): Promise<void> { return this.chain }
 
   private async speech(text: string): Promise<Uint8Array | null> {
-    const { keys, settings, emit } = this.deps
-    const service = settings().voice
-    const key = keys.get(service)
-    const voice = keys.get(VOICE_ID[service])
-    if (!key || !voice || settings().muted) return null
+    const { keys, settings, emit, own } = this.deps
+    const { voice: service, muted, ownVoice, language } = settings()
+    if (muted) return null
+    let make: () => Promise<Uint8Array>
+    if (service === 'jarvis') {
+      if (!own?.installed) return null
+      if (!speaksEnglish(text, language)) {
+        if (!toldEnglish) { toldEnglish = true; emit({ type: 'notice', message: 'The JARVIS voice only speaks English, so I show this as text.' }) }
+        return null
+      }
+      make = () => own.speak(text, ownVoice, this.turn.abort.signal)
+    } else {
+      const key = keys.get(service)
+      const voice = keys.get(VOICE_ID[service])
+      if (!key || !voice) return null
+      make = () => synthesize(service, key, voice, text, this.turn.abort.signal)
+    }
     if (this.active >= PARALLEL_SPEECH) await new Promise<void>((go) => this.waiting.push(go))
     this.active++
     try {
       if (this.broken) return null
-      return await synthesize(service, key, voice, text, this.turn.abort.signal)
+      return await make()
     } catch (error) {
       if (this.turn.abort.signal.aborted) return null
       // The reply still appears as text. JARVIS never borrows another voice.

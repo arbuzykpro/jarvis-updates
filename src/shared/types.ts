@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { OWN_VOICE_NAMES, type OwnVoiceStatus } from './ownvoice'
 import { UI_LANGUAGES } from './language'
 import { REPEATS, type Repeat } from './repeat'
 import type { Doc } from './document'
@@ -11,10 +12,12 @@ import { MAX_LIMITS, type UsageLog } from './usage'
 import type { LiveName } from './live'
 
 export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai'] as const
-export const VOICE_NAMES = ['elevenlabs', 'fish'] as const
+export const VOICE_NAMES = ['jarvis', 'elevenlabs', 'fish'] as const
 export type AiName = (typeof AI_NAMES)[number]
 export type VoiceName = (typeof VOICE_NAMES)[number]
-export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
+/** Voices from a service that needs a key. The JARVIS voice is made on this computer. */
+export type OnlineVoice = Exclude<VoiceName, 'jarvis'>
+export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', jarvis: 'JARVIS voice', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
 export type ServiceName = (typeof SERVICE_NAMES)[AiName | VoiceName] | 'network'
 
 /** Languages the user can choose to speak in. 'auto' lets the listening service work it out. */
@@ -42,6 +45,8 @@ export const settingsSchema = z.object({
   city: z.string().trim().max(80),
   ai: z.enum(AI_NAMES),
   voice: z.enum(VOICE_NAMES),
+  /** Which of his own voices he uses when `voice` is 'jarvis'. */
+  ownVoice: z.enum(OWN_VOICE_NAMES),
   disabledTools: z.array(z.string().max(60)).max(100),
   /** How long a focus session lasts, in minutes. */
   focusMinutes: z.number().int().min(1).max(240),
@@ -102,6 +107,7 @@ export const defaultSettings: Settings = {
   city: '',
   ai: 'groq',
   voice: 'fish',
+  ownVoice: 'gentleman',
   disabledTools: [],
   updateRepo: '',
   focusMinutes: 25,
@@ -260,6 +266,7 @@ export type AppEvent =
   | { type: 'update'; update: UpdateStatus }
   | { type: 'settings'; settings: Settings }
   | { type: 'keys'; keys: KeyStatus }
+  | { type: 'own-voice'; status: OwnVoiceStatus }
   | { type: 'push-to-talk' }
   | { type: 'open-settings'; section?: 'phone' }
   | { type: 'phone' }
@@ -273,6 +280,7 @@ export interface InitData {
   shortcutError: string | null
   update: UpdateStatus
   listener: string | null
+  own: OwnVoiceStatus
   /** Someone new, who gets the welcome tour. */
   tour: boolean
 }
@@ -308,6 +316,10 @@ export interface JarvisApi {
   testKeys(names: KeyName[]): Promise<KeyTest[]>
   /** The service that turns speech into text with the current choices, or null. */
   listener(): Promise<string | null>
+  /** Downloads the JARVIS voice once. Progress arrives as 'own-voice' events. */
+  downloadVoice(): void
+  /** Says one line, to hear how he sounds. */
+  tryVoice(): void
   sendText(text: string): void
   sendVoice(wav: ArrayBuffer): void
   /** Only turns speech into text, to try out how well he understands. Nothing is answered or kept. */

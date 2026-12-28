@@ -4,7 +4,8 @@ import { statfs } from 'node:fs/promises'
 import os from 'node:os'
 import { net } from 'electron'
 import models from '../../config/models.json'
-import { AI_NAMES, SERVICE_NAMES, VOICE_NAMES, type AppEvent, toolOn, type Forecast, type HudData, type KeyName, type ServiceCard, type Settings, type Snapshot } from '../shared/types'
+import { AI_NAMES, SERVICE_NAMES, VOICE_NAMES, type AppEvent, toolOn, type Forecast, type HudData, type KeyName, type ServiceCard, type Settings, type Snapshot, type VoiceName } from '../shared/types'
+import { OWN_VOICES } from '../shared/ownvoice'
 import { connect } from '../shared/graph'
 import type { Agents } from './agents'
 import type { Assistant } from './assistant'
@@ -19,7 +20,7 @@ import type { ToolBox } from './toolbox'
 import { fetchWeather } from './tools/get_weather'
 import type { Updates } from './updates'
 
-interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; quiet: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; settings: () => Settings; visible: () => boolean; emit: (event: AppEvent) => void }
+interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; quiet: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; settings: () => Settings; ownVoice: () => boolean; visible: () => boolean; emit: (event: AppEvent) => void }
 
 const WEATHER_EVERY = 20 * 60_000
 const WEATHER_RETRY = 60_000
@@ -45,8 +46,8 @@ export class HudSource {
   missing(): string[] {
     const { keys, settings } = this.s
     const { ai, voice } = settings()
-    const need: [KeyName, string][] = [[ai, `${SERVICE_NAMES[ai]} key`], [voice, `${SERVICE_NAMES[voice]} key`], [VOICE_ID[voice], `${SERVICE_NAMES[voice]} voice ID`]]
-    return need.filter(([name]) => !keys.has(name)).map(([, label]) => label)
+    const need: [KeyName, string][] = [[ai, `${SERVICE_NAMES[ai]} key`], ...(voice === 'jarvis' ? [] : [[voice, `${SERVICE_NAMES[voice]} key`], [VOICE_ID[voice], `${SERVICE_NAMES[voice]} voice ID`]] satisfies [KeyName, string][])]
+    return [...need.filter(([name]) => !keys.has(name)).map(([, label]) => label), ...(voice === 'jarvis' && !this.s.ownVoice() ? ['JARVIS voice download'] : [])]
   }
 
   private facts(): Facts {
@@ -83,19 +84,21 @@ export class HudSource {
   }
   private watched = cpu()
 
+  private hasVoice(voice: VoiceName): boolean { return voice === 'jarvis' ? this.s.ownVoice() : this.s.keys.has(voice) && this.s.keys.has(VOICE_ID[voice]) }
+
   private services(): ServiceCard[] {
     const { keys, settings, updates } = this.s
     const { ai, voice } = settings()
     const card = (id: (typeof AI_NAMES)[number] | (typeof VOICE_NAMES)[number], ready: boolean, chosen: boolean): ServiceCard => {
       const name = SERVICE_NAMES[id]
       const trouble = health.get(name)
-      return { id, name, on: ready && !trouble, state: !ready ? 'Not linked' : trouble ? (trouble === 'credit' ? 'Out of credit' : 'Key declined') : chosen ? 'In use' : 'Key saved' }
+      return { id, name, on: ready && !trouble, state: !ready ? (id === 'jarvis' ? 'Not downloaded' : 'Not linked') : trouble ? (trouble === 'credit' ? 'Out of credit' : 'Key declined') : chosen ? 'In use' : id === 'jarvis' ? 'Ready' : 'Key saved' }
     }
     const listener = listeners(ai, voice, keys)[0]
     const update = { unsupported: 'Installed app only', unset: 'Not set up', idle: 'Waiting', checking: 'Checking', current: 'Up to date', downloading: `Downloading ${updates.status.percent}%`, ready: 'Ready to install', failed: 'Check failed' }[updates.status.state]
     return [
       ...(['claude', 'openai', 'gemini', 'groq'] as const).map((id) => card(id, keys.has(id), id === ai)),
-      ...VOICE_NAMES.map((id) => card(id, keys.has(id) && keys.has(VOICE_ID[id]), id === voice)),
+      ...VOICE_NAMES.map((id) => card(id, this.hasVoice(id), id === voice)),
       { id: 'listening', name: 'Listening', on: !!listener, state: listener ? SERVICE_NAMES[listener] : 'Needs a key' },
       { id: 'weather', name: 'Open-Meteo', on: !!this.weather, state: this.weather ? 'Connected' : 'No data' },
       { id: 'updates', name: 'Updates', on: ['current', 'ready', 'downloading', 'checking', 'idle'].includes(updates.status.state), state: update }
@@ -116,7 +119,7 @@ export class HudSource {
       models: [
         { name: 'Thinking', model: `${SERVICE_NAMES[ai]}, ${models.chat[ai].model}` },
         { name: 'Listening', model: listener ? `${SERVICE_NAMES[listener]}, ${models.listen[listener]}` : 'Needs a key' },
-        { name: 'Voice', model: `${SERVICE_NAMES[voice]}, ${models.voice[voice].model}` }
+        { name: 'Voice', model: voice === 'jarvis' ? `${OWN_VOICES[settings().ownVoice].name}, Kokoro 82M on this computer` : `${SERVICE_NAMES[voice]}, ${models.voice[voice].model}` }
       ],
       system: [
         { name: 'Computer', value: os.hostname() }, { name: 'System', value: `${os.version()} (${os.release()})` },
@@ -188,7 +191,7 @@ export class HudSource {
         cpu: this.load.cpu, ram: this.load.ram, disk: this.load.disk,
         memories: data.memories.get().length, todos: data.todos.get().filter((t) => !t.done).length, tools: tools.specs().length,
         exchanges: data.conversation.get().filter((l) => l.role === 'user').length, turns: assistant.answered, toolCalls: tools.calls + agents.calls,
-        ai: keys.has(ai) && !health.has(SERVICE_NAMES[ai]), voice: keys.has(voice) && keys.has(VOICE_ID[voice]) && !health.has(SERVICE_NAMES[voice]), listening: listeners(ai, voice, keys).length > 0,
+        ai: keys.has(ai) && !health.has(SERVICE_NAMES[ai]), voice: this.hasVoice(voice) && !health.has(SERVICE_NAMES[voice]), listening: listeners(ai, voice, keys).length > 0,
         muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + agents.revision + this.own, focus: this.s.focus.running, quiet: this.s.quiet.running, stars: this.constellation(),
         upcoming, agents: agents.list().map(({ id, status }) => ({ id, status })), feed: buildFeed(this.facts()).slice(0, 6), services: this.services(), weather: this.weather
       }
