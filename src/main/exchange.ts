@@ -56,6 +56,8 @@ export class Exchange {
   }
   /** What waits for the phone, without telling it where the files are kept. */
   list(): Omit<Outgoing, 'path'>[] { return this.o.waiting.get().map(({ id, name, size }) => ({ id, name, size })) }
+  /** Forgets what waits. The files themselves stay where they are. */
+  clear(): void { this.o.waiting.set([]) }
   cancel(which: string): void { this.o.waiting.set(this.o.waiting.get().filter((f) => f.id !== which)) }
 
   /** The requests of the phone. Null when the name is not one of them. */

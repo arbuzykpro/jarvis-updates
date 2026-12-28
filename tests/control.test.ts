@@ -10,6 +10,7 @@ import { assertAllowed, chooseWindow, frontWindow, parseKeys, readOutcome, risky
 import { understand } from '../src/main/instant'
 import { defineTool, NeedsConfirmation, ToolBox } from '../src/main/toolbox'
 import { chooseApp, closeOutcome, type Running } from '../src/main/tools/close_app'
+import { Desk } from '../src/shared/document'
 import { CONTROL_TOOLS, defaultSettings, toolOn, type AppEvent } from '../src/shared/types'
 import { allTools } from '../src/main/tools'
 
@@ -93,7 +94,7 @@ it('clears everything he knows, and the copies he made himself', () => {
   data.workflows.set([])
   mkdirSync(join(dir, 'backups'))
   for (const f of ['backups/before-restore-1.json', 'backups/mine.json', 'notes.json.corrupt-5', 'settings.json']) writeFileSync(join(dir, f), '{}')
-  clearData(data, dir)
+  clearData(data, dir, { alerts: { clear() {} }, files: { clear() {} }, desk: new Desk() })
   const again = new DataStore(dir)
   expect([again.memories, again.reminders, again.conversation, again.notes, again.todos, again.agentRuns].every((l) => l.get().length === 0)).toBe(true)
   expect(again.workflows.get().map((w) => w.id)).toEqual(['morning', 'wind-down'])
