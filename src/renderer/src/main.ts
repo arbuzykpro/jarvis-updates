@@ -11,6 +11,7 @@ import { SettingsPanel } from './settings-panel'
 import { Sounds } from './sounds'
 import { Stage, type Mood } from './stage'
 import { applyTheme } from './theme'
+import { PAUSES } from '../../shared/accent'
 import { Views, VIEWS, type ViewName } from './views'
 
 declare global { interface Window { jarvis: JarvisApi } }
@@ -51,7 +52,7 @@ const player = new Player({
   }
 })
 const mic = new Microphone(onMic, () => api.requestMicrophone(), () => { if (mood === 'listening') rest(); notice(micMessage(), true) })
-const panel = new SettingsPanel($<HTMLDialogElement>('settings'), api, () => data, learnWord)
+const panel = new SettingsPanel($<HTMLDialogElement>('settings'), api, () => data, learnWord, recordSentence)
 
 stage.readLevel = () => {
   if (preview) return 0.35 + 0.35 * Math.sin(performance.now() / 90) * Math.sin(performance.now() / 370)
@@ -73,13 +74,28 @@ const micMessage = () => `I can't hear the microphone, ${data.settings.address}.
 
 async function setMic(mode: MicMode, quiet = false): Promise<boolean> {
   try {
-    await mic.setMode(mode, data.settings.microphoneId, { sensitivity: data.settings.wakeSensitivity, heyJarvis: data.settings.heyJarvis, words: data.settings.wakeWords })
+    await mic.setMode(mode, data.settings.microphoneId, { sensitivity: data.settings.wakeSensitivity, heyJarvis: data.settings.heyJarvis, words: data.settings.wakeWords, pause: PAUSES[data.settings.pause] })
     return true
   } catch (error) {
     console.warn('microphone:', (error as Error).message)
     if (!quiet) fail(micMessage())
     return false
   }
+}
+
+let recorded: ((wav: ArrayBuffer | null) => void) | null = null
+/** Records one sentence for the settings, without answering it. Gives null when nothing was said. */
+async function recordSentence(): Promise<ArrayBuffer | null> {
+  recorded?.(null)
+  if (mood === 'speaking' || mood === 'thinking') interrupt()
+  const answer = new Promise<ArrayBuffer | null>((done) => { recorded = done })
+  voiceTurn = false
+  setMood('listening')
+  if (!(await setMic('listen', true))) recorded?.(null)
+  const wav = await answer
+  recorded = null
+  rest()
+  return wav
 }
 
 let learned: ((sample: string | null) => void) | null = null
@@ -98,6 +114,7 @@ async function learnWord(): Promise<string | null> {
 
 function rest(): void {
   learned?.(null)
+  recorded?.(null)
   setMood('idle')
   void setMic(data.settings.wakeWord && !data.settings.muted ? 'wake' : 'off', true)
 }
@@ -137,12 +154,14 @@ function onMic(message: FromWorker): void {
       setMood('listening')
       break
     case 'utterance':
+      if (recorded) { recorded(message.wav); break }
       if (mood !== 'listening') break
       setMood('thinking')
       chime('heard')
       api.sendVoice(message.wav)
       break
     case 'timeout':
+      if (recorded) { recorded(null); break }
       if (mood !== 'listening') break
       if (!quiet) notice(`I didn't catch anything, ${data.settings.address}.`)
       rest()
@@ -168,6 +187,10 @@ function onEvent(event: AppEvent): void {
     }
     case 'scale':
       views.story = { ids: event.ids }
+      if (views.current === 'map') views.showStory(); else show('map')
+      break
+    case 'live':
+      views.story = { live: event.show }
       if (views.current === 'map') views.showStory(); else show('map')
       break
     case 'map':
@@ -205,7 +228,7 @@ function onEvent(event: AppEvent): void {
       const before = data.settings
       data.settings = event.settings
       applySettings()
-      const micChanged = before.wakeWord !== event.settings.wakeWord || before.microphoneId !== event.settings.microphoneId || before.wakeSensitivity !== event.settings.wakeSensitivity || before.heyJarvis !== event.settings.heyJarvis || JSON.stringify(before.wakeWords) !== JSON.stringify(event.settings.wakeWords)
+      const micChanged = before.wakeWord !== event.settings.wakeWord || before.microphoneId !== event.settings.microphoneId || before.wakeSensitivity !== event.settings.wakeSensitivity || before.heyJarvis !== event.settings.heyJarvis || before.pause !== event.settings.pause || JSON.stringify(before.wakeWords) !== JSON.stringify(event.settings.wakeWords)
       if (event.settings.muted && !before.muted) {
         if (mood === 'speaking' || mood === 'thinking') interrupt()
         if (mood !== 'boot') rest()
@@ -232,7 +255,7 @@ function applySettings(): void {
   stage.intensity = data.settings.animationIntensity
   sounds.volume = data.settings.sounds
   void sounds.setSpeaker(data.settings.speakerId)
-  if (applyTheme(data.settings.theme)) stage.recolour()
+  if (applyTheme(data.settings.theme, data.settings.ownThemes)) stage.recolour()
   if (!data.settings.subtitles) hideSubtitles(0)
 }
 

@@ -11,6 +11,7 @@ const api: JarvisApi = {
   listener: () => ipcRenderer.invoke('listener'),
   sendText: (text) => ipcRenderer.send('chat:text', text),
   sendVoice: (wav) => ipcRenderer.send('chat:voice', wav),
+  hear: (wav) => ipcRenderer.invoke('hear', wav),
   played: (turn) => ipcRenderer.send('chat:played', turn),
   cancel: (spoken) => ipcRenderer.send('chat:cancel', spoken),
   requestMicrophone: () => ipcRenderer.invoke('microphone:request'),

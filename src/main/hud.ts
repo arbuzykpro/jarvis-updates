@@ -1,4 +1,5 @@
 import { review } from '../shared/review'
+import { dayKey, sayUsage, total } from '../shared/usage'
 import { statfs } from 'node:fs/promises'
 import os from 'node:os'
 import { net } from 'electron'
@@ -18,7 +19,7 @@ import type { ToolBox } from './toolbox'
 import { fetchWeather } from './tools/get_weather'
 import type { Updates } from './updates'
 
-interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; settings: () => Settings; visible: () => boolean; emit: (event: AppEvent) => void }
+interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; settings: () => Settings; visible: () => boolean; emit: (event: AppEvent) => void }
 
 const WEATHER_EVERY = 20 * 60_000
 const WEATHER_RETRY = 60_000
@@ -60,11 +61,16 @@ export class HudSource {
   async line(what: 'briefing' | 'weather' | 'review', opening = ''): Promise<string> {
     const { address, city } = this.s.settings()
     const { data } = this.s
-    if (what === 'review') return review({ now: Date.now(), address, todos: data.todos.get(), reminders: data.reminders.get(), habits: data.habits.get() })
+    if (what === 'review') return this.withUsage(review({ now: Date.now(), address, todos: data.todos.get(), reminders: data.reminders.get(), habits: data.habits.get() }))
     this.keepWeather()
     if (!this.weather && this.asking) await Promise.race([this.asking, new Promise((done) => setTimeout(done, 5000))])
     if (what === 'briefing') { await this.measure(); return briefing(this.facts(), address, opening) }
     return this.weather ? weatherLine(this.weather) : city ? `I have no weather for ${city} at the moment, ${address}.` : `Tell me your city in Settings, ${address}, and I will watch its weather.`
+  }
+
+  private withUsage(line: string): string {
+    const day = this.s.settings().screenTime ? this.s.usage()?.[dayKey(Date.now())] : undefined
+    return total(day) < 60 ? line : `${line} ${sayUsage(day, 'today')}`
   }
 
   /** A fresh look at this computer, also while the window is hidden. */
@@ -106,7 +112,7 @@ export class HudSource {
       memories: data.memories.get(), suggestions: data.suggestions.get().filter((s) => !s.dropped), notes: data.notes.get(), todos: data.todos.get(), reminders: data.reminders.get(), workflows: data.workflows.get(), habits: data.habits.get(), document: this.s.document(), interpreting: this.s.interpreting(), conversation: data.conversation.get(),
       agents: agents.list(), feed: buildFeed(this.facts()),
       tools: tools.all().map(({ name, description }) => ({ name, description, on: toolOn(settings(), name), uses: tools.uses.get(name) ?? 0 })),
-      forecast: this.forecast,
+      forecast: this.forecast, usage: this.s.usage(),
       models: [
         { name: 'Thinking', model: `${SERVICE_NAMES[ai]}, ${models.chat[ai].model}` },
         { name: 'Listening', model: listener ? `${SERVICE_NAMES[listener]}, ${models.listen[listener]}` : 'Needs a key' },

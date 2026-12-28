@@ -9,7 +9,7 @@ import { WordLearner, WordSpotter, type TaughtWord } from './words'
 import { encodeWav, Segmenter, type SegmentEvent } from './segmenter'
 
 export type MicMode = 'off' | 'wake' | 'listen' | 'barge' | 'learn'
-export interface WakeOptions { sensitivity: number; heyJarvis: boolean; words: TaughtWord[] }
+export interface WakeOptions { sensitivity: number; heyJarvis: boolean; words: TaughtWord[]; /** How long a pause may be, in milliseconds. */ pause: number }
 export type ToWorker = { type: 'port'; port: MessagePort } | { type: 'mode'; mode: MicMode; wake?: WakeOptions } | { type: 'finish' }
 export type FromWorker =
   | { type: 'level'; level: number } | { type: 'speech' } | { type: 'barge' } | { type: 'timeout' }
@@ -107,6 +107,7 @@ self.onmessage = ({ data }: MessageEvent<ToWorker>) => {
     if (data.mode === 'learn') learner = new WordLearner()
     // Sensitivity 0..1 maps to a score threshold of 0.9..0.1.
     if (data.wake) {
+      segmenter.pause = data.wake.pause
       threshold = 0.9 - data.wake.sensitivity * 0.8
       spotter = new WordSpotter(data.wake.words, data.wake.sensitivity)
       if (wake) wake.heyJarvis = data.wake.heyJarvis

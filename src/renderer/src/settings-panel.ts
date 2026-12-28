@@ -1,7 +1,10 @@
-import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, THEMES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type ThemeName, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type UpdateStatus, type VoiceName } from '../../shared/types'
 import { el, twice } from './dom'
 import { ALIKE, difference } from './words'
 import { RELEASES } from '../../shared/about'
+import { MAX_THEMES, surprise, THEMES, type OwnTheme } from '../../shared/theme'
+import { accentSection } from './accent-panel'
+import { paint } from './theme'
 import { updateText } from './views'
 
 const VOICE_KEYS: Record<VoiceName, KeyName> = { elevenlabs: 'elevenlabsVoice', fish: 'fishModel' }
@@ -16,17 +19,17 @@ function row(label: string, control: HTMLElement, hint = ''): HTMLElement {
 }
 
 export class SettingsPanel {
-  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus }, private readonly learn: () => Promise<string | null>) {}
+  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus }, private readonly learn: () => Promise<string | null>, private readonly record: () => Promise<ArrayBuffer | null>) {}
 
   private updateLine = el('p')
 
-  async open(section: 'top' | 'keys' | 'voice' | 'general' | 'data' | 'updates' | 'phone' = 'top', focus?: AiName | VoiceName): Promise<void> {
+  async open(section: 'top' | 'keys' | 'voice' | 'accent' | 'general' | 'data' | 'updates' | 'phone' = 'top', focus?: AiName | VoiceName): Promise<void> {
     if (!this.dialog.open) this.dialog.showModal()
     const [devices, listener] = await Promise.all([navigator.mediaDevices.enumerateDevices().catch(() => []), this.api.listener()])
     const close = el('button', { type: 'button', onclick: () => this.dialog.close() }, 'Done')
     const ai = el('section', { id: 'set-keys' })
     this.services(ai, listener, focus)
-    this.dialog.replaceChildren(el('header', {}, el('h1', {}, 'Settings'), close), ai, this.phone(), this.voice(devices), this.look(), this.data(), this.updates())
+    this.dialog.replaceChildren(el('header', {}, el('h1', {}, 'Settings'), close), ai, this.phone(), this.voice(devices), this.accent(), this.look(), this.data(), this.updates())
     if (section === 'top') { this.dialog.scrollTop = 0; close.focus() }
     else this.dialog.querySelector(`#set-${section}`)?.scrollIntoView()
     if (focus) this.dialog.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus()
@@ -126,6 +129,10 @@ export class SettingsPanel {
       el('details', { className: 'changelog' }, el('summary', {}, "What's new"), ...RELEASES.flatMap((r) => [el('h3', {}, `${r.version} · ${new Date(`${r.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`), el('ul', {}, ...r.changes.map((c) => el('li', {}, c)))])))
   }
 
+  private accent(): HTMLElement {
+    return accentSection({ settings: () => this.state().settings, change: (patch) => this.change(patch), record: this.record, hear: (wav) => this.api.hear(wav), open: () => this.dialog.open })
+  }
+
   private voice(devices: MediaDeviceInfo[]): HTMLElement {
     const { settings, platform } = this.state()
     const shortcut = el('input', { type: 'text', readOnly: true, value: settings.shortcut })
@@ -142,8 +149,9 @@ export class SettingsPanel {
       hint.className = error ? 'bad' : 'good'
     }
     const names = new Intl.DisplayNames(['en'], { type: 'language' })
-    const language = el('select', { onchange: () => void this.change({ speechLanguage: language.value as SpeechLanguage }) }, ...SPEECH_LANGUAGES.map((l) => el('option', { value: l }, l === 'auto' ? 'Automatic' : names.of(l) ?? l)))
+    const language = el('select', { onchange: () => void this.change({ speechLanguage: language.value as SpeechLanguage }).then(() => this.dialog.dispatchEvent(new Event('language'))) }, ...SPEECH_LANGUAGES.map((l) => el('option', { value: l }, l === 'auto' ? 'Automatic' : names.of(l) ?? l)))
     language.value = settings.speechLanguage
+    this.dialog.addEventListener('language', () => { language.value = this.state().settings.speechLanguage })
     return el('section', { id: 'set-voice' }, el('h2', {}, 'Talking'), line,
       row('Speech language', language, 'The language you speak to him in. Choosing it helps him understand you. Keep Automatic if you switch between languages.'),
       this.check('wakeWord', 'Wake words', 'He starts listening when he hears one of them. They are recognised on this computer; nothing is sent until then.'),
@@ -262,11 +270,55 @@ export class SettingsPanel {
     return el('section', { id: 'set-phone' }, el('h2', {}, 'iPhone'), el('p', {}, 'Your iPhone can control this computer and share memories, notes, tasks and reminders with it, while JARVIS is running here.'), line, picture, this.check('remote', 'Use my iPhone as a remote', 'Off until you allow it. The paired iPhone can then move the mouse, click and type here, like a touchpad and keyboard. Whoever holds your unlocked iPhone can do that too.'), el('div', { className: 'buttons' }, pair, off, renew), el('h3', {}, 'Files'), files, el('div', { className: 'buttons' }, send, folder, unsend), el('h3', {}, 'Away from home'), far, steps, el('div', { className: 'buttons' }, tail, again))
   }
 
+  /** The user's own colours, with a preview on everything while they are chosen. */
+  private themes(builtIn: HTMLElement[]): HTMLElement {
+    const list = el('div', { className: 'swatches own' })
+    const status = el('p', { role: 'status' })
+    const name = el('input', { type: 'text', maxLength: 30, placeholder: 'Name of your theme', ariaLabel: 'Name of your theme' })
+    const PARTS = { a: 'Main', b: 'Second', h: 'Highlight', bg: 'Background' } as const
+    type Part = keyof typeof PARTS
+    const inputs = Object.fromEntries(Object.keys(PARTS).map((p) => [p, el('input', { type: 'color', ariaLabel: `${PARTS[p as Part]} colour`, oninput: () => preview() })])) as Record<Part, HTMLInputElement>
+    const sample = el('i', { className: 'sample' })
+    const values = () => ({ a: inputs.a.value, b: inputs.b.value, h: inputs.h.value, bg: inputs.bg.value })
+    const preview = () => paint(sample, 'arc', { id: 'my-preview', name: '', ...values() })
+    const fill = (t: Pick<OwnTheme, Part>) => { for (const p of Object.keys(PARTS) as Part[]) inputs[p].value = t[p]; preview() }
+    const show = () => {
+      const { ownThemes, theme } = this.state().settings
+      for (const b of builtIn) b.setAttribute('aria-pressed', String((b.firstElementChild as HTMLElement).dataset.t === theme))
+      list.hidden = !ownThemes.length
+      list.replaceChildren(...ownThemes.map((t) => {
+        const colour = el('i')
+        paint(colour, 'arc', t)
+        const use = el('button', { type: 'button', onclick: () => void this.change({ theme: t.id }).then(() => { name.value = t.name; fill(t); show() }) }, colour, t.name)
+        use.setAttribute('aria-pressed', String(theme === t.id))
+        const drop = twice('Delete', () => void this.change({ ownThemes: this.state().settings.ownThemes.filter((x) => x.id !== t.id), ...(theme === t.id ? { theme: 'arc' } : {}) }).then(show))
+        return el('div', {}, use, drop)
+      }))
+    }
+    const save = async () => {
+      const { ownThemes } = this.state().settings
+      const called = name.value.trim() || `My theme ${ownThemes.length + 1}`
+      const old = ownThemes.find((t) => t.name.toLowerCase() === called.toLowerCase())
+      if (!old && ownThemes.length >= MAX_THEMES) { status.textContent = `You have ${MAX_THEMES} themes. Delete one first.`; return }
+      const theme: OwnTheme = { id: old?.id ?? `my-${Math.random().toString(36).slice(2, 10).padEnd(6, '0')}`, name: called, ...values() }
+      await this.change({ ownThemes: [...ownThemes.filter((t) => t.id !== theme.id), theme], theme: theme.id })
+      status.textContent = `${called} is saved and in use.`
+      show()
+    }
+    for (const b of builtIn) b.addEventListener('click', () => setTimeout(show, 150))
+    fill(surprise())
+    show()
+    return el('div', { className: 'maker' }, el('h3', {}, 'Make your own'), list,
+      el('div', { className: 'colours' }, sample, ...(Object.keys(PARTS) as Part[]).map((p) => el('label', {}, inputs[p], PARTS[p]))),
+      el('div', { className: 'buttons' }, name, el('button', { type: 'button', onclick: () => fill(surprise()) }, 'Surprise me'), el('button', { type: 'button', onclick: () => void save() }, 'Save and use')),
+      status, el('small', {}, 'Or describe it to JARVIS: “Make a theme like a sunset over Tokyo”. Colours that would be hard to read are adjusted.'))
+  }
+
   private look(): HTMLElement {
     const swatches = Object.entries(THEMES).map(([value, name]) => {
       const colour = el('i', {})
       colour.dataset.t = value
-      const button = el('button', { type: 'button', onclick: () => { void this.change({ theme: value as ThemeName }); for (const b of swatches) b.setAttribute('aria-pressed', String(b === button)) } }, colour, name)
+      const button = el('button', { type: 'button', onclick: () => { void this.change({ theme: value }); for (const b of swatches) b.setAttribute('aria-pressed', String(b === button)) } }, colour, name)
       button.setAttribute('aria-pressed', String(this.state().settings.theme === value))
       return button
     })
@@ -275,7 +327,7 @@ export class SettingsPanel {
     const city = el('input', { type: 'text', maxLength: 80, value: this.state().settings.city, onchange: () => void this.change({ city: city.value.trim() }) })
     return el('section', { id: 'set-general' }, el('h2', {}, 'General'),
       row('How to address you', address), row('City for the weather', city), row('Focus session, minutes', minutes),
-      el('h3', {}, 'Colours'), el('div', { className: 'swatches' }, ...swatches),
+      el('h3', {}, 'Colours'), el('div', { className: 'swatches' }, ...swatches), this.themes(swatches),
       this.check('dailyBriefing', 'Daily briefing', 'Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.'),
       this.check('screen', 'May look at the screen', 'When you ask about something on your screen, he takes one picture and sends it to your chosen AI. It is never stored.'),
       ...(this.state().platform === 'win32' ? [this.check('control', 'May control the computer', 'He can use the windows of other programs for you: click, type and press keys. What such a window shows then goes to your chosen AI. He asks before he sends, deletes or presses Enter, and never types into a terminal.')] : []),

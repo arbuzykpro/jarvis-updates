@@ -2,6 +2,9 @@ import { z } from 'zod'
 import type { DataStore } from './data'
 import type { ToolSpec } from './chat'
 import type { MapStory } from '../shared/types'
+import type { LiveName } from '../shared/live'
+import type { OwnTheme } from '../shared/theme'
+import type { Limit, UsageLog } from '../shared/usage'
 
 /** What a tool may use. Nothing here gives access to a shell. */
 export interface ToolContext {
@@ -30,6 +33,10 @@ export interface Host {
   document?(question: string, signal: AbortSignal): Promise<unknown>
   /** Flies to these stops between the universe and a quark. */
   scale(ids: string[]): void
+  /** Opens the map with what happens right now. */
+  live?(show: LiveName[]): void
+  themes?: { own(): OwnTheme[]; use(id: string): void; make(theme: Omit<OwnTheme, 'id'>): void }
+  screenTime?: { on(): boolean; log(): UsageLog; limits(): Limit[]; setLimits(limits: Limit[]): void }
 }
 
 /** Returned instead of acting, when the user has to agree first. */

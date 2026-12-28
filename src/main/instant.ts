@@ -165,6 +165,14 @@ const RULES: Rule[] = [
   [rule(`(?:(?:start|begin|enter)(?: a| my)? )?focus(?: mode| session)?(?: for (${DURATION}))?`), ([, d]) => { const minutes = d ? Math.round(duration(d) / 60) : undefined; return minutes === undefined || (minutes >= 1 && minutes <= 240) ? { tool: 'focus_session', input: { action: 'start', ...(minutes ? { minutes } : {}) }, say: (r) => r.state } : null }],
   [/^(?:stop|end|cancel|leave|exit)(?: my| the)? focus(?: mode| session)?$/i, () => ({ tool: 'focus_session', input: { action: 'stop' }, say: (r) => r.state })],
 
+  [/^(?:show|where(?:'s| is)|track|find|open)(?: me)? (?:the )?(?:iss|(?:international )?space station)(?: right now| now| at the moment| live)?(?: on (?:the |a |your )?map)?$/i, () => live('station')],
+  [/^(?:(?:show|list|open|tell)(?: me)?(?: about)? |(?:are|were) there )?(?:the |any |all )?(?:latest |live |recent |today's )?earthquakes?(?: today| right now| now| lately| recently)?(?: on (?:the |a |your )?map)?$/i, () => live('quakes')],
+  [/^(?:show(?: me)? (?:where )?(?:it is )?(?:day and night|night and day|the live world|the live map)|where is it (?:day|night|dark|light)(?: right now| now)?|(?:open|show)(?: me)? (?:the )?live (?:map|world))$/i, (m) => /live/i.test(m[0]) ? live('night', 'station', 'quakes') : live('night')],
+  [/^(?:how (?:long|much time) (?:have i been|have i spent|was i|did i spend|am i) (?:at|on|in front of) (?:the |my |this )?(?:computer|pc|laptop|screen)|(?:what(?:'s| is|'s been)|show(?: me)?|tell me) my screen ?time|(?:my )?screen ?time)(?: (today|yesterday|this week))?$/i, ([, when]) => usage(when)],
+  [/^how (?:long|much time) (?:have i (?:used|spent (?:in|on|with)|played|been (?:in|on|playing))|did i (?:use|spend (?:in|on|with)|play)) (.{1,60}?)(?: for)?(?: (today|yesterday|this week))?$/i, ([, app, when]) => /^(?:it|this|that|my|the)\b/i.test(app!) ? null : usage(when, app)],
+  [rule(`(?:limit (?:me to )?(.{1,60}?) to|set a (?:screen ?time )?limit (?:for|on) (.{1,60}?) (?:of|to|at)) (${DURATION})(?: (?:a|per|every|each) day| daily)?`), ([, a, b, d]) => { const app = (a ?? b)!, minutes = Math.round(duration(d!) / 60); return minutes < 1 || minutes > 1440 ? null : { tool: 'screen_time', input: { action: 'limit', minutes, ...(/^(?:my |the )?(?:screen ?time|computer|pc|laptop|computer time)$/i.test(app) ? {} : { app }) }, say: (r) => r.said } }],
+  [/^(?:switch|change|set)(?: (?:to|the|your|my))*? (?:theme|colou?rs?)(?: to)? (?:the )?(.{2,30}?)(?: theme)?$|^(?:switch|change) to (?:the |my )?(.{2,30}?) (?:theme|colou?rs)$|^(?:use|put on|turn on) (?:the |my )?(.{2,30}?) theme$/i, ([, a, b, c]) => ({ tool: 'theme', input: { action: 'use', name: a ?? b ?? c }, say: (r) => r.now ? `${r.now}, as you wish.` : `${r.error}.` })],
+
   [/^(?:flip|toss) a coin$/i, () => ({ line: Math.random() < 0.5 ? 'Heads.' : 'Tails.' })],
   [/^roll (?:a|the) (?:die|dice)$/i, () => ({ line: `${1 + Math.floor(Math.random() * 6)}.` })],
   [/^(?:what|which) version (?:are you|is this|of jarvis is this|do i have)(?: on| running)?$|^what(?:'s| is) your version$/i, (_m, s) => ({ line: `I am version ${VERSION}, ${s.address}.` })],
@@ -188,6 +196,8 @@ function pastMap(place: string, when: string): Instant | null {
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const todo = (text: string): Instant => ({ tool: 'add_todo', input: { text: capital(text) }, say: () => `Added: ${text}.` })
 const volume = (input: Record<string, unknown>): Instant => ({ tool: 'volume', input, say: (r) => 'mute' in input ? (input.mute ? 'The sound is off.' : 'The sound is back on.') : `The volume is at ${r.volume} percent.` })
+const live = (...show: string[]): Instant => ({ tool: 'live_world', input: { show }, say: (r) => r.said })
+const usage = (when = 'today', app?: string): Instant => ({ tool: 'screen_time', input: { when: /week/i.test(when) ? 'week' : when.toLowerCase(), ...(app ? { app } : {}) }, say: (r) => r.said })
 const minimize = (action: 'minimize' | 'restore', app?: string): Instant => ({ tool: 'minimize', input: { action, ...(app ? { app } : {}) }, say: (r) => r.said })
 const media = (action: string): Instant => ({ tool: 'media', input: { action }, say: () => 'Done.' })
 const weather = (r: any) => `It is ${Math.round(r.now.celsius)} degrees with ${r.now.sky} in ${r.place.split(',')[0]}, between ${Math.round(r.days[0].low)} and ${Math.round(r.days[0].high)} today.`

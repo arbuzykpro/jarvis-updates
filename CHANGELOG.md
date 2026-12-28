@@ -2,6 +2,13 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.10.0 (2026-12-28)
+
+- Accent settings: choose your accent, test how well he understands you, let him wait longer when you pause, and tell him which words he always gets wrong.
+- Screen time: see how long you use each program, and get a reminder at a daily limit you choose. It is off until you start it, and stays on this computer.
+- The map shows the live world: the space station moving in real time, the earthquakes of the last day, and where it is day and night.
+- Theme maker: describe a theme, such as "make a theme like a sunset over Tokyo", or choose the colours yourself in Settings, under General.
+
 ## 1.9.1 (2026-12-28)
 
 - He finds the right part of his guide more often, because "theme" and "themes" or "update" and "updates" now count as the same word, and so do "phone" and "iPhone".

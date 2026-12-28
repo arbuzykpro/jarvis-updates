@@ -18,7 +18,7 @@ import { NeedsConfirmation, type Tool, type ToolContext } from './toolbox'
 export const PORT = 47821
 const FRESH_MS = 5 * 60_000
 /** Everything a phone may do here. Closing apps and power still need a yes on the phone. */
-const ALLOWED = ['open_app', 'close_app', 'volume', 'media', 'power', 'system_status', 'copy_text', 'open_website', 'minimize']
+const ALLOWED = ['open_app', 'close_app', 'volume', 'media', 'power', 'system_status', 'copy_text', 'open_website', 'minimize', 'screen_time']
 
 const text = z.string().min(1).max(4000)
 const base = { id: z.string().regex(/^[\w-]{1,60}$/), text }

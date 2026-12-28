@@ -19,13 +19,21 @@ import { greeting } from './greeting'
 import { HudSource } from './hud'
 import { spokenDuration } from './instant'
 import { KeyStore } from './keys'
-import { listeners } from './listen'
+import { listeners, speechHints, transcribe } from './listen'
+import { ScreenTime } from './screentime'
+import { spoken } from '../shared/usage'
+import { MAX_THEMES } from '../shared/theme'
+import { newId } from './data'
+import { isWindows } from './os'
 import { keepRunning } from './log'
 import { Phone } from './phone'
 import { Remote } from './remote'
 import { Desk, MAX_CHARS, MAX_IMAGES, MAX_PAGES } from '../shared/document'
 import { LANG_CODES, langName, type Lang } from '../shared/languages'
 import { scaleOf } from '../shared/scale'
+import type { LiveName } from '../shared/live'
+import type { OwnTheme } from '../shared/theme'
+import type { Limit } from '../shared/usage'
 import { readYear } from '../shared/year'
 import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
@@ -129,6 +137,13 @@ function start(): void {
     win.moveTop()
     emit({ type: 'scale', ids })
   }
+  const screenTime = new ScreenTime(dir, () => settings().screenLimits, ({ app: name, minutes }) => {
+    const what = name === '*' ? 'the computer' : name
+    const line = `You have used ${what} for ${spoken(minutes * 60)} today, ${settings().address}. That is the limit you set.`
+    emit({ type: 'notice', message: line })
+    notify('Screen time', line)
+    announce(line)
+  })
   const findPlace = async (name: string): Promise<string | null> => {
     const place = name || settings().city
     if (!place) { showMap({ title: '', stops: [], connect: false }); return null }
@@ -164,6 +179,19 @@ function start(): void {
       map: showMap,
       sendFile: () => sendFile(),
       scale: showScale,
+      live: (show: LiveName[]) => { showMap({ title: '', stops: [], connect: false }); emit({ type: 'live', show }) },
+      themes: {
+        own: () => settings().ownThemes,
+        use: (theme: string) => { update({ theme }) },
+        make: (made: Omit<OwnTheme, 'id'>) => {
+          // The same name again means that the user wants it changed.
+          const old = settings().ownThemes.find((t) => t.name.toLowerCase() === made.name.toLowerCase())
+          if (!old && settings().ownThemes.length >= MAX_THEMES) throw new Error(`There are ${MAX_THEMES} own themes already. The user can delete one in Settings, under General`)
+          const theme = { ...made, id: old?.id ?? `my-${newId().replace(/[^a-z0-9]/g, '')}` }
+          update({ ownThemes: [...settings().ownThemes.filter((t) => t.id !== theme.id), theme], theme: theme.id })
+        }
+      },
+      ...(isWindows ? { screenTime: { on: () => settings().screenTime, log: () => screenTime.usage, limits: () => settings().screenLimits, setLimits: (screenLimits: Limit[]) => { update({ screenLimits }) } } } : {}),
       document: async (question: string, signal: AbortSignal) => {
         if (!desk.doc) throw new Error('No document is open. The user can open one in the Documents tab, or drop a file on the window.')
         const { ai, key } = aiKey()
@@ -220,7 +248,7 @@ function start(): void {
     }
   })
 
-  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   const received = join(app.getPath('downloads'), 'JARVIS')
   const exchange = new Exchange({
@@ -276,6 +304,8 @@ function start(): void {
   })().catch((error: Error) => console.error('[alerts]', error.message)), 60_000)
   if (settings().phone) void phone.start().then(({ error }) => { if (error) console.error('[phone]', error) })
 
+  screenTime.set(settings().screenTime)
+
   // --- shortcut, login item, tray ---
   const bindShortcut = (accelerator: string): boolean => {
     try { return globalShortcut.register(accelerator, () => emit({ type: 'push-to-talk' })) } catch { return false }
@@ -296,6 +326,7 @@ function start(): void {
     }
     if (next.openAtLogin !== before.openAtLogin && app.isPackaged) app.setLoginItemSettings({ openAtLogin: next.openAtLogin })
     if (!next.remote) remote.stop()
+    screenTime.set(next.screenTime)
     settingsFile.set(next)
     refreshTray()
     if (next.updateRepo !== before.updateRepo) { updates.applySource(); if (next.updateRepo) void updates.check('user') }
@@ -330,7 +361,7 @@ function start(): void {
   const fromInstaller = (args: string[]) => args.includes('--from-installer')
   app.on('second-instance', (_e, args) => { show(); if (fromInstaller(args)) void updates.check('installer') })
   app.on('activate', show)
-  app.on('before-quit', () => { quitting = true; remote.stop(); JsonFile.flush() })
+  app.on('before-quit', () => { quitting = true; remote.stop(); screenTime.stop(); JsonFile.flush() })
   app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => app.quit())
 
@@ -402,6 +433,10 @@ function start(): void {
   on('chat:text', z.string().trim().min(1).max(4000), (text) => assistant.text(text))
   // 45 seconds of 16 kHz audio is about 1.4 MB.
   on('chat:voice', z.instanceof(ArrayBuffer).refine((b) => b.byteLength > 44 && b.byteLength < 2_000_000), (wav) => assistant.voice(new Uint8Array(wav)))
+  handle('hear', z.instanceof(ArrayBuffer).refine((b) => b.byteLength > 44 && b.byteLength < 2_000_000), async (wav) => {
+    const { ai, voice, address } = settings()
+    try { return { text: await transcribe(ai, voice, keys, new Uint8Array(wav), AbortSignal.timeout(40_000), speechHints(settings(), knownNames())) } } catch (error) { return { error: spokenError(error, address).message } }
+  })
   on('chat:played', z.number().int().min(1), (turn) => assistant.played(turn))
   on('chat:cancel', z.number().int().min(0).max(1000), (spoken) => assistant.cancel(spoken))
   handle('microphone:request', nothing, async () => {
@@ -415,7 +450,7 @@ function start(): void {
       if (name === 'see_screen') update({ screen: on })
       else if (CONTROL_TOOLS.includes(name)) update({ control: on })
       else if (name !== 'confirm_action' && allTools.some((t) => t.name === name)) update({ disabledTools: [...settings().disabledTools.filter((n) => n !== name), ...(on ? [] : [name])] })
-    })
+    }, () => screenTime.clear())
     void hud.tick(false)
     return { snapshot: hud.snapshot(), error }
   })
@@ -437,13 +472,13 @@ function start(): void {
       if (action === 'clear') {
         const { response, checkboxChecked } = await dialog.showMessageBox(win, {
           type: 'warning', buttons: ['Clear data', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Clear everything JARVIS knows about you?',
-          detail: 'This deletes the conversation, memories, notes, tasks, reminders, habits, memory suggestions, your workflows and the results of agents. It also deletes the alerts for your iPhone and the list of files waiting for it, and closes the open document. The files themselves are not deleted. It cannot be undone. Your settings stay, and so do backups you saved yourself.',
+          detail: 'This deletes the conversation, memories, notes, tasks, reminders, habits, memory suggestions, screen time, your workflows and the results of agents. It also deletes the alerts for your iPhone and the list of files waiting for it, and closes the open document. The files themselves are not deleted. It cannot be undone. Your settings stay, and so do backups you saved yourself.',
           checkboxLabel: 'Also remove my saved keys'
         })
         if (response !== 0) return ''
         assistant.forget()
         agents.forget()
-        clearData(data, dir, { alerts, files: exchange, desk })
+        clearData(data, dir, { alerts, files: exchange, desk, screenTime })
         changed()
         emit({ type: 'phone' })
         if (checkboxChecked) { keys.remove([...KEY_NAMES]); keysChanged() }

@@ -49,17 +49,18 @@ export function restoreBackup(backup: Backup, data: DataStore, dir: string): str
 }
 
 /** What JARVIS keeps beside the lists. It is emptied while he runs, or it would be saved again. */
-export interface Extras { alerts: { clear(): void }; files: { clear(): void }; desk: { close(): void } }
+export interface Extras { alerts: { clear(): void }; files: { clear(): void }; desk: { close(): void }; screenTime?: { clear(): void } }
 
 /** Deletes everything the user has collected, with the copies JARVIS made by himself. Backups the user saved are theirs. */
-export function clearData(data: DataStore, dir: string, { alerts, files, desk }: Extras): void {
+export function clearData(data: DataStore, dir: string, { alerts, files, desk, screenTime }: Extras): void {
   data.clear()
   alerts.clear()
   files.clear()
   desk.close()
+  screenTime?.clear()
   const folder = join(dir, 'backups')
   let copies: string[] = []
   try { copies = readdirSync(folder) } catch { /* there never was a restore */ }
   for (const name of copies) if (/^before-restore-.*\.json$/.test(name)) rmSync(join(folder, name), { force: true })
-  for (const name of readdirSync(dir)) if (/^(?:memories|notes|todos|reminders|conversation|workflows|agent-runs|suggestions|habits|alerts|outbox)\.json\.corrupt-\d+$/.test(name)) rmSync(join(dir, name), { force: true })
+  for (const name of readdirSync(dir)) if (/^(?:memories|notes|todos|reminders|conversation|workflows|agent-runs|suggestions|habits|alerts|outbox|screen-time)\.json\.corrupt-\d+$/.test(name)) rmSync(join(dir, name), { force: true })
 }

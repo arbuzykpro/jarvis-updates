@@ -1,5 +1,6 @@
 import models from '../../config/models.json'
-import { SERVICE_NAMES, type AiName, type SpeechLanguage, type VoiceName } from '../shared/types'
+import { ACCENTS, type AccentName } from '../shared/accent'
+import { SERVICE_NAMES, type AiName, type Settings, type SpeechLanguage, type VoiceName } from '../shared/types'
 import { AppError } from './errors'
 import { readWithin, request } from './http'
 import type { KeyStore } from './keys'
@@ -8,7 +9,10 @@ import { baseUrl, health } from './services'
 export type Listener = Exclude<AiName | VoiceName, 'claude'>
 type Wav = Uint8Array<ArrayBuffer>
 /** What helps the service to understand the user: the language, and names he may say. */
-export interface Hints { language: SpeechLanguage; names: string[] }
+export interface Hints { language: SpeechLanguage; names: string[]; accent?: AccentName }
+/** Words the user had to correct before go first, because they are the ones that are misheard. */
+export const speechHints = ({ speechLanguage, accent, corrections }: Settings, names: string[]): Hints =>
+  ({ language: speechLanguage, accent, names: [...new Set([...corrections.map((c) => c.meant).toReversed().slice(0, 25), ...names])] })
 
 /** Whisper reads at most 224 tokens, so only the first names fit. */
 export function whisperPrompt({ language, names }: Hints): string {
@@ -35,8 +39,9 @@ const upload = async (service: Listener, url: string, headers: Record<string, st
 const sound = (wav: Wav) => new Blob([wav], { type: 'audio/wav' })
 
 const code = ({ language }: Hints): string => language === 'auto' ? '' : language
-const context = ({ language, names }: Hints): string =>
+const context = ({ language, names, accent = 'none' }: Hints): string =>
   (language === 'auto' ? '' : ` The speaker uses ${new Intl.DisplayNames(['en'], { type: 'language' }).of(language)}.`) +
+  (accent === 'none' ? '' : ` The accent is ${accent === 'other' ? 'strong and foreign' : ACCENTS[accent].name}, so expect these mix-ups: ${ACCENTS[accent].mixes}. Write the words that are meant.`) +
   ` It is probably a command for a computer assistant called JARVIS.${names.length ? ` Only if they are said, these names are spelled: ${names.slice(0, 60).join(', ')}.` : ''}`
 
 const TRANSCRIBE: Record<Listener, (key: string, wav: Wav, signal: AbortSignal, hints: Hints) => Promise<string>> = {

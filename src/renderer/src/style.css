@@ -76,3 +76,11 @@ dialog li { display: flex; justify-content: space-between; align-items: center; 
 .good { color: #4fe3a5 !important; } .bad { color: #ffb45c !important; }
 
 dialog .words form { display: flex; gap: 8px; margin: 4px 0; } dialog .words form input { flex: 1; } dialog .words .good { color: var(--ok, #5fe0a0); }
+dialog .test { display: grid; gap: 8px; margin: 14px 0; justify-items: start; } dialog .test > b { font-size: 18px; font-weight: 600; } dialog .test p { margin: 0; } dialog .test > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+dialog #set-accent .words form { flex-wrap: wrap; } dialog #set-accent .words form input { min-width: 130px; }
+dialog .swatches.own { margin-bottom: 10px; } dialog .swatches[hidden] { display: none; } dialog .swatches.own > div { display: grid; } dialog .swatches.own > div > button + button { padding: 2px; font-size: 12px; color: var(--dim); }
+dialog .maker .colours { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0; } dialog .maker label { display: grid; justify-items: center; gap: 5px; font-size: 12.5px; }
+dialog .maker input[type='color'] { width: 46px; height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: 3px 10px; background: none; cursor: pointer; }
+dialog .maker .sample { width: 62px; height: 62px; border-radius: 50%; border: 9px solid var(--bg); outline: 2px solid var(--h); background: radial-gradient(circle at 38% 34%, #fff, var(--a) 26%, var(--b) 72%); }
+dialog .maker .buttons input { flex: 1; min-width: 150px; }
+dialog .maker > small, dialog .test small { color: var(--dim); font-size: 13px; }

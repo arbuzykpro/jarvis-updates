@@ -91,7 +91,7 @@ describe('tools', () => {
   it('loads every tool with a valid schema', () => {
     expect(box.specs().length).toBeGreaterThanOrEqual(20)
     for (const s of box.specs()) expect(s.parameters).toMatchObject({ type: 'object' })
-    expect(JSON.stringify(box.specs()).length).toBeLessThan(15_500)
+    expect(JSON.stringify(box.specs()).length).toBeLessThan(17_000)
   })
   it('rejects unknown tools and invalid input', async () => {
     expect((await go('run_shell', { cmd: 'x' })).error).toBeTruthy()

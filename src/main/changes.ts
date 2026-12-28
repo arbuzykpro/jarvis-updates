@@ -10,7 +10,7 @@ const without = (id: string) => <T extends { id: string }>(all: T[]): T[] => all
 const put = <T extends { id: string }>(all: T[], item: T): T[] => all.some((x) => x.id === item.id) ? all.map((x) => (x.id === item.id ? { ...x, ...item } : x)) : [...all, item]
 
 /** Carries out one change from a tab. Returns a reason when it is not possible. */
-export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'start' | 'stop'>, setTool: (name: string, on: boolean) => void): string | null {
+export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'start' | 'stop'>, setTool: (name: string, on: boolean) => void, clearUsage: () => void = () => {}): string | null {
   const createdAt = Date.now()
   switch (c.do) {
     case 'todo.add': data.todos.update((all) => [...all, { id: newId(), text: c.text, done: false, createdAt, ...(c.dueAt ? { dueAt: c.dueAt } : {}) }]); break
@@ -41,6 +41,7 @@ export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'st
     case 'habit.log': data.habits.update((all) => all.map((h) => (h.id === c.id ? logged(h, c.by, createdAt) : h))); break
     case 'habit.delete': data.habits.update(without(c.id)); break
     case 'conversation.clear': data.conversation.set([]); break
+    case 'usage.clear': clearUsage(); break
     case 'agent.run': return agents.start(c.id, c.task)
     case 'agent.stop': agents.stop(c.id); break
     case 'tool.set': setTool(c.id, c.on); break

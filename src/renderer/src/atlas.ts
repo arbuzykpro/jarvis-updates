@@ -3,6 +3,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { feature, mesh } from 'topojson-client'
 import type { MapStop, MapStory } from '../../shared/types'
 import { el } from './dom'
+import { LiveLayer } from './live-layer'
+import { seaAt, type LiveName } from '../../shared/live'
 import { Past, type PastLook } from './past'
 import { colour } from './theme'
 import worldUrl from './world.json?url'
@@ -146,6 +148,7 @@ export class Atlas {
   private removed = false
   private readonly watch: MutationObserver
   private readonly past: Past
+  private readonly now: LiveLayer
 
   /** `leave` is called when the user zooms out beyond the globe (true), or in beyond the ground. */
   constructor(root: HTMLElement, leave?: (out: boolean) => void) {
@@ -153,7 +156,8 @@ export class Atlas {
     const zoom = Number(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1
     this.map = new MapView({ container: this.box, style: style(), center: [20, 25], zoom: 1.3, attributionControl: false, pixelRatio: Math.min(2, devicePixelRatio * zoom), maxPitch: 65, minZoom: 0, maxZoom: 20, fadeDuration: 150 })
     this.past = new Past(this.map, pastLook, () => this.pause())
-    root.append(this.past.bar)
+    this.now = new LiveLayer(this.map, async (what) => { const r = await fetch(`${ORIGIN}/map/live/${what}`); if (!r.ok) throw new Error('offline'); return r.json() }, (lon, lat) => this.countries.find((c) => inside([lon, lat], c))?.properties.name ?? seaAt(lon, lat), () => this.pause())
+    root.append(this.past.bar, this.now.bar)
     this.ready = new Promise((done) => { this.map.once('style.load', () => done()) })
     void this.ready.then(() => this.outlines())
     for (const event of ['mousedown', 'wheel', 'touchstart'] as const) this.map.on(event, () => this.pause())
@@ -179,6 +183,7 @@ export class Atlas {
     clearTimeout(this.timer)
     cancelAnimationFrame(this.frame)
     this.watch.disconnect()
+    this.now.remove()
     this.map.remove()
   }
 
@@ -202,6 +207,7 @@ export class Atlas {
     this.source('countries').setData({ type: 'FeatureCollection', features: this.countries })
     this.source('borders').setData({ type: 'Feature', properties: {}, geometry: this.borders! })
     this.light()
+    this.now.draw()
   }
   private borders: ReturnType<typeof mesh> | null = null
   private source(id: string): GeoJSONSource { return this.map.getSource(id)! }
@@ -245,6 +251,9 @@ export class Atlas {
       this.timer = window.setTimeout(() => this.tour(0), FIRST_LOOK_MS)
     })
   }
+
+  /** What happens on the Earth right now. */
+  live(names: LiveName[]): void { void this.ready.then(() => { if (!this.removed) { this.pause(); this.past.go(null); this.now.show(names) } }) }
 
   private list(story: MapStory): void {
     const many = story.stops.length > 1

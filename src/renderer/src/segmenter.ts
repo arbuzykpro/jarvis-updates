@@ -12,7 +12,6 @@ const START_FRAMES = 3
 /** Interrupting needs a longer, clearer sound, so that a cough or leftover echo is not enough. */
 const BARGE_FRAMES = frames(280)
 const BARGE_RMS = 0.012
-const SILENCE = frames(600)
 const WAIT = frames(7000)
 const LONGEST = frames(40_000)
 const SHORTEST = frames(200)
@@ -22,6 +21,9 @@ const TAIL = frames(200)
 /** Decides where speech starts and ends, from one voice probability per 32 ms frame. */
 export class Segmenter {
   mode: SegmentMode = 'off'
+  private silence = frames(600)
+  /** How long a pause may last, in milliseconds, before the sentence counts as finished. */
+  set pause(ms: number) { this.silence = frames(ms) }
   private before: Float32Array[] = []
   private kept: Float32Array[] = []
   private speaking = false
@@ -63,7 +65,7 @@ export class Segmenter {
     }
     this.kept.push(frame)
     if (probability > STOP) { this.quiet = 0; this.voiced++ } else this.quiet++
-    return this.quiet >= SILENCE || this.kept.length >= LONGEST ? this.finish() : null
+    return this.quiet >= this.silence || this.kept.length >= LONGEST ? this.finish() : null
   }
 
   /** Ends the recording now. Too little speech counts as nothing said. */

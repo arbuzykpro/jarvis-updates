@@ -4,14 +4,16 @@ import type { Doc } from './document'
 import type { Habit } from './habits'
 import { LANG_CODES, type Lang } from './languages'
 import { PERSONALITY_NAMES, PRESET_IDS } from './style'
+import { ACCENT_NAMES, MAX_CORRECTIONS, PAUSE_NAMES } from './accent'
+import { HEX, MAX_THEMES, OWN_ID, THEMES } from './theme'
+import { MAX_LIMITS, type UsageLog } from './usage'
+import type { LiveName } from './live'
 
 export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai'] as const
 export const VOICE_NAMES = ['elevenlabs', 'fish'] as const
 export type AiName = (typeof AI_NAMES)[number]
 export type VoiceName = (typeof VOICE_NAMES)[number]
 export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
-export const THEMES = { arc: 'Arc Blue', gold: 'Mark Gold', emerald: 'Emerald', violet: 'Violet', aurora: 'Aurora', sunset: 'Sunset', crimson: 'Crimson', sakura: 'Sakura', nebula: 'Nebula', frost: 'Frost' } as const
-export type ThemeName = keyof typeof THEMES
 export type ServiceName = (typeof SERVICE_NAMES)[AiName | VoiceName] | 'network'
 
 /** Languages the user can choose to speak in. 'auto' lets the listening service work it out. */
@@ -45,8 +47,18 @@ export const settingsSchema = z.object({
   dailyBriefing: z.boolean(),
   /** Loudness of the small interface sounds. Zero is off. */
   sounds: z.number().min(0).max(1),
-  theme: z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]),
+  /** A built-in theme, or the id of one the user has made. */
+  theme: z.string().refine((t) => Object.hasOwn(THEMES, t) || OWN_ID.test(t)),
+  ownThemes: z.array(z.object({ id: z.string().regex(OWN_ID), name: z.string().trim().min(1).max(30), a: z.string().regex(HEX), b: z.string().regex(HEX), h: z.string().regex(HEX), bg: z.string().regex(HEX) })).max(MAX_THEMES),
   speechLanguage: z.enum(SPEECH_LANGUAGES),
+  accent: z.enum(ACCENT_NAMES),
+  /** Words that are regularly misheard, and what they should be. */
+  corrections: z.array(z.object({ heard: z.string().trim().min(1).max(80), meant: z.string().trim().min(1).max(80) })).max(MAX_CORRECTIONS),
+  /** How long he waits before he takes a sentence as finished. */
+  pause: z.enum(PAUSE_NAMES),
+  /** Counts how long each program is used. On this computer only. */
+  screenTime: z.boolean(),
+  screenLimits: z.array(z.object({ app: z.string().trim().min(1).max(80), minutes: z.number().int().min(1).max(1440) })).max(MAX_LIMITS),
   /** Whether JARVIS may look at the screen when asked. */
   screen: z.boolean(),
   /** Whether the user's paired iPhone may connect over the home network. */
@@ -90,7 +102,13 @@ export const defaultSettings: Settings = {
   dailyBriefing: true,
   sounds: 0.4,
   theme: 'arc',
+  ownThemes: [],
   speechLanguage: 'auto',
+  accent: 'none',
+  corrections: [],
+  pause: 'short',
+  screenTime: false,
+  screenLimits: [],
   screen: false,
   phone: false,
   control: false,
@@ -151,6 +169,8 @@ export interface Snapshot {
   system: { name: string; value: string }[]
   models: { name: string; model: string }[]
   forecast: Forecast | null
+  /** Seconds in each program, by day. Null where it cannot be counted. */
+  usage: UsageLog | null
 }
 
 const id = z.string().min(1).max(60)
@@ -175,6 +195,7 @@ export const changeSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('habit.log'), id, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ do: z.literal('habit.delete'), id }),
   z.object({ do: z.literal('conversation.clear') }),
+  z.object({ do: z.literal('usage.clear') }),
   z.object({ do: z.literal('agent.run'), id, task: text }),
   z.object({ do: z.literal('agent.stop'), id }),
   z.object({ do: z.literal('tool.set'), id, on: z.boolean() })
@@ -213,6 +234,8 @@ export type AppEvent =
   /** Opens the map with this story, or closes it with null. */
   | { type: 'map'; story: MapStory | null }
   | { type: 'scale'; ids: string[] }
+  /** Opens the map with what happens right now. */
+  | { type: 'live'; show: LiveName[] }
   | { type: 'alert' }
   | { type: 'mini'; on: boolean }
   | { type: 'update'; update: UpdateStatus }
@@ -266,6 +289,8 @@ export interface JarvisApi {
   listener(): Promise<string | null>
   sendText(text: string): void
   sendVoice(wav: ArrayBuffer): void
+  /** Only turns speech into text, to try out how well he understands. Nothing is answered or kept. */
+  hear(wav: ArrayBuffer): Promise<{ text: string } | { error: string }>
   /** Reports that everything of this turn has been played or shown. */
   played(turn: number): void
   /** Stops the current reply. `spoken` is how many sentences were actually heard. */

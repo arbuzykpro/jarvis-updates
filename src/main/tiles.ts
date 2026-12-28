@@ -1,3 +1,5 @@
+import { liveFile } from './live'
+
 /** The map's data, fetched here so that the window itself never talks to the internet. From OpenFreeMap: free, without a key. */
 const HOST = 'https://tiles.openfreemap.org'
 let template: Promise<string> | null = null
@@ -15,6 +17,8 @@ const tiles = () => (template ??= get(`${HOST}/planet`).then(async (r) => {
 /** Answers the window's requests below /map/, or null for anything else. */
 export async function mapFile(path: string): Promise<Response | null> {
   if (!path.startsWith('/map/')) return null
+  const live = await liveFile(path)
+  if (live) return live
   const tile = /^\/map\/t\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.pbf$/.exec(path)
   const font = /^\/map\/f\/(Noto(?:%20| )Sans(?:%20| )(?:Regular|Bold))\/(\d{1,5}-\d{1,5})\.pbf$/.exec(path)
   const past = /^\/map\/past\/([0-8])\/(\d{1,3})\/(\d{1,3})\.pbf$/.exec(path)

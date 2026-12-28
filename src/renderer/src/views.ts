@@ -6,14 +6,16 @@ import { type Change, type JarvisApi, type MapStory, type Schedule, type Service
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
 import type { World } from './world'
+import type { LiveName } from '../../shared/live'
+import { dayKey, findApp, ranked, setLimit, short, together, total, type UsageLog } from '../../shared/usage'
 import { MemoryMap } from './map'
 import { READABLE, readFile } from './reader'
 
-export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'weather', 'map', 'search'] as const
+export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'time', 'weather', 'map', 'search'] as const
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', weather: 'Weather', map: 'Map', search: 'Search' }
+const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', time: 'Screen time', weather: 'Weather', map: 'Map', search: 'Search' }
 
 interface Host {
   api: JarvisApi
@@ -54,7 +56,7 @@ export class Views {
   private readonly history: { cpu: number; ram: number }[] = []
   private drawGraphs: () => void = () => {}
   /** What the map shows. It stays until the next story. */
-  story: MapStory | { ids: string[] } | null = null
+  story: MapStory | { ids: string[] } | { live: LiveName[] } | null = null
   private atlas: World | null = null
   constructor(private readonly root: HTMLElement, private readonly host: Host) {}
 
@@ -424,9 +426,74 @@ export class Views {
     this.history.push({ cpu, ram })
     if (this.history.length > HISTORY) this.history.shift()
     if (this.current === 'system') this.drawGraphs()
+    if (this.current === 'time' && ++this.beats % 10 === 0) void this.refresh()
+  }
+  private beats = 0
+
+  private time(body: HTMLElement): (d: Snapshot) => void {
+    let back = 0
+    const top = el('div', { className: 'today' })
+    const week = el('div', { className: 'week' })
+    const apps = el('ul', { className: 'apps' })
+    const limits = el('ul')
+    const known = el('datalist', { id: 'known-apps' })
+    const app = this.input('Program, or empty for all', 'text', 80)
+    app.setAttribute('list', 'known-apps')
+    const minutes = el('input', { type: 'number', min: '1', max: '1440', placeholder: 'Minutes a day', ariaLabel: 'Minutes a day', required: true })
+    let log: UsageLog = {}
+    const set = async (patch: Partial<Settings>) => { await this.host.set(patch); await this.refresh() }
+    const form = this.form([app, minutes], 'Set limit', async () => {
+      const n = Math.round(Number(minutes.value))
+      if (!(n >= 1 && n <= 1440)) return false
+      const name = app.value.trim()
+      await set({ screenLimits: setLimit(this.host.settings().screenLimits, name ? findApp(log, name) ?? name : '*', n) })
+      return true
+    })
+    const start = button('Start counting', () => void set({ screenTime: true }), 'main')
+    const stop = button('Stop counting', () => void set({ screenTime: false }))
+    const wipe = twice('Delete all times', () => void this.change({ do: 'usage.clear' }))
+    const off = el('div', { className: 'off' }, el('p', {}, 'See how long you use each program, and get a reminder at a limit you choose. JARVIS notes only the name of the program in front, never what is in it, and keeps 30 days on this computer.'), start)
+    const on = el('div', { className: 'columns' }, el('div', {}, top, week, apps), el('div', {}, el('h3', {}, 'Daily limits'), form, known, limits, el('p', {}, 'He tells you once a day when a limit is reached. Nothing is closed or blocked.'), el('div', { className: 'bar' }, stop, wipe)))
+    body.append(off, on)
+    return (d) => {
+      const counting = this.host.settings().screenTime
+      off.hidden = counting && d.usage !== null
+      if (d.usage === null) { off.replaceChildren(el('p', {}, 'Screen time is counted on Windows only.')); on.hidden = true; return }
+      log = d.usage
+      const now = Date.now()
+      on.hidden = !counting && !Object.keys(log).length
+      stop.hidden = !counting
+      const today = log[dayKey(now, back)]
+      const label = back === 0 ? 'Today' : back === 1 ? 'Yesterday' : day(now - back * 86_400_000)
+      top.replaceChildren(el('b', {}, short(total(today))), el('span', {}, label), el('small', {}, `${short(total(together(log, now, 7)) / 7)} a day on average this week`))
+      const most = Math.max(3600, ...Array.from({ length: 7 }, (_, i) => total(log[dayKey(now, i)])))
+      week.replaceChildren(...Array.from({ length: 7 }, (_, n) => {
+        const i = 6 - n
+        const seconds = total(log[dayKey(now, i)])
+        const date = new Date(now)
+        date.setDate(date.getDate() - i)
+        const bar = el('i')
+        bar.style.height = `${Math.max(2, 100 * seconds / most)}%`
+        const b = el('button', { type: 'button', title: `${day(date.getTime())}: ${short(seconds)}`, onclick: () => { back = i; if (this.data) this.draw(this.data) } }, el('span', {}, bar), el('small', {}, date.toLocaleDateString('en-GB', { weekday: 'short' })))
+        b.ariaPressed = String(i === back)
+        return b
+      }))
+      const all = ranked(today).filter((a) => a.seconds >= 30).slice(0, 12)
+      apps.replaceChildren(...(all.length ? all.map((a) => {
+        const bar = el('i')
+        bar.style.width = `${Math.max(1, 100 * a.seconds / all[0]!.seconds)}%`
+        return el('li', {}, el('span', {}, a.app), el('div', {}, bar), el('b', {}, short(a.seconds)))
+      }) : [empty(back ? 'Nothing was counted on that day.' : 'Nothing yet. The first minutes appear here soon.')]))
+      known.replaceChildren(...ranked(together(log, now, 30)).map((a) => el('option', { value: a.app })))
+      const list = this.host.settings().screenLimits
+      limits.replaceChildren(...(list.length ? list.map((l) => {
+        const used = l.app === '*' ? total(log[dayKey(now)]) : log[dayKey(now)]?.[l.app] ?? 0
+        return item(l.app === '*' ? 'All programs' : l.app, `${short(used)} of ${short(l.minutes * 60)} today${used >= l.minutes * 60 ? ', reached' : ''}`, button('Remove', () => void set({ screenLimits: setLimit(list, l.app, null) })))
+      }) : [empty('No limits yet.')]))
+    }
   }
 
-  showStory(): void { if (this.story) { if ('ids' in this.story) this.atlas?.scale(this.story.ids); else this.atlas?.show(this.story) } }
+  showStory(): void { if (this.story) { if ('ids' in this.story) this.atlas?.scale(this.story.ids); else if ('live' in this.story) this.atlas?.live(this.story.live); else this.atlas?.show(this.story) } }
   /** The map follows what JARVIS says. */
   heard(text: string): void { this.atlas?.heard(text) }
   private map(body: HTMLElement): (d: Snapshot) => void {

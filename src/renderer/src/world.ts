@@ -3,6 +3,7 @@ import { Cosmos } from './cosmos'
 import { el } from './dom'
 import { SCALES, type Scale } from '../../shared/scale'
 import type { MapStory } from '../../shared/types'
+import type { LiveName } from '../../shared/live'
 import './world.css'
 
 const STOP_MS = 9000
@@ -71,6 +72,7 @@ export class World {
   }
 
   show(story: MapStory): void { this.halt(); this.ground().show(story) }
+  live(names: LiveName[]): void { this.halt(); this.ground().live(names) }
   /** Flies from one size or place in space to the next. */
   scale(ids: string[]): void {
     this.halt()
