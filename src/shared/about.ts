@@ -26,14 +26,16 @@ const GUIDE = readGuide(readmeFile)
 
 const COMMON = new Set('a about an and any are at be by can could do does for from get has have he help his how i if in is it its jarvis let make me my of off on or our please show so tell that the there this to turn up use used using want was we what when where which who why will with work works you your yourself'.split(' '))
 /** Words by their beginning, so that "reminders" also finds "reminder" and "pairing" finds "pair". */
-const stems = (text: string) => new Set((text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter((w) => !COMMON.has(w)).map((w) => w.length > 4 ? w.replace(/(?:ing|ers?|ed|es|s)$/, '') : w))
+const stems = (text: string) => new Set((text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? []).filter((w) => !COMMON.has(w)).map((w) => /^(?:phone|mobile)s?$/.test(w) ? 'iphone' : w).map((w) => w.length > 3 ? w.replace(/(?:ing|ers?|ed|es|e|s)$/, '') : w))
 
-/** The pieces that share the most words with the question. Rare words count more. */
-export function best<T>(items: T[], text: (item: T) => string, question: string, most: number): T[] {
+/** The pieces that share the most words with the question. Rare words count more, those only in the title less. */
+export function best<T>(items: T[], text: (item: T) => string, question: string, most: number, title: (item: T) => string = () => ''): T[] {
   const wanted = [...stems(question)]
-  const words = items.map((item) => stems(text(item)))
+  const inText = items.map((item) => stems(text(item)))
+  const inTitle = items.map((item) => stems(title(item)))
+  const words = inText.map((s, i) => new Set([...s, ...inTitle[i]!]))
   const worth = new Map(wanted.map((w) => [w, Math.log(1 + items.length / (1 + words.filter((s) => s.has(w)).length))]))
-  return items.map((item, i) => ({ item, i, score: wanted.reduce((n, w) => n + (words[i]!.has(w) ? worth.get(w)! : 0), 0) }))
+  return items.map((item, i) => ({ item, i, score: wanted.reduce((n, w) => n + worth.get(w)! * ((inText[i]!.has(w) ? 1 : 0) + (inTitle[i]!.has(w) ? 0.5 : 0)), 0) }))
     .filter((x) => x.score > 0).toSorted((a, b) => b.score - a.score || a.i - b.i).slice(0, most).map((x) => x.item)
 }
 
@@ -48,7 +50,7 @@ export function lookUpSelf(question: string): { version: string; guide: string[]
   const found = named.length ? named : [...new Set([...RELEASES.slice(0, 2), ...best(RELEASES, (r) => r.changes.join(' '), question, 3)])]
   return {
     version: VERSION,
-    guide: best(GUIDE, (g) => `${g.heading} ${g.text}`, question, 6).map((g) => `${g.heading}: ${g.text}`),
+    guide: best(GUIDE, (g) => g.text, question, 6, (g) => g.heading).map((g) => `${g.heading}: ${g.text}`),
     changelog: found.toSorted((a, b) => RELEASES.indexOf(a) - RELEASES.indexOf(b)),
     newest: RELEASES[0]!.version, oldest: RELEASES.at(-1)!.version
   }

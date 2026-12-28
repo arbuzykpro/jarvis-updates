@@ -2,6 +2,10 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.9.1 (2026-12-28)
+
+- He finds the right part of his guide more often, because "theme" and "themes" or "update" and "updates" now count as the same word, and so do "phone" and "iPhone".
+
 ## 1.9.0 (2026-12-28)
 
 - JARVIS knows himself: ask how something works, what he can do or where a setting is, and he looks it up in his own guide.

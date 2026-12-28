@@ -23,7 +23,8 @@ describe('what he knows about himself', () => {
   it.each([
     ['How do I pair my iPhone?', /Pair iPhone/], ['how do I use my phone as a remote', /touchpad/], ['Where do I put my API keys?', /Save and test/],
     ['How do habits work?', /Track a habit/], ['How do I talk to you or interrupt you?', /Shift\+J/], ['how do I search', /Ctrl\/Cmd\+F/], ['How do I make a backup?', /backup/i],
-    ['Who has your source code and how do I get something fixed?', /Claude has the code/], ['How do I use the interpreter?', /Interpret between/]
+    ['Who has your source code and how do I get something fixed?', /Claude has the code/], ['How do I use the interpreter?', /Interpret between/],
+    ['how do I change the theme', /ten colour themes/], ['how do I update you', /Check for updates/], ['how do I get a file onto my phone', /Send a file to my iPhone/], ['how do I turn off the wake word', /Hey Jarvis/]
   ])('finds the answer to "%s"', (question, answer) => expect(lookUpSelf(question).guide.join('\n')).toMatch(answer))
   it('finds a version by its number or by what changed', () => {
     expect(lookUpSelf('what changed in 1.7').changelog.map((r) => r.version)).toEqual(['1.7.0'])
