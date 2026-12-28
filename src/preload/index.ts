@@ -28,6 +28,12 @@ const api: JarvisApi = {
   openLink: (link) => ipcRenderer.send('link:open', link),
   windowAction: (action) => ipcRenderer.send('window:action', action),
   focus: () => ipcRenderer.send('focus'),
+  programs: () => ipcRenderer.invoke('programs'),
+  closeProgram: (process) => ipcRenderer.invoke('program:close', process),
+  clips: () => ipcRenderer.invoke('clips'),
+  clip: (action, id) => ipcRenderer.invoke('clip', { action, id }),
+  toured: (done) => ipcRenderer.send('toured', done),
+  quiet: (minutes) => ipcRenderer.send('quiet', minutes),
   backup: (action) => ipcRenderer.invoke('backup', action),
   phone: (action) => ipcRenderer.invoke('phone', action),
   onEvent: (listener) => void ipcRenderer.on('event', (_e, event: AppEvent) => listener(event))

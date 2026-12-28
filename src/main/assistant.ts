@@ -1,4 +1,5 @@
 import { streak, doneOn, habitLine, logged, saidHabit } from '../shared/habits'
+import { tr, UI_NAMES } from '../shared/language'
 import { VERSION } from '../shared/about'
 import { stylePrompt } from '../shared/style'
 import { findRoutine } from '../shared/routine'
@@ -80,8 +81,9 @@ export class Assistant {
   }
 
   /** Speaks a fixed line: the greeting, or a reminder that has come due. */
-  async say(line: string): Promise<void> {
-    if (this.busy) { this.announcements.push(line); return }
+  async say(english: string): Promise<void> {
+    if (this.busy) { this.announcements.push(english); return }
+    const line = tr(english, this.deps.settings().language)
     const turn = this.begin()
     this.deps.emit({ type: 'turn-start', turn: turn.id, source: 'system', userText: '' })
     try {
@@ -203,6 +205,7 @@ export class Assistant {
       '## Current situation',
       `Local time: ${new Date().toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' })} (${zone}). System: ${process.platform === 'darwin' ? 'macOS' : 'Windows'}.`,
       `Preferred form of address: "${this.deps.settings().address}".`,
+      ...(settings.language === 'en' ? [] : [`They use JARVIS in ${UI_NAMES[settings.language]}. Answer in that language unless they speak to you in another one.`]),
       `Their city: ${this.deps.settings().city || 'not set'}.`,
       ...(settings.screen && settings.control ? [] : [`Switched off in Settings, under General: ${[!settings.screen && '"May look at the screen"', !settings.control && '"May control the computer" (windows, clicking, typing and keys)'].filter(Boolean).join(' and ')}. If the user asks for one of these, say that they can switch it on there.`]),
       ...this.habits(),
@@ -251,7 +254,7 @@ export class Assistant {
   /** Carries out a routine step by step. Null means that it has steps only the AI can do. */
   private async routine({ steps }: Workflow, signal: AbortSignal, hasKey: boolean): Promise<string | null> {
     const { city, address } = this.deps.settings()
-    const read = (step: string) => { const found = understand(step, { now: Date.now(), city, address, waiting: false }); return found && !('tool' in found && found.tool === 'save_routine') ? found : null }
+    const read = (step: string) => { const found = understand(step, { now: Date.now(), city, address, waiting: false, language: this.deps.settings().language }); return found && !('tool' in found && found.tool === 'save_routine') ? found : null }
     const unknown = steps.filter((s) => !read(s))
     if (unknown.length && hasKey) return null
     const said: string[] = []
@@ -269,7 +272,8 @@ export class Assistant {
   }
 
   /** Speaks a finished reply and keeps both sides of the exchange. */
-  private async answer(turn: Turn, reply: string, source: TurnSource, goOn = false): Promise<void> {
+  private async answer(turn: Turn, english: string, source: TurnSource, goOn = false): Promise<void> {
+    const reply = tr(english, this.deps.settings().language)
     const voice = new VoiceQueue(turn, this.deps)
     new SentenceSplitter().push(`${reply}\n`).forEach((s) => voice.add(s))
     await voice.done()
@@ -278,7 +282,7 @@ export class Assistant {
     turn.saved = true
     this.lastReply = [...turn.sentences]
     this.deps.data.addLines({ role: 'user', content: turn.userText }, { role: 'assistant', content: reply })
-    this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: source === 'voice' && (goOn || /\?|yes or no/.test(reply)) })
+    this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: source === 'voice' && (goOn || /\?|yes or no/.test(english)) })
     this.startPlaying(turn)
     this.finish(turn)
   }
@@ -315,7 +319,7 @@ export class Assistant {
       await this.answer(turn, habitLine(next, now, habit.back), source)
       return
     }
-    const instant = byUser && !routine ? understand(userText, { now: Date.now(), city, address, waiting }) : null
+    const instant = byUser && !routine ? understand(userText, { now: Date.now(), city, address, waiting, language: this.deps.settings().language }) : null
     const quick = instant && await this.instantly(instant, signal, !!key)
     if (signal.aborted) return
     if (quick) { await this.answer(turn, quick, source, !!this.deps.interpreter?.pair()); return }

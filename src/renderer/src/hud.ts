@@ -1,4 +1,5 @@
 import type { HudData, ServiceCard, Todo } from '../../shared/types'
+import { locale } from './lang'
 import { el } from './dom'
 import { icon } from './icons'
 import type { Mark, Place, Wall } from './light'
@@ -12,11 +13,11 @@ const AGENTS: Record<string, string> = { coding: 'Coding', research: 'Research',
 const button = (act: string, attributes: string, inner: string) => `<button type="button" data-act="${act}" ${attributes}>${inner}</button>`
 const NAV: [string, string, string][] = [
   ['audio-lines', 'Home', 'view:home'], ['list-checks', 'Tasks', 'view:tasks'], ['calendar', 'Calendar', 'view:calendar'], ['message-square', 'Conversations', 'view:talks'],
-  ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['scan-text', 'Documents', 'view:documents'], ['languages', 'Interpreter', 'view:interpreter'], ['bot', 'Agents', 'view:agents'], ['workflow', 'Workflows', 'view:workflows'], ['wrench', 'Tools', 'view:tools'],
-  ['map', 'Map', 'view:map'], ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['hourglass', 'Screen time', 'view:time'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
+  ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['scan-text', 'Documents', 'view:documents'], ['languages', 'Interpreter', 'view:interpreter'], ['bot', 'Agents', 'view:agents'], ['workflow', 'Shortcuts', 'view:workflows'], ['wrench', 'Tools', 'view:tools'],
+  ['map', 'Map', 'view:map'], ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['hourglass', 'Screen time', 'view:time'], ['clipboard-list', 'Clipboard', 'view:clips'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
 ]
 const WINDOW = [['mute', 'mic', 'Mute (Ctrl+M)'], ['window:mini', 'picture-in-picture-2', 'Small orb'], ['window:minimize', 'minus', 'Minimise'], ['fullscreen', 'maximize', 'Full screen (F11)'], ['window:close', 'x', 'Hide to the tray']] as const
-const CHIPS = [['briefing', 'Brief me'], ['focus', 'Start focus'], ['type', 'Type to me'], ['view:tasks:new', 'New task'], ['view:calendar:new', 'New reminder']] as const
+const CHIPS = [['briefing', 'Brief me'], ['focus', 'Start focus'], ['quiet', 'Quiet mode'], ['type', 'Type to me'], ['view:tasks:new', 'New task'], ['view:calendar:new', 'New reminder']] as const
 const METERS = [['cpu', 'Processor'], ['ram', 'Memory'], ['disk', 'Disk']] as const
 const panel = (id: string, title: string, act: string, body: string) => `<section class="panel" id="p-${id}" aria-label="${title}">${button(act, 'class="head"', `<h2>${title}</h2>${icon('chevron-right')}`)}${body}</section>`
 
@@ -28,7 +29,7 @@ ${panel('todo', 'To do', 'view:tasks', '<ul id="todo"></ul>')}
 ${panel('system', 'This computer', 'view:system', METERS.map(([id, label]) => `<div class="meter"><span>${label}</span><i id="${id}-bar"></i><b id="${id}"></b></div>`).join(''))}
 ${panel('agents', 'Agents', 'view:agents', `<ul>${Object.entries(AGENTS).map(([id, name]) => `<li>${button(`agent:${id}`, '', `<i class="dot" id="dot-${id}"></i>${name}<small id="a-${id}">Ready</small>`)}</li>`).join('')}</ul>`)}
 <p id="voice-state" role="status"></p>
-<div id="chips">${CHIPS.map(([act, label]) => button(act, act === 'focus' ? 'id="focus"' : '', label)).join('')}</div>
+<div id="chips">${CHIPS.map(([act, label]) => button(act, act === 'focus' || act === 'quiet' ? `id="${act}"` : '', label)).join('')}</div>
 <section class="panel" id="view" hidden></section>`
 
 export class Hud {
@@ -40,6 +41,7 @@ export class Hud {
   services: ServiceCard[] = []
   private upcoming: HudData['upcoming'] = []
   private focus: HudData['focus'] = null
+  quiet: HudData['quiet'] = null
   private state = ''
   private shownTodos = ''
 
@@ -78,9 +80,10 @@ export class Hud {
     if (!home) return { x: 38 * this.zoom, y: 38 * this.zoom, r: 13 * this.zoom, dial: false }
     return { x: innerWidth / 2, y: innerHeight * 0.395, r: Math.min(innerHeight * 0.195, innerWidth * 0.125), dial: true }
   }
-  /** How much of the focus session is left, 1 to 0, or null. */
+  /** How much of the quiet time or the focus session is left, 1 to 0, or null. */
   focusLeft(): number | null {
-    return this.focus && this.home ? Math.max(0, (this.focus.until - Date.now()) / (this.focus.until - this.focus.from)) : null
+    const now = this.quiet ?? this.focus
+    return now && this.home ? Math.max(0, (now.until - Date.now()) / (now.until - now.from)) : null
   }
 
   private set(id: string, value: string): void {
@@ -90,19 +93,21 @@ export class Hud {
 
   private tick(): void {
     const now = new Date()
-    this.set('clock', now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))
-    this.set('date', now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))
+    this.set('clock', now.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }))
+    this.set('date', now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))
     const from = new Date().setHours(0, 0, 0, 0)
     const to = new Date(from).setDate(new Date(from).getDate() + 1)
     this.marks = this.upcoming.filter((e) => e.dueAt >= from && e.dueAt < to).map((e) => {
       const at = new Date(e.dueAt)
-      return { hour: at.getHours() + at.getMinutes() / 60, past: e.done || e.dueAt < Date.now(), text: e.text === 'timer' ? 'Timer' : e.text, time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }
+      return { hour: at.getHours() + at.getMinutes() / 60, past: e.done || e.dueAt < Date.now(), text: e.text === 'timer' ? 'Timer' : e.text, time: at.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) }
     })
     if (this.focus && this.focus.until < Date.now()) this.focus = null
+    if (this.quiet && this.quiet.until < Date.now()) this.quiet = null
     const left = this.focus ? Math.ceil((this.focus.until - Date.now()) / 1000) : 0
-    document.body.classList.toggle('focus', !!this.focus && this.home)
+    document.body.classList.toggle('focus', !!(this.focus || this.quiet) && this.home)
     this.set('focus', this.focus ? 'End focus' : 'Start focus')
-    this.set('voice-state', this.focus && this.state === 'Tap me to talk' ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : this.state)
+    this.set('quiet', this.quiet ? 'End quiet mode' : 'Quiet mode')
+    this.set('voice-state', this.quiet ? `Quiet until ${new Date(this.quiet.until).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}` : this.focus && this.state === 'Tap me to talk' ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left` : this.state)
   }
 
   /** Every value here is measured or stored. Nothing is made up. */
@@ -125,6 +130,7 @@ export class Hud {
     this.services = d.services
     this.upcoming = d.upcoming
     this.focus = d.focus
+    this.quiet = d.quiet
     this.tick()
   }
 
@@ -133,10 +139,10 @@ export class Hud {
     const key = JSON.stringify(open)
     if (key === this.shownTodos) return
     this.shownTodos = key
-    const when = (at: number) => at < Date.now() ? 'Overdue' : new Date(at).toDateString() === new Date().toDateString() ? 'Today' : new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    const when = (at: number) => at < Date.now() ? 'Overdue' : new Date(at).toDateString() === new Date().toDateString() ? 'Today' : new Date(at).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
     this.text.get('todo')!.replaceChildren(...(open.length ? open.slice(0, 4).map((t) => {
       const tick = el('button', { type: 'button', className: 'tick', ariaLabel: `Done: ${t.text}`, onclick: () => { tick.classList.add('on'); done(t) } })
-      return el('li', {}, tick, el('span', {}, t.text), ...(t.dueAt ? [el('small', { className: t.dueAt < Date.now() ? 'late' : '' }, when(t.dueAt))] : []))
+      return el('li', {}, tick, el('span', { translate: false }, t.text), ...(t.dueAt ? [el('small', { className: t.dueAt < Date.now() ? 'late' : '' }, when(t.dueAt))] : []))
     }) : [el('li', { className: 'none' }, 'Your list is clear.')]))
     this.layout()
   }

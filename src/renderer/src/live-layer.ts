@@ -1,4 +1,5 @@
 import { Marker, type CanvasSource, type GeoJSONSource, type Map as MapView } from 'maplibre-gl'
+import { locale } from './lang'
 import { LIVE, LIVE_TEXT, stationAt, sunAt, sunHeight, type Fix, type LiveName, type Quake } from '../../shared/live'
 import { el } from './dom'
 import { colour } from './theme'
@@ -168,7 +169,7 @@ export class LiveLayer {
   private tell(): void {
     const parts: string[] = []
     const now = this.on.has('station') ? this.now() : null
-    if (now) parts.push(`ISS: over ${this.over(now.lon, now.lat)}, ${Math.round(now.altitude)} km up, ${Math.round(now.speed).toLocaleString('en-GB')} km/h`)
+    if (now) parts.push(`ISS: over ${this.over(now.lon, now.lat)}, ${Math.round(now.altitude)} km up, ${Math.round(now.speed).toLocaleString(locale())} km/h`)
     if (this.picked) parts.push(this.picked)
     else if (this.on.has('quakes') && this.quakes.length) parts.push(`${this.quakes.length} earthquakes in the last day. Strongest: ${this.quakes[0]!.size.toFixed(1)}, ${this.quakes[0]!.place}`)
     if (this.trouble && (this.on.has('station') || this.on.has('quakes'))) parts.push(this.trouble)

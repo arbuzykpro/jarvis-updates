@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { UI_LANGUAGES } from './language'
 import { REPEATS, type Repeat } from './repeat'
 import type { Doc } from './document'
 import type { Habit } from './habits'
@@ -50,6 +51,7 @@ export const settingsSchema = z.object({
   /** A built-in theme, or the id of one the user has made. */
   theme: z.string().refine((t) => Object.hasOwn(THEMES, t) || OWN_ID.test(t)),
   ownThemes: z.array(z.object({ id: z.string().regex(OWN_ID), name: z.string().trim().min(1).max(30), a: z.string().regex(HEX), b: z.string().regex(HEX), h: z.string().regex(HEX), bg: z.string().regex(HEX) })).max(MAX_THEMES),
+  language: z.enum(UI_LANGUAGES),
   speechLanguage: z.enum(SPEECH_LANGUAGES),
   accent: z.enum(ACCENT_NAMES),
   /** Words that are regularly misheard, and what they should be. */
@@ -61,6 +63,10 @@ export const settingsSchema = z.object({
   screenLimits: z.array(z.object({ app: z.string().trim().min(1).max(80), minutes: z.number().int().min(1).max(1440) })).max(MAX_LIMITS),
   /** Whether JARVIS may look at the screen when asked. */
   screen: z.boolean(),
+  /** Tells the user when memory runs short. */
+  guard: z.boolean(),
+  /** Keeps what the user copies, encrypted and on this computer only. */
+  clips: z.boolean(),
   /** Whether the user's paired iPhone may connect over the home network. */
   phone: z.boolean(),
   /** Whether JARVIS may use other programs' windows: clicking, typing and pressing keys. */
@@ -103,6 +109,7 @@ export const defaultSettings: Settings = {
   sounds: 0.4,
   theme: 'arc',
   ownThemes: [],
+  language: 'en',
   speechLanguage: 'auto',
   accent: 'none',
   corrections: [],
@@ -110,6 +117,8 @@ export const defaultSettings: Settings = {
   screenTime: false,
   screenLimits: [],
   screen: false,
+  guard: true,
+  clips: false,
   phone: false,
   control: false,
   remote: false,
@@ -142,6 +151,9 @@ export interface Suggestion { id: string; text: string; createdAt: number; repla
 /** `say` holds the phrases that start it. */
 export interface Workflow { id: string; name: string; steps: string[]; say?: string[]; schedule?: Schedule; lastRun?: number }
 export const workflowPrompt = (w: Workflow): string => `Run my workflow "${w.name}". Carry out every step in order with your tools, then report briefly.\n${w.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
+/** A program and all the memory its processes use. */
+export interface Program { name: string; process: string; mb: number; window: boolean }
+export interface Clip { id: string; text: string; at: number }
 export interface ChatLine { role: 'user' | 'assistant'; content: string; at?: number }
 export interface Agent {
   id: string; name: string; description: string; example: string; tools: string[]
@@ -218,6 +230,8 @@ export interface HudData {
   weather: { place: string; celsius: number; sky: string } | null
   /** The running focus session. */
   focus: { from: number; until: number } | null
+  /** The running quiet time. */
+  quiet: { from: number; until: number } | null
   /** The newest memories and notes, and which of them belong together. */
   stars: { count: number; links: [number, number][] }
 }
@@ -230,13 +244,18 @@ export type AppEvent =
   | { type: 'ignored' }
   /** `voiceOnly` means the reply carries on as text. */
   | { type: 'error'; kind: ErrorKind; message: string; voiceOnly?: boolean }
-  | { type: 'notice'; message: string; action?: 'restart' | 'settings'; snooze?: string }
+  | { type: 'notice'; message: string; action?: 'restart' | 'settings' | 'programs'; snooze?: string }
   /** Opens the map with this story, or closes it with null. */
   | { type: 'map'; story: MapStory | null }
   | { type: 'scale'; ids: string[] }
   /** Opens the map with what happens right now. */
   | { type: 'live'; show: LiveName[] }
   | { type: 'alert' }
+  /** Asks how long he should be quiet. */
+  | { type: 'ask-quiet' }
+  /** Opens the clipboard history with this search. */
+  | { type: 'clips'; search: string }
+  | { type: 'clips-changed' }
   | { type: 'mini'; on: boolean }
   | { type: 'update'; update: UpdateStatus }
   | { type: 'settings'; settings: Settings }
@@ -254,6 +273,8 @@ export interface InitData {
   shortcutError: string | null
   update: UpdateStatus
   listener: string | null
+  /** Someone new, who gets the welcome tour. */
+  tour: boolean
 }
 
 export interface PhoneStatus { on: boolean; error: string | null; lastSeen: number }
@@ -314,6 +335,17 @@ export interface JarvisApi {
   windowAction(action: 'minimize' | 'close' | 'fullscreen' | 'mini'): void
   /** Starts a focus session, or ends the running one. */
   focus(): void
+  /** The welcome tour was finished or closed. */
+  toured(done: boolean): void
+  /** Starts a quiet time of this many minutes, or ends it with null. */
+  quiet(minutes: number | null): void
+  /** What uses the most memory right now. */
+  programs(): Promise<Program[]>
+  /** Asks a program to close. Returns what happened. */
+  closeProgram(process: string): Promise<string>
+  /** What the user has copied. Null when it is not kept. */
+  clips(): Promise<Clip[] | null>
+  clip(action: 'copy' | 'delete' | 'clear', id: string): Promise<void>
   /** Saves, restores or clears the user's data. Returns what to tell the user. */
   backup(action: 'save' | 'restore' | 'clear'): Promise<string>
   /** Shows the pairing code, makes a new one, switches the connection off, or only asks how it is. */

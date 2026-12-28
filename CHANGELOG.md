@@ -2,6 +2,15 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.11.0 (2026-12-28)
+
+- Quiet mode: press the button, choose how long, and he is silent and shows no pop-ups. Afterwards he tells you what you missed. You can also say "quiet mode for 45 minutes" or "quiet mode until 10:30".
+- Languages: the buttons, his fixed lines and clear commands also work in Ukrainian, German and Spanish. Choose one in Settings, under General.
+- Welcome tour: on the first start he introduces himself and helps with keys, microphone and iPhone. You find it again in Settings, under General.
+- Performance guard: he warns you when memory runs short, says which programs use the most, and you can close them in the tab This computer.
+- Clipboard history: find texts you copied in the last 7 days. It is off until you switch it on, stays encrypted on this computer, and leaves out passwords he recognises.
+- Voice shortcuts: the Workflows tab is now called Shortcuts, with ready ideas and a list of steps to choose from. Say "what are my shortcuts" or "delete the shortcut game time".
+
 ## 1.10.1 (2026-12-28)
 
 - When the graphics card drops out, the window stays dark and readable. Before, the background turned white.

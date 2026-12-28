@@ -5,7 +5,7 @@ import { defineTool } from '../toolbox'
 
 export default defineTool({
   name: 'save_routine',
-  description: 'Save steps that run when the user says a phrase of theirs. Only when they ask. Replaces a routine of the same name.',
+  description: 'Save a voice shortcut: steps that run when the user says a phrase. Only when they ask. Replaces one of the same name.',
   input: z.object({
     name: z.string().trim().min(1).max(80),
     say: z.array(z.string().trim().min(2).max(60)).min(1).max(5).describe('Phrases that start it'),

@@ -63,9 +63,16 @@ Left | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 1500
 if ((Left).Count) { 'refused' } else { 'closed' }`
 
+/** Asks the windows of this process to close, for a button the user has pressed twice. */
+export async function closeProcess(process: string): Promise<string> {
+  const app = (await runningApps()).find((a) => a.process === process && a.window)
+  if (!app) throw new Error('It is not open any more, or has no window')
+  return closeOutcome(app.name, await powershell(ASK, { JARVIS_PID: String(app.pid), JARVIS_NAME: app.process })).said
+}
+
 export default defineTool({
   name: 'close_app',
-  description: 'Close a running application. Normally it is asked politely, so it can offer to save work. Use force only when that did not work or the user asks to kill or force it. Needs confirmation. The result says whether it really closed.',
+  description: 'Close a running application. Use force only when closing did not work or the user asks for it. Needs confirmation. The result says whether it really closed.',
   input: z.object({ name: z.string().min(1).max(100), force: z.boolean().optional() }),
   async run({ name, force = false }) {
     const found = chooseApp(await runningApps(), name, force)

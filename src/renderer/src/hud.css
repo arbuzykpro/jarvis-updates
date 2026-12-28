@@ -9,7 +9,7 @@
 
 /* Sections, with their names when the pointer is there */
 #menu { position: absolute; left: 0; top: 0; bottom: 0; width: 76px; display: flex; flex-direction: column; padding: 74px 12px 8px; overflow: clip; z-index: 3; transition: width 0.22s, background 0.22s, opacity 0.6s; }
-#menu:hover, #menu:has(:focus-visible) { width: 208px; background: linear-gradient(90deg, var(--solid) 70%, color-mix(in srgb, var(--solid) 88%, transparent)); transition-delay: 0.12s, 0.12s, 0s; }
+#menu:hover, #menu:has(:focus-visible) { width: 244px; background: linear-gradient(90deg, var(--solid) 70%, color-mix(in srgb, var(--solid) 88%, transparent)); transition-delay: 0.12s, 0.12s, 0s; }
 #menu button { position: relative; flex: 0 1 43px; min-height: 0; display: flex; align-items: center; gap: 18px; width: 100%; padding: 0 16px; overflow: clip; border: 0; border-radius: 3px 14px; background: none; color: var(--dim); text-align: left; white-space: nowrap; }
 #menu span { opacity: 0; transition: opacity 0.2s; }
 #menu:hover span, #menu:has(:focus-visible) span { opacity: 1; }
@@ -49,8 +49,8 @@
 /* Below him */
 #voice-state { position: absolute; left: 50%; bottom: 134px; transform: translateX(-50%); margin: 0; color: var(--dim); font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 [data-mood='listening'] #voice-state { color: var(--h); }
-#chips { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); display: flex; gap: 7px; }
-#chips button { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 3px 15px; background: var(--soft); white-space: nowrap; font-size: 14px; transition: background 0.2s; } #chips button:hover { background: color-mix(in srgb, var(--a) 22%, transparent); }
+#chips { position: absolute; left: 50%; bottom: 62px; width: 520px; flex-wrap: wrap; justify-content: center; transform: translateX(-50%); display: flex; gap: 6px; }
+#chips button { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 3px 15px; background: var(--soft); white-space: nowrap; font-size: 14px; transition: background 0.2s; } #chips button:hover { background: color-mix(in srgb, var(--a) 22%, transparent); }
 body:is([data-mood='speaking'], [data-mood='thinking'], .typing, .said) #chips { opacity: 0; pointer-events: none; }
 body:is(.typing, .said) #voice-state { opacity: 0; }
 
@@ -145,3 +145,5 @@ body.dropping::after { content: 'Drop it, and ask me about it'; position: fixed;
 #view .apps li { display: grid; grid-template-columns: minmax(90px, 170px) 1fr 84px; gap: 12px; align-items: center; } #view .apps li.empty { display: block; } #view .apps span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #view .apps div { height: 7px; border-radius: 4px; background: var(--soft); } #view .apps i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--b), var(--a)); } #view .apps b { text-align: right; font-weight: 500; font-size: 14px; color: var(--dim); }
 #view .off { max-width: 560px; } #view .off[hidden], #view .columns[hidden] { display: none; }
 #view .off { margin-bottom: 22px; } #view form input[type='number'] { flex: 0 0 142px; }
+#view .ideas { flex-wrap: wrap; }
+#view [hidden] { display: none; }

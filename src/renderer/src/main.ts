@@ -6,7 +6,9 @@ import { Hud } from './hud'
 import type { FromWorker, MicMode } from './listen.worker'
 import { Microphone } from './mic'
 import { icon } from './icons'
+import { setLanguage } from './lang'
 import { Player } from './player'
+import { askQuiet } from './quiet'
 import { SettingsPanel } from './settings-panel'
 import { Sounds } from './sounds'
 import { Stage, type Mood } from './stage'
@@ -128,6 +130,7 @@ function listen(quietly = false): void {
   void setMic('listen')
 }
 function muted(): void {
+  if (hud.quiet) { notice(`Quiet mode is on, ${data.settings.address}. You can still type to me.`, { label: 'End quiet mode', run: () => api.quiet(null) }); return }
   notice(`I'm muted at the moment, ${data.settings.address}.`, { label: 'Unmute', run: () => void api.updateSettings({ muted: false }) })
 }
 /** Whether running out of time without speech deserves a remark. */
@@ -182,7 +185,7 @@ function onEvent(event: AppEvent): void {
       break
     case 'notice': {
       const text = event.snooze
-      notice(event.message, text ? { label: 'Snooze 10 min', run: () => void api.change({ do: 'reminder.add', text, dueAt: Date.now() + 600_000 }).then(() => notice('I will bring it back in 10 minutes.')) } : event.action ?? false, event.action === 'restart' || !!text)
+      notice(event.message, text ? { label: 'Snooze 10 min', run: () => void api.change({ do: 'reminder.add', text, dueAt: Date.now() + 600_000 }).then(() => notice('I will bring it back in 10 minutes.')) } : event.action ?? false, event.action === 'restart' || event.action === 'programs' || !!text)
       break
     }
     case 'scale':
@@ -198,6 +201,9 @@ function onEvent(event: AppEvent): void {
       else if (views.current === 'map') show('home')
       break
     case 'alert': chime('alert'); break
+    case 'clips': show('clips', event.search); break
+    case 'clips-changed': if (views.current === 'clips') void views.refresh(); break
+    case 'ask-quiet': askQuiet((minutes) => api.quiet(minutes)); break
     case 'mini': setMini(event.on); break
     case 'update': data.update = event.update; views.updated(); panel.updated(); break
     case 'turn-start':
@@ -255,6 +261,7 @@ function applySettings(): void {
   stage.intensity = data.settings.animationIntensity
   sounds.volume = data.settings.sounds
   void sounds.setSpeaker(data.settings.speakerId)
+  setLanguage(data.settings.language)
   if (applyTheme(data.settings.theme, data.settings.ownThemes)) stage.recolour()
   if (!data.settings.subtitles) hideSubtitles(0)
 }
@@ -298,14 +305,14 @@ function hideSubtitles(delay: number): void {
 }
 let noticeTimer = 0
 interface Action { label: string; run: () => void }
-const ACTIONS = { settings: { label: 'Settings', run: () => void openSettings('keys') }, restart: { label: 'Restart now', run: () => api.installUpdate() } } satisfies Record<string, Action>
+const ACTIONS = { settings: { label: 'Settings', run: () => void openSettings('keys') }, restart: { label: 'Restart now', run: () => api.installUpdate() }, programs: { label: 'Show', run: () => show('system') } } satisfies Record<string, Action>
 let noticeAction: Action = ACTIONS.settings
-function notice(text: string, action: boolean | 'settings' | 'restart' | Action = false, sticky = false): void {
+function notice(text: string, action: boolean | keyof typeof ACTIONS | Action = false, sticky = false): void {
   const box = $('notice')
   box.querySelector('p')!.textContent = text
   const button = box.querySelector('button')!
   button.hidden = !action
-  noticeAction = typeof action === 'object' ? action : ACTIONS[action === 'restart' ? 'restart' : 'settings']
+  noticeAction = typeof action === 'object' ? action : ACTIONS[typeof action === 'string' ? action : 'settings']
   button.textContent = noticeAction.label
   box.hidden = false
   clearTimeout(noticeTimer)
@@ -364,6 +371,7 @@ function onHud(act: string): void {
   else if (kind === 'fullscreen') api.windowAction('fullscreen')
   else if (act === 'window:mini') api.windowAction('mini')
   else if (kind === 'focus') api.focus()
+  else if (kind === 'quiet') { if (hud.quiet) api.quiet(null); else askQuiet((minutes) => api.quiet(minutes)) }
   else if (kind === 'mute') void api.updateSettings({ muted: !data.settings.muted }).then(({ settings }) => notice(settings.muted ? `I'm muted, ${settings.address}. Reminders still appear on the screen.` : `I'm listening again, ${settings.address}.`))
   else if (kind === 'briefing' || kind === 'weather' || kind === 'review') { player.stop(); void setMic('off', true); setMood('thinking'); api.tell(kind) }
 }
@@ -477,7 +485,8 @@ async function start(): Promise<void> {
   rest()
   api.ready()
   const missing = missingKeys()
-  if (missing.length) notice(`Still needed: ${missing.join(', ')}.`, true, true)
+  if (data.tour) void panel.tour((done) => api.toured(done))
+  else if (missing.length) notice(`Still needed: ${missing.join(', ')}.`, true, true)
   else if (data.settings.muted) muted()
   else if (data.shortcutError) notice(data.shortcutError, true)
 }

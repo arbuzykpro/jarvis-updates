@@ -19,7 +19,7 @@ import type { ToolBox } from './toolbox'
 import { fetchWeather } from './tools/get_weather'
 import type { Updates } from './updates'
 
-interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; settings: () => Settings; visible: () => boolean; emit: (event: AppEvent) => void }
+interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; quiet: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; settings: () => Settings; visible: () => boolean; emit: (event: AppEvent) => void }
 
 const WEATHER_EVERY = 20 * 60_000
 const WEATHER_RETRY = 60_000
@@ -189,7 +189,7 @@ export class HudSource {
         memories: data.memories.get().length, todos: data.todos.get().filter((t) => !t.done).length, tools: tools.specs().length,
         exchanges: data.conversation.get().filter((l) => l.role === 'user').length, turns: assistant.answered, toolCalls: tools.calls + agents.calls,
         ai: keys.has(ai) && !health.has(SERVICE_NAMES[ai]), voice: keys.has(voice) && keys.has(VOICE_ID[voice]) && !health.has(SERVICE_NAMES[voice]), listening: listeners(ai, voice, keys).length > 0,
-        muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + agents.revision + this.own, focus: this.s.focus.running, stars: this.constellation(),
+        muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + agents.revision + this.own, focus: this.s.focus.running, quiet: this.s.quiet.running, stars: this.constellation(),
         upcoming, agents: agents.list().map(({ id, status }) => ({ id, status })), feed: buildFeed(this.facts()).slice(0, 6), services: this.services(), weather: this.weather
       }
     })

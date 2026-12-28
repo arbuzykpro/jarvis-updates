@@ -38,7 +38,8 @@ Clear English commands are carried out on this computer at once, for free: "set 
 
 - **Reminders** can repeat daily, on weekdays or weekly, and offer a 10-minute snooze.
 - **Focus Mode** counts down (25 minutes by default) and keeps reminders and finished agents for afterwards. Timers still ring.
-- **Routines:** say "When I say good night, set the volume to 10 and pause the music", or write one in the Workflows tab. Clear steps run without a key.
+- **Quiet mode** is for a lesson, a meeting or sleep: press the button on the home screen and choose how long, or say "quiet mode for 45 minutes" or "quiet mode until 10:30". He is silent and shows no pop-ups, not even for timers, and afterwards tells you what you missed.
+- **Voice shortcuts (routines):** say "When I say good night, set the volume to 10 and pause the music", or write one in the Shortcuts tab, where you find ready ideas and a list of steps. Say "what are my shortcuts" or "delete the shortcut good night". Clear steps run without a key.
 - **Personality:** in the Memory tab, choose the classic butler, dry humour or a strict coach, and ready-made wishes such as "Short and friendly" or "Step by step". They shape answers from the AI, not fixed lines.
 - **Habits:** "Track a habit called drink water", then simply say "I drank water". The Tasks tab shows streaks and the last two weeks. No key needed.
 - **Evening review:** say "evening review" to hear what you finished, what is left and what tomorrow brings. Put it in a routine with a time to hear it every evening. No key needed.
@@ -46,7 +47,7 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Interpreter:** "Interpret between English and Polish". He translates both ways until you say "stop interpreting".
 - **Accent:** in Settings, under Accent, choose the accent you speak with. He then expects its typical mix-ups and works out what you mean. The test shows how many words he understands, a longer pause stops him from cutting you off, and under **Misheard words** you can say once what he always gets wrong. If you choose an accent while the speech language is Automatic, it changes to English.
 - **Screen time** (Windows): press **Start counting** in the Screen time tab to see how long you use each program. Then ask "How long was I on my computer today?" or say "Limit Steam to 1 hour a day". At a limit he tells you once; nothing is closed. He notes only the name of the program in front, keeps 30 days on this computer, and does not count when you are away.
-- **Workflows** can run by themselves at a set time while JARVIS is open or in the tray. Steps he cannot do by himself use the AI key. If the computer was off for more than two hours after that time, the run is skipped.
+- **Shortcuts** can run by themselves at a set time while JARVIS is open or in the tray. Steps he cannot do by himself use the AI key. If the computer was off for more than two hours after that time, the run is skipped.
 - **Daily briefing** is spoken once a day, at the first start or unlock. Turn it off in Settings.
 - **Memory suggestions:** when you mention a lasting fact, JARVIS may suggest it in the Memory tab. Nothing is kept until you press **Remember**. Passwords and card numbers are never suggested.
 - **Memory** shows a map of memories and notes. Those that share words are joined.
@@ -55,6 +56,13 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Control the computer** (Windows) is off until you allow it in Settings. JARVIS can then list and arrange windows, read what is in them, click, type and press shortcuts. He asks before Enter, Delete, Alt+F4 and buttons such as Send, Buy or Delete. He never types into terminals, and Windows keeps him out of programs that run as administrator. This needs an AI key.
 - **Closing programs:** he checks whether it really closed and says so if not. "Force close Notepad" ends it completely, after asking.
 - **Settings** also holds ten colour themes, a theme maker, interface sounds, and **Your data** for saving and restoring a backup, or clearing everything he knows. A backup never contains keys, but it is not encrypted.
+
+## Languages, tour, memory guard and clipboard
+
+- **Languages:** Settings, General, Language changes the buttons, his fixed lines and the clear commands to Ukrainian, German or Spanish. English commands always work. Tool descriptions, the changelog and facts on the map stay English. The language you speak to him in is a separate setting, under Talking.
+- **Welcome tour:** he introduces himself on the first start. Settings, General, "Show the welcome tour" opens it again.
+- **Performance guard:** he warns you when memory stays nearly full. Ask "what is using my memory", or open the tab This computer, where you can close a program after confirming. Switch the warning off in Settings, under General.
+- **Clipboard history:** off until you switch it on in the Clipboard tab. It keeps up to 100 copied texts for 7 days, encrypted, on this computer only, and no AI sees them. Texts that look like passwords, codes or card numbers are left out, but he may not recognise every one. Say "show my clipboard" or "find the link I copied".
 
 ## Updates
 

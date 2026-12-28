@@ -1,0 +1,205 @@
+Program, or empty for all|Програма, або порожньо для всіх|Programm, oder leer für alle|Programa, o vacío para todos
+Minutes a day|Хвилин на день|Minuten am Tag|Minutos al día
+Set limit|Встановити ліміт|Limit setzen|Fijar límite
+Start counting|Почати відлік|Zählen starten|Empezar a contar
+Stop counting|Зупинити відлік|Zählen beenden|Dejar de contar
+Delete all times|Стерти весь час|Alle Zeiten löschen|Borrar todos los tiempos
+See how long you use each program, and get a reminder at a limit you choose. JARVIS notes only the name of the program in front, never what is in it, and keeps 30 days on this computer.|Дізнайтеся, скільки часу йде на кожну програму, і отримуйте нагадування про ліміт. JARVIS записує лише назву активної програми, ніколи її вміст, і зберігає 30 днів на цьому комп'ютері.|Sehen Sie, wie lange Sie jedes Programm nutzen, mit Hinweis bei Ihrem Limit. JARVIS merkt sich nur den Namen des vorderen Programms, nie den Inhalt, und behält 30 Tage auf diesem Computer.|Vea cuánto usa cada programa, con aviso al llegar a su límite. JARVIS anota solo el nombre del programa en primer plano, nunca su contenido, y guarda 30 días en este ordenador.
+Daily limits|Денні ліміти|Tageslimits|Límites diarios
+He tells you once a day when a limit is reached. Nothing is closed or blocked.|Він каже раз на день, коли ліміт вичерпано. Нічого не закривається й не блокується.|Er sagt einmal am Tag Bescheid, wenn ein Limit erreicht ist. Nichts wird geschlossen oder gesperrt.|Avisa una vez al día al alcanzar un límite. No cierra ni bloquea nada.
+Screen time is counted on Windows only.|Екранний час рахується лише у Windows.|Bildschirmzeit gibt es nur unter Windows.|El tiempo de pantalla solo se cuenta en Windows.
+{} a day on average this week|{} на день у середньому цього тижня|{} am Tag im Wochenschnitt|{} al día de media esta semana
+Nothing was counted on that day.|Того дня нічого не рахувалося.|An dem Tag wurde nichts gezählt.|Ese día no se contó nada.
+Nothing yet. The first minutes appear here soon.|Поки порожньо. Перші хвилини скоро з'являться.|Noch nichts. Die ersten Minuten erscheinen bald.|Nada aún. Los primeros minutos aparecerán pronto.
+All programs|Усі програми|Alle Programme|Todos los programas
+Remove|Прибрати|Entfernen|Quitar
+No limits yet.|Лімітів ще немає.|Noch keine Limits.|Aún no hay límites.
+{} h {} min|{} год {} хв|{} Std. {} Min.|{} h {} min
+{} h|{} год|{} Std.|{} h
+{} min|{} хв|{} Min.|{} min
+less than a minute|менше хвилини|unter einer Minute|menos de un minuto
+Find a place, a planet, an atom…|Знайти місце, планету, атом…|Ort, Planet, Atom suchen…|Busque un lugar, un planeta, un átomo…
+The map could not start. This computer may lack 3D graphics.|Мапа не запустилася. Можливо, на комп'ютері немає 3D-графіки.|Die Karte startet nicht. Vielleicht fehlt 3D-Grafik.|El mapa no arranca. Quizá falte gráfica 3D.
+Change the city|Змінити місто|Stadt ändern|Cambiar la ciudad
+Forecast by Open-Meteo.|Прогноз від Open-Meteo.|Vorhersage von Open-Meteo.|Pronóstico de Open-Meteo.
+No forecast yet. Set your city, and check that this computer is online.|Прогнозу ще немає. Вкажіть місто й перевірте інтернет.|Noch keine Vorhersage. Stadt wählen und Internet prüfen.|Aún no hay pronóstico. Indique su ciudad y compruebe la conexión.
+{}, feels like {}°. Humidity {}%, wind {} km/h.|{}, відчувається як {}°. Вологість {}%, вітер {} км/год.|{}, gefühlt {}°. Luftfeuchte {} %, Wind {} km/h.|{}, sensación de {}°. Humedad {}%, viento {} km/h.
+Rain {}%|Дощ {}%|Regen {} %|Lluvia {}%
+Task|Завдання|Aufgabe|Tarea
+Reminder, {}|Нагадування, {}|Erinnerung, {}|Recordatorio, {}
+You said|Ви сказали|Sie sagten|Usted dijo
+Ask JARVIS: {}|Запитати JARVIS: {}|JARVIS fragen: {}|Preguntar a JARVIS: {}
+Nothing stored matches. Press Enter to ask JARVIS.|У записах нічого не знайдено. Натисніть Enter, щоб запитати JARVIS.|Nichts gefunden. Mit Enter fragen Sie JARVIS.|Nada guardado coincide. Pulse Intro para preguntar a JARVIS.
+Type to search your tasks, reminders, notes, memories, conversations and tools.|Шукайте в завданнях, нагадуваннях, нотатках, спогадах, розмовах та інструментах.|Durchsuchen Sie Aufgaben, Erinnerungen, Notizen, Gespräche und Werkzeuge.|Busque en tareas, recordatorios, notas, recuerdos, conversaciones y herramientas.
+Updates work in the installed app.|Оновлення працюють у встановленій програмі.|Updates gibt es in der installierten App.|Las actualizaciones funcionan en la app instalada.
+No update repository is set yet.|Репозиторій оновлень ще не вказано.|Noch kein Update-Repository.|Aún no hay repositorio de actualizaciones.
+Looks for new versions by himself.|Він сам шукає нові версії.|Er sucht selbst nach neuen Versionen.|Busca versiones nuevas por sí mismo.
+Checking…|Перевіряю…|Prüfe…|Comprobando…
+Up to date.|Найновіша версія.|Aktuell.|Al día.
+Downloading version {}: {}%.|Завантажую версію {}: {}%.|Lade Version {}: {} %.|Descargando la versión {}: {}%.
+Version {} is ready to install.|Версія {} готова до встановлення.|Version {} ist bereit.|La versión {} está lista.
+Version {}|Версія {}|Version {}|Versión {}
+Anthropic. Paid by use. It cannot hear, so another key does the listening.|Anthropic. Оплата за використання. Не чує, тож слухає інший ключ.|Anthropic. Bezahlt nach Nutzung. Kann nicht hören, das macht ein anderer Schlüssel.|Anthropic. Pago por uso. No oye, así que escucha otra clave.
+Very fast, with a free tier.|Дуже швидкий, є безкоштовний рівень.|Sehr schnell, mit Gratis-Stufe.|Muy rápido, con nivel gratuito.
+Google. Has a free tier.|Google. Є безкоштовний рівень.|Google. Mit Gratis-Stufe.|Google. Con nivel gratuito.
+Paid by use.|Оплата за використання.|Bezahlt nach Nutzung.|Pago por uso.
+Get a {} key|Отримати ключ {}|{}-Schlüssel holen|Obtener clave de {}
+Get an {} key|Отримати ключ {}|{}-Schlüssel holen|Obtener clave de {}
+{} API key|API-ключ {}|{}-API-Schlüssel|Clave API de {}
+{} (key saved)|{} (ключ збережено)|{} (Schlüssel gespeichert)|{} (clave guardada)
+Not set|Не задано|Nicht gesetzt|Sin definir
+Set in .env|Задано в .env|In .env gesetzt|Definida en .env
+Saved, encrypted|Збережено, зашифровано|Gespeichert, verschlüsselt|Guardada, cifrada
+Hello, I am JARVIS|Вітаю, я JARVIS|Hallo, ich bin JARVIS|Hola, soy JARVIS
+I am your assistant on this computer. I set reminders, keep your tasks and notes, open and control programs, answer questions and much more.|Я ваш помічник на цьому комп'ютері. Я ставлю нагадування, веду завдання й нотатки, відкриваю програми й керую ними, відповідаю на запитання та багато іншого.|Ich bin Ihr Assistent auf diesem Computer. Ich erinnere Sie, führe Aufgaben und Notizen, öffne und bediene Programme, beantworte Fragen und mehr.|Soy su asistente en este ordenador. Pongo recordatorios, llevo sus tareas y notas, abro y manejo programas, respondo preguntas y mucho más.
+Setting me up takes about five minutes. You can skip any page and come back later in Settings.|Налаштування займе близько п'яти хвилин. Будь-яку сторінку можна пропустити й повернутися в Налаштуваннях.|Die Einrichtung dauert etwa fünf Minuten. Jede Seite lässt sich überspringen und später in den Einstellungen nachholen.|Configurarme lleva unos cinco minutos. Puede saltar cualquier página y volver desde Ajustes.
+How to address you|Як до вас звертатися|Anrede|Cómo dirigirme a usted
+For example sir, boss or your name.|Наприклад, сер, шеф або ваше ім'я.|Zum Beispiel Sir, Chef oder Ihr Name.|Por ejemplo señor, jefe o su nombre.
+My mind and my voice|Мій розум і мій голос|Mein Verstand und meine Stimme|Mi mente y mi voz
+To think and speak I use online services, and each needs a key from you. A key is a long password for one service. Groq and Gemini have free tiers.|Щоб думати й говорити, я користуюся онлайн-сервісами, і кожному потрібен ваш ключ. Ключ — це довгий пароль для одного сервісу. Groq і Gemini мають безкоштовні рівні.|Zum Denken und Sprechen nutze ich Online-Dienste, und jeder braucht einen Schlüssel von Ihnen, ein langes Passwort für einen Dienst. Groq und Gemini haben Gratis-Stufen.|Para pensar y hablar uso servicios en línea, y cada uno necesita una clave suya: una contraseña larga para un servicio. Groq y Gemini tienen niveles gratuitos.
+Choose a service, press “Get a key”, copy the key there and paste it here. Without keys I still do timers, reminders, tasks and other clear commands.|Виберіть сервіс, натисніть «Отримати ключ», скопіюйте ключ і вставте тут. Без ключів я все одно веду таймери, нагадування, завдання й чіткі команди.|Wählen Sie einen Dienst, holen Sie dort den Schlüssel und fügen Sie ihn hier ein. Ohne Schlüssel gehen Timer, Erinnerungen, Aufgaben und klare Befehle trotzdem.|Elija un servicio, obtenga allí la clave y péguela aquí. Sin claves sigo con temporizadores, recordatorios, tareas y órdenes claras.
+Talking to me|Як зі мною говорити|Mit mir sprechen|Hablar conmigo
+Wake words|Слова активації|Aktivierungswörter|Palabras de activación
+Say “Hey Jarvis” and I start listening. Until then, nothing leaves this computer.|Скажіть “Hey Jarvis”, і я почну слухати. До того нічого не залишає цей комп'ютер.|Sagen Sie “Hey Jarvis”, dann höre ich zu. Vorher verlässt nichts diesen Computer.|Diga “Hey Jarvis” y empiezo a escuchar. Hasta entonces nada sale de este ordenador.
+Microphone|Мікрофон|Mikrofon|Micrófono
+Speaker|Динамік|Lautsprecher|Altavoz
+Talk shortcut|Клавіші для розмови|Tastenkürzel zum Sprechen|Atajo para hablar
+Works in every program. You can change it in Settings.|Працює в кожній програмі. Можна змінити в Налаштуваннях.|Geht in jedem Programm. In den Einstellungen änderbar.|Funciona en cualquier programa. Se cambia en Ajustes.
+Your iPhone|Ваш iPhone|Ihr iPhone|Su iPhone
+Try one of these:|Спробуйте щось із цього:|Probieren Sie eines davon:|Pruebe una de estas:
+Set a timer for 10 minutes|Постав таймер на 10 хвилин|Stelle einen Timer auf 10 Minuten|Pon un temporizador de 10 minutos
+Remind me tomorrow at 8 am to take my bag|Нагадай мені завтра о 8:00 взяти сумку|Erinnere mich morgen um 8:00 an die Tasche|Recuérdame mañana a las 8:00 coger la mochila
+Open YouTube|Відкрий YouTube|Öffne YouTube|Abre YouTube
+Quiet mode for an hour|Тихий режим на годину|Ruhemodus für eine Stunde|Modo silencio durante una hora
+When I say game time, open Prism Launcher and set the volume to 40|Коли я кажу час гри, відкрий Prism Launcher і постав гучність на 40|Wenn ich Spielzeit sage, öffne Prism Launcher und stelle die Lautstärke auf 40|Cuando diga hora de jugar, abre Prism Launcher y pon el volumen al 40
+What can you do?|Що ти вмієш?|Was kannst du?|¿Qué sabes hacer?
+You find this tour again in Settings, under General.|Цю екскурсію можна знову відкрити в Налаштуваннях, розділ «Загальне».|Diese Tour finden Sie in den Einstellungen unter „Allgemein“.|Encontrará esta visita en Ajustes, en General.
+Next|Далі|Weiter|Siguiente
+Back|Назад|Zurück|Atrás
+Skip the tour|Пропустити|Überspringen|Saltar
+System default|Системний|Systemstandard|Predeterminado
+Not connected|Не під'єднано|Nicht verbunden|No conectado
+Paste here|Вставте тут|Hier einfügen|Pegar aquí
+Paste a new one to replace it|Вставте новий, щоб замінити|Neuen einfügen, um ihn zu ersetzen|Pegue otra para sustituirla
+Those were not saved. Check that each one was copied completely, without spaces.|Не збережено. Перевірте, чи скопійовано повністю й без пробілів.|Nicht gespeichert. Bitte vollständig und ohne Leerzeichen kopieren.|No se guardaron. Compruebe que se copiaron enteras y sin espacios.
+Remove these keys|Видалити ці ключі|Diese Schlüssel entfernen|Quitar estas claves
+AI|ШІ|KI|IA
+Voice|Голос|Stimme|Voz
+Find a voice ID|Знайти ID голосу|Stimmen-ID finden|Buscar un ID de voz
+{} turns your speech into text|{} перетворює мовлення на текст|{} wandelt Sprache in Text um|{} convierte su voz en texto
+Add one of these keys and listening works|Додайте один із ключів, і я чутиму|Mit einem dieser Schlüssel kann er hören|Añada una de estas claves y podrá oír
+Chosen by itself from the keys you have saved, whichever AI you pick.|Вибирається автоматично зі збережених ключів.|Wird automatisch aus Ihren Schlüsseln gewählt.|Se elige solo entre las claves guardadas.
+Save and test|Зберегти й перевірити|Speichern und testen|Guardar y probar
+GitHub repository|Репозиторій GitHub|GitHub-Repository|Repositorio de GitHub
+The public repository that holds the installers. New versions are installed from there, so use only your own.|Публічний репозиторій з інсталяторами. Нові версії беруться звідти, тож вказуйте лише власний.|Das öffentliche Repository mit den Installern. Neue Versionen kommen von dort, also nur Ihr eigenes nutzen.|El repositorio público con los instaladores. Las versiones nuevas vienen de ahí: use solo el suyo.
+Saved.|Збережено.|Gespeichert.|Guardado.
+Updates are off.|Оновлення вимкнено.|Updates sind aus.|Actualizaciones desactivadas.
+Write it as name/repository.|Пишіть як ім'я/репозиторій.|Als Name/Repository schreiben.|Escríbalo como nombre/repositorio.
+Create a repository|Створити репозиторій|Repository anlegen|Crear un repositorio
+What's new|Що нового|Neuigkeiten|Novedades
+Click, then press the keys you want.|Клацніть і натисніть потрібні клавіші.|Klicken, dann die Tasten drücken.|Haga clic y pulse las teclas.
+Automatic|Автоматично|Automatisch|Automático
+Language|Мова|Sprache|Idioma
+The language of the buttons and of his fixed lines. Clear commands work in it too. English always works.|Мова кнопок і готових фраз. Чіткі команди теж нею працюють. Англійська працює завжди.|Die Sprache der Knöpfe und festen Sätze. Klare Befehle gehen auch darin. Englisch geht immer.|El idioma de los botones y de sus frases fijas. Las órdenes claras también funcionan en él. El inglés siempre vale.
+Talking|Розмова|Sprechen|Conversación
+Speech language|Мова мовлення|Sprechsprache|Idioma al hablar
+The language you speak to him in. Choosing it helps him understand you. Keep Automatic if you switch between languages.|Мова, якою ви з ним говорите. Вибір допомагає йому розуміти. Залиште «Автоматично», якщо перемикаєтеся між мовами.|Die Sprache, in der Sie mit ihm reden. Die Wahl hilft ihm. „Automatisch“, wenn Sie wechseln.|El idioma en que le habla. Elegirlo ayuda. Deje Automático si alterna idiomas.
+He starts listening when he hears one of them. They are recognised on this computer; nothing is sent until then.|Він починає слухати, коли чує одне з них. Розпізнавання відбувається на цьому комп'ютері; до того нічого не надсилається.|Er hört zu, sobald eines fällt. Erkannt wird auf diesem Computer; vorher wird nichts gesendet.|Empieza a escuchar al oír una. Se reconocen en este ordenador; antes no se envía nada.
+Wake word sensitivity|Чутливість слова активації|Empfindlichkeit|Sensibilidad de activación
+Interrupt by speaking|Перебивати голосом|Durch Sprechen unterbrechen|Interrumpir hablando
+Turn this off if he ever interrupts himself through your speakers.|Вимкніть, якщо він перебиває сам себе через динаміки.|Ausschalten, falls er sich über die Lautsprecher selbst unterbricht.|Desactívelo si se interrumpe solo por los altavoces.
+Listen after a question|Слухати після запитання|Nach einer Frage zuhören|Escuchar tras una pregunta
+Voice volume|Гучність голосу|Stimmlautstärke|Volumen de la voz
+Interface sounds|Звуки інтерфейсу|Töne|Sonidos
+Mute JARVIS|Вимкнути звук JARVIS|JARVIS stumm schalten|Silenciar JARVIS
+He neither listens nor speaks. Ctrl+M does the same.|Він не слухає й не говорить. Те саме робить Ctrl+M.|Er hört nicht zu und spricht nicht. Strg+M macht dasselbe.|Ni escucha ni habla. Ctrl+M hace lo mismo.
+Your own word, for example “Wake up”|Власне слово, наприклад «Прокинься»|Eigenes Wort, zum Beispiel „Wach auf“|Su palabra, por ejemplo «Despierta»
+New wake word|Нове слово активації|Neues Aktivierungswort|Nueva palabra
+Teach him|Навчити|Beibringen|Enseñar
+JARVIS is muted. Unmute him first, below.|JARVIS вимкнено. Спершу ввімкніть звук нижче.|JARVIS ist stumm. Erst unten einschalten.|JARVIS está silenciado. Actívelo primero abajo.
+JARVIS is muted. Unmute him first, above.|JARVIS вимкнено. Спершу ввімкніть звук вище.|JARVIS ist stumm. Erst oben einschalten.|JARVIS está silenciado. Actívelo primero arriba.
+He already knows that word. Remove it first to teach it again.|Він уже знає це слово. Спершу приберіть його.|Das Wort kennt er schon. Erst entfernen.|Ya conoce esa palabra. Quítela primero.
+Say “{}” now, the way you will call him ({} of 3).|Скажіть «{}» так, як кликатимете його ({} з 3).|Sagen Sie jetzt „{}“, so wie Sie ihn rufen ({} von 3).|Diga ahora «{}» como lo llamará ({} de 3).
+I heard nothing.|Я нічого не почув.|Ich habe nichts gehört.|No he oído nada.
+That was too short or too long. Two or three syllables work best.|Закоротко або задовго. Найкраще два-три склади.|Zu kurz oder zu lang. Zwei bis drei Silben sind ideal.|Demasiado corto o largo. Mejor dos o tres sílabas.
+That sounded different from before.|Прозвучало не так, як раніше.|Das klang anders als vorher.|Sonó distinto a antes.
+Good.|Добре.|Gut.|Bien.
+The microphone is not available. Check that it is connected and allowed.|Мікрофон недоступний. Перевірте під'єднання й дозвіл.|Das Mikrofon ist nicht verfügbar. Anschluss und Erlaubnis prüfen.|El micrófono no está disponible. Compruebe conexión y permiso.
+He could not learn it. Try a longer word in a quiet room.|Не вдалося вивчити. Спробуйте довше слово в тихій кімнаті.|Er konnte es nicht lernen. Längeres Wort in ruhigem Raum versuchen.|No pudo aprenderla. Pruebe una más larga en silencio.
+Done. Close the settings and say “{}”.|Готово. Закрийте налаштування й скажіть «{}».|Fertig. Einstellungen schließen und „{}“ sagen.|Listo. Cierre los ajustes y diga «{}».
+He learns your voice, so others may need to teach him too. If he reacts too often, lower the sensitivity.|Він вивчає ваш голос, тож іншим, можливо, теж треба його навчити. Якщо реагує зачасто, зменште чутливість.|Er lernt Ihre Stimme; andere müssen es ihm evtl. auch beibringen. Reagiert er zu oft, Empfindlichkeit senken.|Aprende su voz; otros quizá deban enseñarle también. Si reacciona demasiado, baje la sensibilidad.
+Your own words|Ваші власні слова|Eigene Wörter|Sus palabras
+Your data|Ваші дані|Ihre Daten|Sus datos
+Memories, notes, tasks, reminders, workflows and conversation, in one file. Keys are never included.|Спогади, нотатки, завдання, нагадування, команди й розмова в одному файлі. Ключів там немає.|Erinnerungen, Notizen, Aufgaben, Kurzbefehle und Gespräch in einer Datei. Schlüssel sind nie dabei.|Recuerdos, notas, tareas, recordatorios, atajos y conversación en un archivo. Nunca incluye claves.
+Save a backup|Зберегти копію|Sicherung speichern|Guardar copia
+Restore a backup|Відновити копію|Sicherung laden|Restaurar copia
+Clear data|Стерти дані|Daten löschen|Borrar datos
+Pair iPhone|Під'єднати iPhone|iPhone koppeln|Vincular iPhone
+Switch off|Вимкнути|Ausschalten|Apagar
+Lock out paired phones|Від'єднати всі телефони|Gekoppelte Handys sperren|Bloquear teléfonos vinculados
+Get Tailscale|Завантажити Tailscale|Tailscale holen|Obtener Tailscale
+Open Tailscale|Відкрити Tailscale|Tailscale öffnen|Abrir Tailscale
+Check again|Перевірити ще раз|Erneut prüfen|Comprobar otra vez
+Send a file|Надіслати файл|Datei senden|Enviar un archivo
+Open received files|Відкрити отримані файли|Empfangene Dateien öffnen|Abrir archivos recibidos
+Do not send|Не надсилати|Nicht senden|No enviar
+Waiting for your iPhone: {}. Open JARVIS there.|Чекає на ваш iPhone: {}. Відкрийте там JARVIS.|Wartet auf Ihr iPhone: {}. Öffnen Sie dort JARVIS.|Esperando a su iPhone: {}. Abra allí JARVIS.
+Up to 200 MB each. Files from your iPhone land in Downloads, in the folder JARVIS. Nothing is opened by itself.|До 200 МБ кожен. Файли з iPhone потрапляють у Завантаження, папка JARVIS. Нічого не відкривається само.|Je bis 200 MB. Dateien vom iPhone landen in Downloads im Ordner JARVIS. Nichts öffnet sich von selbst.|Hasta 200 MB cada uno. Los del iPhone van a Descargas, carpeta JARVIS. Nada se abre solo.
+Not set up. The phone only works on the same Wi-Fi.|Не налаштовано. Телефон працює лише в тій самій мережі Wi-Fi.|Nicht eingerichtet. Geht nur im selben WLAN.|Sin configurar. Solo funciona en la misma Wi-Fi.
+Tailscale is installed, but nobody is signed in on this computer.|Tailscale встановлено, але вхід на комп'ютері не виконано.|Tailscale ist installiert, aber nicht angemeldet.|Tailscale está instalado, pero sin sesión iniciada.
+Tailscale is installed, but not connected on this computer.|Tailscale встановлено, але не під'єднано на комп'ютері.|Tailscale ist installiert, aber nicht verbunden.|Tailscale está instalado, pero no conectado.
+This computer is ready. Your iPhone is not in your Tailscale network yet.|Комп'ютер готовий. Вашого iPhone ще немає в мережі Tailscale.|Der Computer ist bereit. Ihr iPhone fehlt noch im Tailscale-Netz.|El ordenador está listo. Su iPhone aún no está en su red Tailscale.
+Ready. Your iPhone can reach this computer from any network.|Готово. iPhone дістанеться комп'ютера з будь-якої мережі.|Bereit. Ihr iPhone erreicht den Computer aus jedem Netz.|Listo. Su iPhone llega a este ordenador desde cualquier red.
+Ready on this computer. Tailscale is not connected on your iPhone right now.|На комп'ютері готово. На iPhone Tailscale зараз не під'єднано.|Hier bereit. Auf dem iPhone ist Tailscale gerade nicht verbunden.|Listo aquí. Tailscale no está conectado en su iPhone.
+Install Tailscale, which is free, here and on your iPhone. Then sign in to the same account on both.|Встановіть безкоштовний Tailscale тут і на iPhone. Увійдіть в один обліковий запис на обох.|Installieren Sie das kostenlose Tailscale hier und auf dem iPhone, mit demselben Konto.|Instale Tailscale, gratuito, aquí y en su iPhone, con la misma cuenta.
+Open Tailscale and sign in. Use the same account on your iPhone.|Відкрийте Tailscale й увійдіть. На iPhone — той самий запис.|Tailscale öffnen und anmelden. Auf dem iPhone dasselbe Konto.|Abra Tailscale e inicie sesión. Use la misma cuenta en su iPhone.
+Open Tailscale and connect it.|Відкрийте Tailscale і під'єднайте.|Tailscale öffnen und verbinden.|Abra Tailscale y conéctelo.
+Install Tailscale from the App Store on your iPhone and sign in to the same account.|Встановіть Tailscale з App Store на iPhone й увійдіть у той самий запис.|Tailscale aus dem App Store aufs iPhone laden und mit demselben Konto anmelden.|Instale Tailscale desde la App Store en su iPhone con la misma cuenta.
+The phone learns the way by itself the next time it is connected at home. This computer must be on and awake, with JARVIS running.|Телефон сам запам'ятає шлях під час наступного з'єднання вдома. Комп'ютер має бути ввімкнений, а JARVIS запущений.|Das Handy lernt den Weg bei der nächsten Verbindung zu Hause. Der Computer muss an sein und JARVIS laufen.|El teléfono aprende el camino la próxima vez que se conecte en casa. El ordenador debe estar encendido con JARVIS abierto.
+Off. No phone can connect.|Вимкнено. Жоден телефон не під'єднається.|Aus. Kein Handy kann sich verbinden.|Apagado. Ningún teléfono puede conectarse.
+On. Your iPhone was last heard at {}.|Увімкнено. iPhone озивався о {}.|An. Ihr iPhone meldete sich zuletzt um {}.|Activo. Última señal de su iPhone: {}.
+On. Waiting for your iPhone.|Увімкнено. Чекаю на iPhone.|An. Warte auf Ihr iPhone.|Activo. Esperando a su iPhone.
+Show the code|Показати код|Code zeigen|Mostrar el código
+Pairing code|Код з'єднання|Kopplungscode|Código de vinculación
+Copying did not work|Не вдалося скопіювати|Kopieren ging nicht|No se pudo copiar
+Copy the code as text|Копіювати код як текст|Code als Text kopieren|Copiar el código como texto
+On your iPhone, open JARVIS, then PC, and tap “Scan code”. Both must be on the same Wi-Fi, or connected with Tailscale. If Windows asks about the firewall, allow private networks.|На iPhone відкрийте JARVIS, потім PC і торкніться «Сканувати код». Обидва мають бути в одній мережі Wi-Fi або з'єднані через Tailscale. Якщо Windows запитає про брандмауер, дозвольте приватні мережі.|Öffnen Sie JARVIS auf dem iPhone, dann PC, und tippen Sie auf „Code scannen“. Beide im selben WLAN oder über Tailscale verbunden. Fragt Windows nach der Firewall, private Netze erlauben.|En su iPhone abra JARVIS, luego PC, y toque «Escanear código». Ambos en la misma Wi-Fi o con Tailscale. Si Windows pregunta por el firewall, permita redes privadas.
+Whoever has this code can control this computer, so show it to nobody.|Хто має цей код, може керувати комп'ютером, тож нікому його не показуйте.|Wer diesen Code hat, kann den Computer steuern. Zeigen Sie ihn niemandem.|Quien tenga este código puede controlar el ordenador: no lo muestre a nadie.
+That did not work. Please try again.|Не вийшло. Спробуйте ще раз.|Das ging nicht. Bitte noch einmal.|No funcionó. Inténtelo de nuevo.
+Your iPhone can control this computer and share memories, notes, tasks and reminders with it, while JARVIS is running here.|iPhone може керувати цим комп'ютером і ділитися спогадами, нотатками, завданнями й нагадуваннями, поки тут працює JARVIS.|Ihr iPhone kann diesen Computer steuern und Erinnerungen, Notizen und Aufgaben teilen, solange JARVIS hier läuft.|Su iPhone puede controlar este ordenador y compartir recuerdos, notas, tareas y recordatorios mientras JARVIS esté abierto aquí.
+Use my iPhone as a remote|iPhone як пульт|iPhone als Fernbedienung|Usar mi iPhone como mando
+Off until you allow it. The paired iPhone can then move the mouse, click and type here, like a touchpad and keyboard. Whoever holds your unlocked iPhone can do that too.|Вимкнено, доки ви не дозволите. Тоді iPhone зможе рухати мишу, клацати й друкувати тут. Це зможе й кожен, хто тримає ваш розблокований iPhone.|Aus, bis Sie es erlauben. Dann kann das iPhone hier Maus und Tastatur bedienen. Das kann auch jeder, der Ihr entsperrtes iPhone hält.|Apagado hasta que lo permita. Entonces el iPhone podrá mover el ratón, hacer clic y escribir aquí. También quien tenga su iPhone desbloqueado.
+Away from home|Поза домом|Unterwegs|Fuera de casa
+Files|Файли|Dateien|Archivos
+Name of your theme|Назва вашої теми|Name Ihres Designs|Nombre de su tema
+Main|Основний|Haupt|Principal
+Second|Другий|Zweite|Segundo
+Highlight|Акцент|Akzent|Acento
+Background|Тло|Hintergrund|Fondo
+My theme {}|Моя тема {}|Mein Design {}|Mi tema {}
+You have {} themes. Delete one first.|У вас {} тем. Спершу видаліть одну.|Sie haben {} Designs. Erst eines löschen.|Tiene {} temas. Elimine uno primero.
+{} is saved and in use.|{} збережено й увімкнено.|{} ist gespeichert und aktiv.|{} está guardado y en uso.
+Make your own|Створити власну|Eigenes Design|Cree el suyo
+Surprise me|Здивуй мене|Überrasch mich|Sorpréndame
+Save and use|Зберегти й увімкнути|Speichern und nutzen|Guardar y usar
+Or describe it to JARVIS: “Make a theme like a sunset over Tokyo”. Colours that would be hard to read are adjusted.|Або опишіть її JARVIS: «Зроби тему як захід сонця над Токіо». Нечитабельні кольори він підправить.|Oder beschreiben Sie es JARVIS: „Mach ein Design wie ein Sonnenuntergang über Tokio“. Schlecht lesbare Farben werden angepasst.|O descríbaselo a JARVIS: «Haz un tema como un atardecer en Tokio». Los colores difíciles de leer se ajustan.
+Or say “Make a theme like a sunset over Tokyo”. Colours that would be hard to read are adjusted.|Або скажіть: «Зроби тему як захід сонця над Токіо». Нечитабельні кольори він підправить.|Oder: „Mach ein Design wie ein Sonnenuntergang über Tokio“. Schlecht lesbare Farben werden angepasst.|O diga: «Haz un tema como un atardecer en Tokio». Los colores difíciles de leer se ajustan.
+General|Загальне|Allgemein|General
+City for the weather|Місто для погоди|Stadt für das Wetter|Ciudad para el tiempo
+Focus session, minutes|Фокус, хвилин|Fokus, Minuten|Enfoque, minutos
+Colours|Кольори|Farben|Colores
+Daily briefing|Щоденний огляд|Täglicher Überblick|Resumen diario
+Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.|Раз на день, коли ви вперше запускаєте JARVIS або розблоковуєте комп'ютер. Ключ не потрібен.|Einmal am Tag beim ersten Start oder Entsperren. Ohne KI-Schlüssel.|Una vez al día, al iniciar JARVIS o desbloquear el ordenador. No necesita clave.
+May look at the screen|Може дивитися на екран|Darf auf den Bildschirm sehen|Puede mirar la pantalla
+When you ask about something on your screen, he takes one picture and sends it to your chosen AI. It is never stored.|Коли ви питаєте про щось на екрані, він робить один знімок і надсилає вибраному ШІ. Знімок не зберігається.|Fragen Sie nach etwas auf dem Bildschirm, macht er ein Bild und schickt es an Ihre KI. Es wird nie gespeichert.|Si pregunta por algo en pantalla, hace una foto y la envía a su IA. Nunca se guarda.
+May control the computer|Може керувати комп'ютером|Darf den Computer steuern|Puede controlar el ordenador
+He can use the windows of other programs for you: click, type and press keys. What such a window shows then goes to your chosen AI. He asks before he sends, deletes or presses Enter, and never types into a terminal.|Він може працювати у вікнах інших програм: клацати, друкувати, натискати клавіші. Вміст такого вікна надсилається вибраному ШІ. Перед надсиланням, видаленням чи Enter він питає і ніколи не друкує в терміналі.|Er kann in Fenstern anderer Programme klicken und tippen. Deren Inhalt geht dann an Ihre KI. Vor Senden, Löschen oder Enter fragt er, und in ein Terminal tippt er nie.|Puede usar otras ventanas por usted: clic, texto y teclas. Lo que muestran va entonces a su IA. Pregunta antes de enviar, borrar o pulsar Intro, y nunca escribe en un terminal.
+Warn me when memory runs short|Попереджати, коли бракує пам'яті|Warnen, wenn der Speicher knapp wird|Avisar si falta memoria
+He says which programs use the most, and you can close them there.|Він скаже, які програми займають найбільше, і їх можна закрити.|Er sagt, welche Programme am meisten brauchen, und Sie können sie schließen.|Dice qué programas usan más y podrá cerrarlos.
+Remember what I copy|Пам'ятати, що я копіюю|Kopiertes merken|Recordar lo que copio
+Kept for 7 days, encrypted, on this computer only. No AI sees it. Passwords and codes are left out when he recognises them. Switching this off deletes the list.|7 днів, зашифровано, лише на цьому комп'ютері. ШІ цього не бачить. Розпізнані паролі й коди пропускаються. Вимкнення стирає список.|7 Tage, verschlüsselt, nur hier. Keine KI sieht es. Erkannte Passwörter und Codes fehlen. Ausschalten löscht die Liste.|7 días, cifrado, solo aquí. Ninguna IA lo ve. Omite contraseñas y códigos que reconozca. Al desactivarlo se borra la lista.
+Subtitles|Субтитри|Untertitel|Subtítulos
+Animation intensity|Інтенсивність анімації|Animationsstärke|Intensidad de la animación
+Start at login|Запускати разом із Windows|Beim Anmelden starten|Abrir al iniciar sesión
+Takes effect in the installed app.|Діє у встановленій програмі.|Gilt in der installierten App.|Vale en la app instalada.
+Show the welcome tour|Показати екскурсію|Begrüßungstour zeigen|Mostrar la visita

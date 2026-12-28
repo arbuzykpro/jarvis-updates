@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs'
+import { tr } from '../shared/language'
+import { freemem, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
@@ -24,6 +26,9 @@ import { ScreenTime } from './screentime'
 import { spoken } from '../shared/usage'
 import { MAX_THEMES } from '../shared/theme'
 import { newId } from './data'
+import { Clips } from './clips'
+import { Guard, guardLine, programs } from './programs'
+import { closeProcess } from './tools/close_app'
 import { isWindows } from './os'
 import { keepRunning } from './log'
 import { Phone } from './phone'
@@ -34,6 +39,7 @@ import { scaleOf } from '../shared/scale'
 import type { LiveName } from '../shared/live'
 import type { OwnTheme } from '../shared/theme'
 import type { Limit } from '../shared/usage'
+import { lengthText, MAX_QUIET, QUIET_CHOICES } from '../shared/quiet'
 import { readYear } from '../shared/year'
 import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
@@ -81,7 +87,9 @@ function start(): void {
     const bad = new Set(parsed.error.issues.map((i) => i.path[0]))
     return settingsSchema.parse({ ...defaultSettings, ...Object.fromEntries(Object.entries(merged).filter(([k]) => !bad.has(k))) })
   })
-  const settings = () => settingsFile.get()
+  let quiet: Focus | null = null
+  /** During a quiet time he counts as muted, without touching what the user has saved. */
+  const settings = (): Settings => quiet?.running ? { ...settingsFile.get(), muted: true } : settingsFile.get()
   const updatedFrom = previousVersion(dir)
   const keys = new KeyStore()
   const data = new DataStore(dir)
@@ -100,6 +108,7 @@ function start(): void {
 
   const focus = new Focus((minutes, held, finished) => {
     if (!finished && !held.length) return
+    if (quiet?.running) { for (const line of held) quiet.hold(line); return }
     const opening = finished ? `Your focus session is over, ${settings().address}. That was ${spokenDuration(minutes * 60)}.` : ''
     if (finished) emit({ type: 'alert' })
     if (finished) notify('Focus session finished', `${minutes} minutes. Time for a break.`)
@@ -113,14 +122,39 @@ function start(): void {
     void hud.tick(false)
     return `Focus starts now, for ${spokenDuration(length * 60)}. I'll keep everything else for later.`
   }
-  const notify = (title: string, body: string, open: () => void = show) => {
-    if (!Notification.isSupported()) return
-    const note = new Notification({ title, body })
+  const state = new JsonFile<{ briefed?: string; /** The welcome tour was shown. */ toured?: boolean; quiet?: { from: number; until: number } }>(join(dir, 'state.json'), {})
+  quiet = new Focus((_minutes, held, finished) => {
+    state.set({ ...state.get(), quiet: undefined })
+    emit({ type: 'settings', settings: settings() })
+    refreshTray()
+    void hud.tick(false)
+    if (!finished && !held.length) return
+    // The interface has to hear first that he may speak again.
+    setTimeout(() => void assistant.say(`${finished ? `Quiet mode is over, ${settings().address}. ` : ''}${held.length ? `While it was quiet: ${held.slice(0, 12).join(' ')}${held.length > 12 ? ` And ${held.length - 12} more.` : ''}` : 'You missed nothing.'}`), finished ? 300 : 1500)
+  })
+  /** Only for someone who has never talked to him. */
+  let tour = state.get().toured === undefined && !state.get().briefed && !data.conversation.get().length
+  const quietUntil = () => new Date(quiet!.running!.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const quietChanged = () => { emit({ type: 'settings', settings: settings() }); refreshTray(); void hud.tick(false) }
+  const setQuiet = (minutes: number | null): string => {
+    if (minutes === null) return quiet!.stop() ? 'Quiet mode is over.' : 'Quiet mode is not on.'
+    if (!minutes) { show(); emit({ type: 'ask-quiet' }); return 'For how long? You can choose it on the screen.' }
+    quiet!.stop()
+    quiet!.start(minutes)
+    state.set({ ...state.get(), quiet: quiet!.running! })
+    quietChanged()
+    return `Quiet mode is on until ${quietUntil()}. I'll tell you afterwards what you missed.`
+  }
+  /** `must` is for what the user has to know at once, such as someone using this computer. */
+  const say = (text: string) => tr(text, settings().language)
+  const notify = (title: string, body: string, open: () => void = show, must = false) => {
+    if (!Notification.isSupported() || (quiet!.running && !must)) return
+    const note = new Notification({ title: say(title), body: say(body), silent: !!quiet!.running })
     note.on('click', open)
     note.show()
   }
   /** Says something the user did not ask for just now, or keeps it until they have finished focusing. */
-  const announce = (line: string) => { if (!focus.hold(line)) void assistant.say(line) }
+  const announce = (line: string) => { if (!quiet!.hold(line) && !focus.hold(line)) void assistant.say(line) }
 
   /** Brings the window forward without taking the keyboard from another program. */
   const showMap = (story: MapStory | null) => {
@@ -140,7 +174,7 @@ function start(): void {
   const screenTime = new ScreenTime(dir, () => settings().screenLimits, ({ app: name, minutes }) => {
     const what = name === '*' ? 'the computer' : name
     const line = `You have used ${what} for ${spoken(minutes * 60)} today, ${settings().address}. That is the limit you set.`
-    emit({ type: 'notice', message: line })
+    if (!quiet!.running) emit({ type: 'notice', message: line })
     notify('Screen time', line)
     announce(line)
   })
@@ -174,7 +208,14 @@ function start(): void {
     data, openExternal: (url: string) => shell.openExternal(url),
     host: {
       focus: setFocus,
-      copy: (text: string) => clipboard.writeText(text),
+      quiet: setQuiet,
+      copy: (text: string) => { clips.own(text); void clipboard.writeText(text) },
+      clips: (search: string) => {
+        if (!clips.on) return null
+        show()
+        emit({ type: 'clips', search })
+        return search ? clips.find(search).length : clips.list().length
+      },
       repository: () => settings().updateRepo,
       map: showMap,
       sendFile: () => sendFile(),
@@ -235,6 +276,7 @@ function start(): void {
   startReminders(data, {
     notify, address: () => settings().address,
     announce: (line, reminder) => {
+      if (quiet!.hold(line)) return
       // A timer was set to be heard, so it rings during focus too.
       if (reminder.kind === 'reminder' && focus.hold(line)) return
       emit({ type: 'alert' })
@@ -242,13 +284,13 @@ function start(): void {
       void assistant.say(line)
     },
     run: (workflow) => {
-      if (assistant.busy || focus.running) return false
+      if (assistant.busy || focus.running || quiet!.running) return false
       void assistant.text(`Run ${workflow.name}`, false, workflow)
       return true
     }
   })
 
-  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   const received = join(app.getPath('downloads'), 'JARVIS')
   const exchange = new Exchange({
@@ -257,6 +299,7 @@ function start(): void {
     received: (name, path) => {
       emit({ type: 'notice', message: `${name} has arrived from your iPhone. It is in Downloads, in the folder JARVIS.` })
       notify('From your iPhone', name, () => shell.showItemInFolder(path))
+      quiet!.hold(`${name} arrived from your iPhone.`)
     },
     taken: (name) => { emit({ type: 'notice', message: `${name} is on your iPhone.` }); emit({ type: 'phone' }) }
   })
@@ -264,7 +307,7 @@ function start(): void {
   const sendFile = (): string => {
     if (!phone.status().on) return 'No iPhone is paired yet. You can do that in Settings, under iPhone.'
     show()
-    void dialog.showOpenDialog(win, { title: `Send to your iPhone (up to ${MAX_FILE / 1024 / 1024} MB each)`, properties: ['openFile', 'multiSelections'] }).then(async ({ filePaths }) => {
+    void dialog.showOpenDialog(win, { title: say(`Send to your iPhone (up to ${MAX_FILE / 1024 / 1024} MB each)`), properties: ['openFile', 'multiSelections'] }).then(async ({ filePaths }) => {
       if (!filePaths.length) return
       const files = await exchange.offer(filePaths)
       emit({ type: 'notice', message: `${files.length === 1 ? files[0]!.name : `${files.length} files`} will go to your iPhone as soon as JARVIS is open there.` })
@@ -276,14 +319,14 @@ function start(): void {
   const remote = new Remote(() => {
     const message = 'Your iPhone is steering this computer now.'
     emit({ type: 'notice', message })
-    if (!win.isVisible() || win.isMinimized() || !win.isFocused()) notify('JARVIS', message)
+    if (!win.isVisible() || win.isMinimized() || !win.isFocused()) notify('JARVIS', message, show, true)
   })
   const phoneFile = new JsonFile<{ key?: string }>(join(dir, 'phone.json'), {})
   const phone = new Phone({
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
     screen: async () => {
       if (!settings().screen) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
-      return captureForPhone(win, (message, outside) => { emit({ type: 'notice', message }); if (outside) notify('JARVIS', message) })
+      return captureForPhone(win, (message, outside) => { emit({ type: 'notice', message }); if (outside) notify('JARVIS', message, show, true) })
     },
     secret: {
       load: () => { try { const { key } = phoneFile.get(); return key ? safeStorage.decryptString(Buffer.from(key, 'base64')) : null } catch { return null } },
@@ -295,6 +338,25 @@ function start(): void {
     changed: () => void hud.tick(false),
     connected: () => { emit({ type: 'phone' }); emit({ type: 'notice', message: 'Your iPhone is connected.' }) }
   })
+  const clipsFile = new JsonFile<{ sealed?: string }>(join(dir, 'clips.json'), {})
+  const clips = new Clips({
+    text: () => clipboard.readText(),
+    // Password managers mark what must not be kept. Windows and macOS each have their own words for it.
+    hidden: async () => (await Promise.all(['ExcludeClipboardContentFromMonitorProcessing', 'Clipboard Viewer Ignore', 'org.nspasteboard.ConcealedType'].map((f) => clipboard.has(`electron application/osclipboard;format="${f}"`)))).some(Boolean)
+  }, {
+    load: () => { try { const { sealed } = clipsFile.get(); return sealed ? z.array(z.object({ id: z.string(), text: z.string(), at: z.number() })).parse(JSON.parse(safeStorage.decryptString(Buffer.from(sealed, 'base64')))) : [] } catch { return [] } },
+    save: (all) => clipsFile.set(all.length && safeStorage.isEncryptionAvailable() ? { sealed: safeStorage.encryptString(JSON.stringify(all)).toString('base64') } : {})
+  }, () => emit({ type: 'clips-changed' }), newId)
+  clips.set(settings().clips)
+  const guard = new Guard()
+  setInterval(() => void (async () => {
+    if (!settings().guard || !isWindows) return
+    const ram = Math.round(100 * (1 - freemem() / totalmem()))
+    if (!guard.look(ram) || quiet!.running) return
+    const line = guardLine(ram, await programs())
+    emit({ type: 'notice', message: line, action: 'programs' })
+    if (!win.isVisible() || win.isMinimized() || !win.isFocused()) notify('Your computer is short of memory', line, () => { show(); emit({ type: 'notice', message: line, action: 'programs' }) })
+  })().catch((error: Error) => console.error('[guard]', error.message)), 60_000)
   // Once a minute, and only while a phone may ask for it.
   setInterval(() => void (async () => {
     if (!phone.status().on) return
@@ -313,7 +375,7 @@ function start(): void {
   if (!bindShortcut(settings().shortcut)) shortcutError = `The shortcut ${settings().shortcut} is already used by another program.`
 
   const update = (patch: Partial<Settings>): string | null => {
-    const before = settings()
+    const before = settingsFile.get()
     let error: string | null = null
     const next = settingsSchema.parse({ ...before, ...patch })
     if (next.shortcut !== before.shortcut) {
@@ -327,10 +389,12 @@ function start(): void {
     if (next.openAtLogin !== before.openAtLogin && app.isPackaged) app.setLoginItemSettings({ openAtLogin: next.openAtLogin })
     if (!next.remote) remote.stop()
     screenTime.set(next.screenTime)
+    if (before.clips && !next.clips) clips.clear()
+    clips.set(next.clips)
     settingsFile.set(next)
     refreshTray()
     if (next.updateRepo !== before.updateRepo) { updates.applySource(); if (next.updateRepo) void updates.check('user') }
-    emit({ type: 'settings', settings: next })
+    emit({ type: 'settings', settings: settings() })
     void hud.tick(false)
     return error
   }
@@ -340,16 +404,19 @@ function start(): void {
   tray.on('click', show)
   const announceFocus = () => { const line = setFocus(focus.running ? null : 0); emit({ type: 'notice', message: line }); void hud.tick(false) }
   const refreshTray = () => tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Show', click: show },
-    { label: 'Small orb', click: () => { win.show(); void mini(!isMini()) } },
-    { label: 'Focus session', click: () => { announceFocus() } },
-    { label: 'Mute', type: 'checkbox', checked: settings().muted, click: (item) => { update({ muted: item.checked }) } },
-    { label: 'Pair iPhone', click: () => { show(); emit({ type: 'open-settings', section: 'phone' }) } },
-    { label: 'Settings', click: () => { show(); emit({ type: 'open-settings' }) } },
+    { label: say('Show'), click: show },
+    { label: say('Small orb'), click: () => { win.show(); void mini(!isMini()) } },
+    { label: say('Focus session'), click: () => { announceFocus() } },
+    quiet!.running ? { label: say(`End quiet mode (until ${quietUntil()})`), click: () => { setQuiet(null) } } : { label: say('Quiet mode'), submenu: QUIET_CHOICES.map((m) => ({ label: say(lengthText(m)), click: () => { setQuiet(m) } })) },
+    { label: say('Mute'), type: 'checkbox', checked: settingsFile.get().muted, enabled: !quiet!.running, click: (item) => { update({ muted: item.checked }) } },
+    { label: say('Pair iPhone'), click: () => { show(); emit({ type: 'open-settings', section: 'phone' }) } },
+    { label: say('Settings'), click: () => { show(); emit({ type: 'open-settings' }) } },
     { type: 'separator' },
-    { label: 'Quit', click: () => app.quit() }
+    { label: say('Quit'), click: () => app.quit() }
   ]))
   refreshTray()
+  const before = state.get().quiet
+  if (before && before.until > Date.now()) { quiet.resume(before.from, before.until); quietChanged() } else if (before) state.set({ ...state.get(), quiet: undefined })
 
   // --- window life cycle ---
   win.once('ready-to-show', () => win.show())
@@ -385,13 +452,12 @@ function start(): void {
     })
   }
 
-  handle('init', nothing, (): InitData => ({ settings: settings(), keys: keys.status(), platform: process.platform, packaged: app.isPackaged, shortcutError, update: updates.status, listener: listener() }))
-  const state = new JsonFile<{ briefed?: string }>(join(dir, 'state.json'), {})
+  handle('init', nothing, (): InitData => ({ settings: settings(), keys: keys.status(), platform: process.platform, packaged: app.isPackaged, shortcutError, update: updates.status, listener: listener(), tour }))
   /** Once a day, when the user is first here. Never at night. */
   const dailyBriefing = async (opening = ''): Promise<boolean> => {
     const today = new Date().toDateString()
     if (!settings().dailyBriefing || settings().muted || focus.running || new Date().getHours() < 5 || state.get().briefed === today) return false
-    state.set({ briefed: today })
+    state.set({ ...state.get(), briefed: today })
     await assistant.say(await hud.line('briefing', opening))
     return true
   }
@@ -399,15 +465,18 @@ function start(): void {
   on('ready', nothing, async () => {
     if (greeted) { emit({ type: 'mini', on: isMini() }); return }
     greeted = true
+    void hud.tick()
+    if (tour) return
     const first = !data.conversation.get().length
-    if (first) state.set({ briefed: new Date().toDateString() })
+    if (first) state.set({ ...state.get(), briefed: new Date().toDateString() })
     const hello = greeting(settings().address)
     void dailyBriefing(`${hello.split('. ')[0]!.replace(/\.$/, '')}. `).then((said) => { if (!said) void assistant.say(hello) })
-    void hud.tick()
     if (updatedFrom !== null) emit({ type: 'notice', message: `JARVIS is now version ${app.getVersion()}. Your keys, settings and memory are as you left them.` })
     if (fromInstaller(process.argv)) void updates.check('installer')
   })
   handle('settings:update', settingsSchema.partial().strict(), (patch) => {
+    // Unmuting him by hand means that the quiet time is over too.
+    if (patch.muted === false) quiet!.stop()
     const error = update(patch)
     return { settings: settings(), error }
   })
@@ -466,19 +535,34 @@ function start(): void {
   on('tell', z.enum(['briefing', 'weather', 'review']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
   handle('map:find', z.string().trim().max(120), findPlace)
   on('focus', nothing, announceFocus)
+  handle('programs', nothing, () => programs().catch(() => []))
+  handle('program:close', z.string().min(1).max(200), (process) => closeProcess(process).catch((error: Error) => `${error.message.replace(/[.!?]*$/, '')}.`))
+  handle('clips', nothing, () => clips.on ? clips.list() : null)
+  handle('clip', z.object({ action: z.enum(['copy', 'delete', 'clear']), id: z.string().max(60) }), async ({ action, id }) => {
+    if (action === 'clear') clips.clear()
+    else if (action === 'delete') clips.remove(id)
+    else { const clip = clips.list().find((c) => c.id === id); if (clip) { clips.own(clip.text); await clipboard.writeText(clip.text) } }
+  })
+  on('toured', z.boolean(), (done) => {
+    const first = tour
+    tour = false
+    state.set({ ...state.get(), toured: true, briefed: state.get().briefed ?? new Date().toDateString() })
+    if (done || first) void assistant.say(done ? `Everything is set, ${settings().address}. I am JARVIS, and I am at your service. Tap me and ask me anything.` : greeting(settings().address))
+  })
+  on('quiet', z.number().int().min(1).max(MAX_QUIET).nullable(), (minutes) => { emit({ type: 'notice', message: setQuiet(minutes) }) })
   handle('backup', z.enum(['save', 'restore', 'clear']), async (action): Promise<string> => {
     const filters = [{ name: 'JARVIS backup', extensions: ['json'] }]
     try {
       if (action === 'clear') {
         const { response, checkboxChecked } = await dialog.showMessageBox(win, {
-          type: 'warning', buttons: ['Clear data', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Clear everything JARVIS knows about you?',
-          detail: 'This deletes the conversation, memories, notes, tasks, reminders, habits, memory suggestions, screen time, your workflows and the results of agents. It also deletes the alerts for your iPhone and the list of files waiting for it, and closes the open document. The files themselves are not deleted. It cannot be undone. Your settings stay, and so do backups you saved yourself.',
-          checkboxLabel: 'Also remove my saved keys'
+          type: 'warning', buttons: [say('Clear data'), say('Cancel')], defaultId: 1, cancelId: 1, message: say('Clear everything JARVIS knows about you?'),
+          detail: say('This deletes the conversation, memories, notes, tasks, reminders, habits, memory suggestions, screen time, the texts you copied, your workflows and the results of agents. It also deletes the alerts for your iPhone and the list of files waiting for it, and closes the open document. The files themselves are not deleted. It cannot be undone. Your settings stay, and so do backups you saved yourself.'),
+          checkboxLabel: say('Also remove my saved keys')
         })
         if (response !== 0) return ''
         assistant.forget()
         agents.forget()
-        clearData(data, dir, { alerts, files: exchange, desk, screenTime })
+        clearData(data, dir, { alerts, files: exchange, desk, screenTime, clips })
         changed()
         emit({ type: 'phone' })
         if (checkboxChecked) { keys.remove([...KEY_NAMES]); keysChanged() }
@@ -486,18 +570,18 @@ function start(): void {
       }
       if (action === 'save') {
         const day = new Date().toLocaleDateString('sv-SE')
-        const { filePath } = await dialog.showSaveDialog(win, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `JARVIS backup ${day}.json`), filters })
+        const { filePath } = await dialog.showSaveDialog(win, { title: say('Save a backup'), defaultPath: join(app.getPath('documents'), `JARVIS backup ${day}.json`), filters })
         if (!filePath) return ''
         await writeFile(filePath, makeBackup(data), { mode: 0o600 })
         return 'The backup is saved. It holds everything except your keys, and it is not encrypted, so keep it somewhere private.'
       }
-      const { filePaths: [path] } = await dialog.showOpenDialog(win, { title: 'Restore a backup', filters, properties: ['openFile'] })
+      const { filePaths: [path] } = await dialog.showOpenDialog(win, { title: say('Restore a backup'), filters, properties: ['openFile'] })
       if (!path) return ''
       const backup = (await stat(path)).size < 50_000_000 ? readBackup(await readFile(path, 'utf8')) : null
       if (!backup) return 'That is not a JARVIS backup, so nothing was changed.'
       const { response } = await dialog.showMessageBox(win, {
-        type: 'question', buttons: ['Restore', 'Cancel'], defaultId: 1, cancelId: 1, message: 'Replace what JARVIS knows now with this backup?',
-        detail: `It holds ${backup.memories.length} memories, ${backup.notes.length} notes, ${backup.todos.length} tasks, ${backup.reminders.length} reminders, ${backup.workflows.length} workflows and ${backup.conversation.length} lines of conversation. A copy of the current data is kept.`
+        type: 'question', buttons: [say('Restore'), say('Cancel')], defaultId: 1, cancelId: 1, message: say('Replace what JARVIS knows now with this backup?'),
+        detail: say(`It holds ${backup.memories.length} memories, ${backup.notes.length} notes, ${backup.todos.length} tasks, ${backup.reminders.length} reminders, ${backup.workflows.length} workflows and ${backup.conversation.length} lines of conversation. A copy of the current data is kept.`)
       })
       if (response !== 0) return ''
       restoreBackup(backup, data, dir)
@@ -506,7 +590,7 @@ function start(): void {
     } catch { return 'That did not work. The file or the folder may be locked, or the disk full.' }
   })
   handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy', 'tailscale', 'send', 'folder', 'unsend']), async (action): Promise<PhoneAnswer> => {
-    if (action === 'copy') { const code = phone.code(); if (code) clipboard.writeText(code.value) }
+    if (action === 'copy') { const code = phone.code(); if (code) { clips.own(code.value); await clipboard.writeText(code.value) } }
     if (action === 'tailscale') { const app = tailscaleApp(); if (app) await shell.openPath(app); else await shell.openExternal('https://tailscale.com/download') }
     if (action === 'send') { const said = sendFile(); if (!phone.status().on) emit({ type: 'notice', message: said }) }
     if (action === 'folder') { await mkdir(received, { recursive: true }); await shell.openPath(received) }

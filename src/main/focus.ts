@@ -1,4 +1,4 @@
-/** One focus session. JARVIS keeps his announcements to himself until it is over. */
+/** A focus session or a quiet time. JARVIS keeps his announcements to himself until it is over. */
 export class Focus {
   private held: string[] = []
   private timer: NodeJS.Timeout | undefined
@@ -9,6 +9,12 @@ export class Focus {
     clearTimeout(this.timer)
     const now = Date.now()
     this.running = { from: this.running?.from ?? now, until: now + minutes * 60_000 }
+    this.wait()
+  }
+  /** Goes on after a restart. */
+  resume(from: number, until: number): void {
+    clearTimeout(this.timer)
+    this.running = { from, until }
     this.wait()
   }
   /** Returns false when no session was running. */

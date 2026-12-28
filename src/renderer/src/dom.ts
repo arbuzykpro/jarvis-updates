@@ -13,10 +13,12 @@ export function svg(markup: string): HTMLElement {
 /** A button that asks once more before it acts. */
 export function twice(label: string, action: () => void, name = label): HTMLButtonElement {
   let timer = 0
+  let sure = false
   const button = el('button', { type: 'button', className: 'quiet', ariaLabel: name, onclick: () => {
-    if (button.textContent === 'Sure?') { clearTimeout(timer); action(); return }
+    if (sure) { clearTimeout(timer); action(); return }
+    sure = true
     button.textContent = 'Sure?'
-    timer = window.setTimeout(() => { button.textContent = label }, 2500)
+    timer = window.setTimeout(() => { sure = false; button.textContent = label }, 2500)
   } }, label)
   return button
 }

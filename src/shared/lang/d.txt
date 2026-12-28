@@ -1,0 +1,238 @@
+Good morning|Доброго ранку|Guten Morgen|Buenos días
+Good afternoon|Доброго дня|Guten Tag|Buenas tardes
+Good evening|Доброго вечора|Guten Abend|Buenas noches
+You're up late, {}.|Ви ще не спите, {}.|Sie sind noch spät wach, {}.|Está despierto tarde, {}.
+I'm here if you need me.|Я тут, якщо знадоблюся.|Ich bin da, wenn Sie mich brauchen.|Estoy aquí si me necesita.
+Everything is running, though I suspect one of us ought to be asleep.|Усе працює, хоча, підозрюю, комусь із нас час спати.|Alles läuft, doch einer von uns sollte wohl schlafen.|Todo funciona, aunque uno de los dos debería dormir.
+All systems are ready when you are.|Усі системи готові, щойно ви готові.|Alle Systeme sind bereit, wenn Sie es sind.|Todo está listo cuando usted lo esté.
+Everything is in order.|Усе гаразд.|Alles ist in Ordnung.|Todo está en orden.
+Where shall we begin?|З чого почнемо?|Womit fangen wir an?|¿Por dónde empezamos?
+I'm at your disposal.|Я до ваших послуг.|Ich stehe zu Ihrer Verfügung.|Estoy a su disposición.
+It is {} on {}, {}.|Зараз {}, {}, {}.|Es ist {}, {}, {}.|Son las {}, {}, {}.
+It is {} degrees with {} in {}.|Зараз {} градусів, {}, {}.|Es sind {} Grad, {}, {}.|Hay {} grados, {}, {}.
+It is {} degrees with {}.|Зараз {} градусів, {}.|Es sind {} Grad, {}.|Hay {} grados, {}.
+You have {}, {} of them overdue.|У вас {}, з них прострочено {}.|Sie haben {}, davon {} überfällig.|Tiene {}, {} atrasadas.
+You have {}.|У вас {}.|Sie haben {}.|Tiene {}.
+The most pressing is: {}.|Найтерміновіше: {}.|Am dringendsten: {}.|Lo más urgente: {}.
+The latest is: {}.|Останнє: {}.|Zuletzt: {}.|Lo último: {}.
+Next on the calendar: {}, in {}.|Далі в календарі: {}, через {}.|Als Nächstes: {}, in {}.|Lo próximo: {}, en {}.
+Nothing is on the calendar.|У календарі порожньо.|Der Kalender ist leer.|El calendario está vacío.
+The computer is running normally.|Комп'ютер працює нормально.|Der Computer läuft normal.|El ordenador funciona con normalidad.
+This computer is under strain: processor at {} percent, memory at {} percent, disk {} percent full.|Комп'ютеру важко: процесор {}%, пам'ять {}%, диск {}%.|Der Computer ist belastet: Prozessor {} Prozent, Speicher {} Prozent, Festplatte {} Prozent.|El ordenador va cargado: procesador {}, memoria {} y disco {} por ciento.
+I have no weather for {} at the moment, {}.|Зараз немає погоди для {}, {}.|Ich habe gerade kein Wetter für {}, {}.|No tengo el tiempo de {} ahora, {}.
+Tell me your city in Settings, {}, and I will watch its weather.|Вкажіть місто в Налаштуваннях, {}, і я стежитиму за погодою.|Nennen Sie mir in den Einstellungen Ihre Stadt, {}.|Indíqueme su ciudad en Ajustes, {}, y vigilaré el tiempo.
+Here is your day, {}.|Ось ваш день, {}.|Hier ist Ihr Tag, {}.|Este ha sido su día, {}.
+You finished {}: {}.|Ви завершили {}: {}.|Sie haben {} erledigt: {}.|Terminó {}: {}.
+{} tasks|{} [завдання/завдання/завдань]|{} [Aufgabe/Aufgaben]|{} [tarea/tareas]
+{} task|{} [завдання/завдання/завдань]|{} [Aufgabe/Aufgaben]|{} [tarea/tareas]
+{} days|{} [день/дні/днів]|{} [Tag/Tage]|{} [día/días]
+{} day|{} [день/дні/днів]|{} [Tag/Tage]|{} [día/días]
+You ticked off no tasks today.|Сьогодні ви не завершили жодного завдання.|Heute haben Sie keine Aufgabe abgehakt.|Hoy no marcó ninguna tarea.
+{} tasks are still open, and one was due by today: {}.|Лишилося {} [завдання/завдання/завдань], термін одного сьогодні: {}.|{} Aufgaben sind offen, eine war heute fällig: {}.|Quedan {} tareas, una vencía hoy: {}.
+{} tasks are still open, and {} were due by today: {}.|Лишилося {} [завдання/завдання/завдань], термін {} — сьогодні: {}.|{} Aufgaben sind offen, {} waren heute fällig: {}.|Quedan {} tareas, {} vencían hoy: {}.
+{} task is still open, and one was due by today: {}.|Лишилося {} завдання, термін сьогодні: {2}.|{} Aufgabe ist offen und war heute fällig: {2}.|Queda {} tarea, vencía hoy: {2}.
+{} tasks are still open: {}.|Лишилося {} [завдання/завдання/завдань]: {}.|{} Aufgaben sind noch offen: {}.|Quedan {} tareas: {}.
+{} task is still open: {}.|Лишилося {} завдання: {}.|{} Aufgabe ist noch offen: {}.|Queda {} tarea: {}.
+Habits kept today: {}.|Звички, виконані сьогодні: {}.|Heute geschaffte Gewohnheiten: {}.|Hábitos cumplidos hoy: {}.
+Still to do: {}.|Ще зробити: {}.|Noch offen: {}.|Falta: {}.
+{} would end a streak of {}.|{}: перерветься серія, {}.|{}: Eine Serie von {} würde enden.|{}: se rompería una racha de {}.
+Tomorrow: {}.|Завтра: {}.|Morgen: {}.|Mañana: {}.
+Nothing is planned for tomorrow.|На завтра нічого не заплановано.|Für morgen ist nichts geplant.|No hay nada previsto para mañana.
+This computer is offline|Комп'ютер офлайн|Dieser Computer ist offline|Este ordenador no tiene conexión
+AI and voice need a connection|ШІ й голосу потрібен інтернет|KI und Stimme brauchen Internet|La IA y la voz necesitan conexión
+Check it in Settings|Перевірте в Налаштуваннях|In den Einstellungen prüfen|Compruébelo en Ajustes
+Still needed: {}|Ще потрібно: {}|Es fehlt noch: {}|Aún falta: {}
+Open Settings|Відкрити Налаштування|Einstellungen öffnen|Abrir Ajustes
+Version {} is ready|Версія {} готова|Version {} ist bereit|La versión {} está lista
+Restart to finish|Перезапустіть, щоб завершити|Zum Abschluss neu starten|Reinicie para terminar
+Disk is {}% full|Диск заповнено на {}%|Festplatte zu {} % voll|Disco al {}%
+{} GB free|Вільно {} ГБ|{} GB frei|{} GB libres
+Memory is {}% full|Пам'ять заповнено на {}%|Speicher zu {} % voll|Memoria al {}%
+Closing a program would help|Варто закрити програму|Ein Programm schließen hilft|Convendría cerrar un programa
+Timer running|Таймер іде|Timer läuft|Temporizador en marcha
+In {} min|Через {} хв|In {} Min.|En {} min
+In {}h {}m|Через {} год {} хв|In {} Std. {} Min.|En {} h {} min
+In {}|Через {}|In {}|En {}
+Due within a day|Термін протягом доби|Innerhalb eines Tages fällig|Vence en un día
+{}: working|{}: працює|{}: arbeitet|{}: trabajando
+{}: finished|{}: завершив|{}: fertig|{}: terminado
+{}: did not finish|{}: не завершив|{}: nicht fertig|{}: no terminó
+{} thing I could remember|Я міг би дещо запам'ятати ({})|{} Sache zum Merken|{} cosa que recordar
+{} things I could remember|Я міг би дещо запам'ятати ({})|{} Dinge zum Merken|{} cosas que recordar
+You decide|Вирішуєте ви|Sie entscheiden|Usted decide
+{}°C, {}|{}°C, {}|{} °C, {}|{} °C, {}
+Your to-do list is clear|Список справ порожній|Ihre Aufgabenliste ist leer|Su lista está vacía
+CPU usage at {}%|Процесор: {}%|Prozessor bei {} %|Procesador al {}%
+High load|Високе навантаження|Hohe Last|Carga alta
+Load is normal|Навантаження нормальне|Last ist normal|Carga normal
+Memory in use: {}%|Зайнято пам'яті: {}%|Speicher belegt: {} %|Memoria en uso: {}%
+{} GB of disk space free|Вільно на диску: {} ГБ|{} GB auf der Festplatte frei|{} GB libres en disco
+{}% in use|Зайнято {}%|{} % belegt|{}% en uso
+Nothing on the calendar|У календарі порожньо|Nichts im Kalender|Nada en el calendario
+Add a reminder|Додати нагадування|Erinnerung hinzufügen|Añadir recordatorio
+I'm muted, sir.|Мене вимкнено, сер.|Ich bin stumm, Sir.|Estoy silenciado, señor.
+I will keep track of it: {}.|Я відстежуватиму: {}.|Ich verfolge es: {}.|Lo seguiré: {}.
+From the BBC: {}|Від BBC: {}|Von der BBC: {}|De la BBC: {}
+I am version {}, {}.|Моя версія {}, {}.|Ich bin Version {}, {}.|Soy la versión {}, {}.
+Heads.|Орел.|Kopf.|Cara.
+Tails.|Решка.|Zahl.|Cruz.
+Here is what the web says about {}.|Ось що є в інтернеті про {}.|Das sagt das Web über {}.|Esto dice la web sobre {}.
+JARVIS is now version {}.|JARVIS тепер версії {}.|JARVIS ist jetzt Version {}.|JARVIS es ahora la versión {}.
+Your keys, settings and memory are as you left them.|Ваші ключі, налаштування й пам'ять на місці.|Schlüssel, Einstellungen und Gedächtnis sind unverändert.|Sus claves, ajustes y memoria siguen igual.
+Version {} is ready. It installs when you quit, or now.|Версія {} готова. Вона встановиться, коли ви вийдете, або зараз.|Version {} ist bereit. Sie installiert sich beim Beenden oder jetzt.|La versión {} está lista. Se instala al salir, o ahora.
+Your data is cleared.|Ваші дані стерто.|Ihre Daten sind gelöscht.|Sus datos se han borrado.
+Your settings and keys are still here.|Налаштування й ключі лишилися.|Einstellungen und Schlüssel sind noch da.|Los ajustes y las claves siguen aquí.
+Your iPhone is connected.|iPhone під'єднано.|Ihr iPhone ist verbunden.|Su iPhone está conectado.
+{} is on your iPhone.|{} уже на вашому iPhone.|{} ist auf Ihrem iPhone.|{} está en su iPhone.
+{} arrived from your iPhone.|{} надійшов з iPhone.|{} kam vom iPhone.|{} llegó de su iPhone.
+{} has arrived from your iPhone.|{} надійшов з iPhone.|{} kam vom iPhone.|{} ha llegado de su iPhone.
+It is in Downloads, in the folder JARVIS.|Він у Завантаженнях, папка JARVIS.|Es liegt in Downloads im Ordner JARVIS.|Está en Descargas, carpeta JARVIS.
+Your iPhone is steering this computer now.|Зараз комп'ютером керує ваш iPhone.|Ihr iPhone steuert jetzt diesen Computer.|Su iPhone controla ahora este ordenador.
+Everything is saved again.|Усе знову зберігається.|Alles wird wieder gespeichert.|Todo vuelve a guardarse.
+Pick the files, and I will send them to your iPhone.|Виберіть файли, і я надішлю їх на iPhone.|Wählen Sie die Dateien, ich sende sie ans iPhone.|Elija los archivos y los enviaré a su iPhone.
+I cannot see that on this computer.|На цьому комп'ютері я цього не бачу.|Das sehe ich auf diesem Computer nicht.|No puedo verlo en este ordenador.
+{} is now {}.|{} тепер {}.|{} ist jetzt {}.|{} es ahora {}.
+the voice|голос|die Stimme|la voz
+the AI|ШІ|die KI|la IA
+evening review|вечірній підсумок|Abendrückblick|repaso de la noche
+track a habit called drink water|нова звичка: пити воду|neue Gewohnheit: Wasser trinken|nuevo hábito: beber agua
+interpret between English and Spanish|перекладай між англійською та іспанською|dolmetsche zwischen Englisch und Spanisch|interpreta entre inglés y español
+remind me every weekday at 8 am to take my bag|нагадай мені у будні о 8:00 взяти сумку|erinnere mich werktags um 8:00 an die Tasche|recuérdame entre semana a las 8:00 coger la mochila
+what is 15 percent of 240?|скільки буде 15 відсотків від 240?|was sind 15 Prozent von 240?|¿cuánto es el 15 por ciento de 240?
+show me Mount Everest on the map|покажи Еверест на мапі|zeig mir den Mount Everest auf der Karte|muéstrame el Everest en el mapa
+Tools used: {}|Використані інструменти: {}|Benutzte Werkzeuge: {}|Herramientas usadas: {}
+Task: {}|Завдання: {}|Aufgabe: {}|Tarea: {}
+not done|не зроблено|nicht erledigt|sin hacer
+Forget {}|Забути {}|{} vergessen|Olvidar {}
+Run {}|Запустити {}|{} starten|Ejecutar {}
+Phrases that start it, with commas between them|Фрази запуску, через кому|Sätze zum Starten, mit Kommas getrennt|Frases que lo inician, separadas por comas
+When you say {}.|Коли ви кажете {}.|Wenn Sie {} sagen.|Cuando dice {}.
+That PDF has {} pages. Up to {} work.|У PDF {} сторінок. Можна до {}.|Das PDF hat {} Seiten. Bis {} gehen.|El PDF tiene {} páginas. Hasta {} como máximo.
+Map of {} memories and notes with {} connections. The list below holds the same entries.|Мапа: {} спогадів і нотаток, {} зв'язків. Нижче той самий список.|Karte mit {} Erinnerungen und Notizen, {} Verbindungen. Die Liste unten zeigt dasselbe.|Mapa de {} recuerdos y notas con {} conexiones. La lista de abajo es la misma.
+I have counted no screen time {}.|Я не рахував екранного часу {}.|Ich habe {} keine Bildschirmzeit gezählt.|No he contado tiempo de pantalla {}.
+You were at the computer for {} today.|Сьогодні ви були за комп'ютером {}.|Sie waren heute {} am Computer.|Hoy ha estado {} en el ordenador.
+You were at the computer for {} today, most of it in {}.|Сьогодні ви були за комп'ютером {}, найбільше: {}.|Sie waren heute {} am Computer, vor allem in {}.|Hoy ha estado {} en el ordenador, sobre todo en {}.
+yesterday|учора|gestern|ayer
+this week|цього тижня|diese Woche|esta semana
+Magnitude {}, {}, {}, {} km deep|Магнітуда {}, {}, {}, глибина {} км|Stärke {}, {}, {}, {} km tief|Magnitud {}, {}, {}, a {} km de profundidad
+{} (key saved)|{} (ключ збережено)|{} (Schlüssel gespeichert)|{} (clave guardada)
+Hearing|Слух|Hören|Oído
+Installed app only|Лише у встановленій програмі|Nur in der installierten App|Solo en la app instalada
+Not set up|Не налаштовано|Nicht eingerichtet|Sin configurar
+Waiting|Очікування|Wartet|En espera
+Checking|Перевірка|Prüfung|Comprobando
+Up to date|Найновіша|Aktuell|Al día
+Downloading {}%|Завантаження {}%|Lädt {} %|Descargando {}%
+Ready to install|Готова до встановлення|Bereit|Lista para instalar
+Check failed|Перевірка не вдалася|Prüfung gescheitert|Falló la comprobación
+Connected|Під'єднано|Verbunden|Conectado
+No data|Немає даних|Keine Daten|Sin datos
+You have {}: {}, to begin with.|У вас {}. Для початку: {}.|Sie haben {}. Zum Anfang: {}.|Tiene {}. Para empezar: {}.
+Several tasks match: {}. Which one?|Підходить кілька завдань: {}. Яке саме?|Mehrere Aufgaben passen: {}. Welche?|Coinciden varias tareas: {}. ¿Cuál?
+{}. The chance of rain {} is {} percent, with {}.|{}. Імовірність дощу {}: {}%, {}.|{}. Regenwahrscheinlichkeit {}: {} Prozent, {}.|{}. Probabilidad de lluvia {}: {} por ciento, {}.
+Very likely|Дуже ймовірно|Sehr wahrscheinlich|Muy probable
+Possibly|Можливо|Möglicherweise|Posiblemente
+Unlikely|Навряд чи|Unwahrscheinlich|Poco probable
+This computer reports no battery.|У комп'ютера немає батареї.|Dieser Computer meldet keinen Akku.|Este ordenador no indica batería.
+You are not tracking any habits yet. Say, for example, "Track a habit called drink water".|Звичок ще немає. Додайте їх у вкладці «Завдання».|Noch keine Gewohnheiten. Fügen Sie sie unter „Aufgaben“ hinzu.|Aún no hay hábitos. Añádalos en «Tareas».
+{}, as you wish.|{}, як бажаєте.|{}, wie Sie wünschen.|{}, como desee.
+I have no notes about a version {}.|Я не маю нотаток про версію {}.|Zu Version {} habe ich keine Notizen.|No tengo notas sobre la versión {}.
+I have copied your request and opened Claude. Paste it into a chat in the Code tab and send it.|Я скопіював запит і відкрив Claude. Вставте його в чат у вкладці Code й надішліть.|Ihr Wunsch ist kopiert und Claude geöffnet. Fügen Sie ihn in einem Chat unter „Code“ ein.|He copiado su petición y abierto Claude. Péguela en un chat de la pestaña Code.
+I have copied your request, but I could not open the Claude app. You can paste it at claude.ai, under Code.|Я скопіював запит, але не зміг відкрити Claude. Вставте його на claude.ai, розділ Code.|Ihr Wunsch ist kopiert, aber Claude ließ sich nicht öffnen. Einfügen geht auf claude.ai unter Code.|He copiado su petición, pero no pude abrir Claude. Péguela en claude.ai, en Code.
+Here are the borders of {}.|Ось кордони: {}.|Hier sind die Grenzen von {}.|Aquí están las fronteras de {}.
+Here are the borders of {}, as far as they are known.|Ось кордони, наскільки відомо: {}.|Hier sind die Grenzen von {}, soweit bekannt.|Aquí están las fronteras de {}, hasta donde se conocen.
+I can't save to the disk at the moment, {}. It may be full or locked. I'll keep trying, so please don't quit yet.|Зараз не можу зберегти на диск, {}. Він може бути повний або заблокований. Я пробуватиму далі, тож поки не виходьте.|Ich kann gerade nicht speichern, {}. Die Festplatte ist vielleicht voll oder gesperrt. Ich versuche es weiter, bitte noch nicht beenden.|Ahora no puedo guardar en el disco, {}. Quizá esté lleno o bloqueado. Sigo intentándolo; no salga aún.
+While you were busy: {}|Поки ви були зайняті: {}|Während Sie beschäftigt waren: {}|Mientras estaba ocupado: {}
+The map does not know {}.|Мапа не знає {}.|Die Karte kennt {} nicht.|El mapa no conoce {}.
+The place search is not answering. Is this computer online?|Пошук місць не відповідає. Чи є інтернет?|Die Ortssuche antwortet nicht. Besteht Internet?|La búsqueda de lugares no responde. ¿Hay conexión?
+I'm looking at your screen once, for {}.|Я один раз дивлюся на екран: {}.|Ich sehe einmal auf Ihren Bildschirm, für {}.|Miro su pantalla una vez, para {}.
+I am interpreting between {} and {}. Say "stop interpreting" when you are finished.|Я перекладаю: {} ↔ {}. Щоб закінчити, скажіть "stop interpreting".|Ich dolmetsche: {} ↔ {}. Zum Beenden "stop interpreting" sagen.|Interpreto: {} ↔ {}. Diga "stop interpreting" para terminar.
+The interpreter is off, {}.|Перекладач вимкнено, {}.|Der Dolmetscher ist aus, {}.|El intérprete está apagado, {}.
+The {} has finished|{} завершив роботу|{} ist fertig|{} ha terminado
+The {} could not finish|{} не зміг завершити|{} konnte nicht fertig werden|{} no pudo terminar
+The {} has finished, {}. The result is in the Agents tab.|{} завершив роботу, {}. Результат у вкладці «Агенти».|{} ist fertig, {}. Das Ergebnis steht unter „Agenten“.|{} ha terminado, {}. El resultado está en Agentes.
+The {} could not finish, {}. The reason is in the Agents tab.|{} не зміг завершити, {}. Причина у вкладці «Агенти».|{} konnte nicht fertig werden, {}. Der Grund steht unter „Agenten“.|{} no pudo terminar, {}. El motivo está en Agentes.
+From your iPhone|З вашого iPhone|Von Ihrem iPhone|De su iPhone
+No iPhone is paired yet. You can do that in Settings, under iPhone.|iPhone ще не під'єднано. Це можна зробити в Налаштуваннях, «iPhone».|Noch kein iPhone gekoppelt. Das geht in den Einstellungen unter „iPhone“.|Aún no hay ningún iPhone vinculado. Hágalo en Ajustes, en iPhone.
+Send to your iPhone (up to {} MB each)|Надіслати на iPhone (до {} МБ кожен)|Ans iPhone senden (je bis {} MB)|Enviar a su iPhone (hasta {} MB cada uno)
+{} will go to your iPhone as soon as JARVIS is open there.|{} буде надіслано на iPhone, щойно там відкриється JARVIS.|{} geht ans iPhone, sobald dort JARVIS offen ist.|{} irá a su iPhone en cuanto JARVIS esté abierto allí.
+Encrypted storage is not available on this computer, so a phone cannot be paired.|Зашифроване сховище недоступне, тож телефон під'єднати не можна.|Verschlüsselter Speicher fehlt hier, daher ist keine Kopplung möglich.|No hay almacenamiento cifrado, así que no se puede vincular un teléfono.
+Saved. Add the {} key to check it.|Збережено. Додайте ключ {}, щоб перевірити.|Gespeichert. Zum Prüfen den {}-Schlüssel hinzufügen.|Guardado. Añada la clave de {} para comprobarlo.
+The interpreter needs a {} key.|Перекладачу потрібен ключ {}.|Der Dolmetscher braucht einen {}-Schlüssel.|El intérprete necesita una clave de {}.
+Clear everything JARVIS knows about you?|Стерти все, що JARVIS знає про вас?|Alles löschen, was JARVIS über Sie weiß?|¿Borrar todo lo que JARVIS sabe de usted?
+This deletes the conversation, memories, notes, tasks, reminders, habits, memory suggestions, screen time, the texts you copied, your workflows and the results of agents.|Буде видалено розмову, спогади, нотатки, завдання, нагадування, звички, пропозиції пам'яті, екранний час, скопійовані тексти, ваші команди й результати агентів.|Gelöscht werden Gespräch, Erinnerungen, Notizen, Aufgaben, Termine, Gewohnheiten, Merkvorschläge, Bildschirmzeit, kopierte Texte, Kurzbefehle und Agenten-Ergebnisse.|Se borran la conversación, recuerdos, notas, tareas, recordatorios, hábitos, sugerencias, tiempo de pantalla, textos copiados, atajos y resultados de los agentes.
+Also remove my saved keys|Також видалити збережені ключі|Auch meine Schlüssel entfernen|Quitar también mis claves
+Your data and keys are cleared.|Дані й ключі стерто.|Daten und Schlüssel sind gelöscht.|Datos y claves borrados.
+The backup is saved. It holds everything except your keys, and it is not encrypted, so keep it somewhere private.|Копію збережено. У ній усе, крім ключів, і вона не зашифрована, тож тримайте її в приватному місці.|Die Sicherung ist gespeichert. Sie enthält alles außer Schlüsseln und ist nicht verschlüsselt, also privat aufbewahren.|La copia está guardada. Contiene todo menos las claves y no está cifrada: guárdela en privado.
+That is not a JARVIS backup, so nothing was changed.|Це не копія JARVIS, тож нічого не змінено.|Das ist keine JARVIS-Sicherung. Nichts wurde geändert.|No es una copia de JARVIS, así que nada ha cambiado.
+Restore|Відновити|Laden|Restaurar
+Replace what JARVIS knows now with this backup?|Замінити те, що JARVIS знає зараз, цією копією?|Das jetzige Wissen von JARVIS durch diese Sicherung ersetzen?|¿Sustituir lo que JARVIS sabe ahora por esta copia?
+It holds {} memories, {} notes, {} tasks, {} reminders, {} workflows and {} lines of conversation. A copy of the current data is kept.|У ній: спогадів {}, нотаток {}, завдань {}, нагадувань {}, команд {}, реплік {}. Копія поточних даних збережеться.|Sie enthält {} Erinnerungen, {} Notizen, {} Aufgaben, {} Termine, {} Kurzbefehle und {} Gesprächszeilen. Eine Kopie der jetzigen Daten bleibt.|Contiene {} recuerdos, {} notas, {} tareas, {} recordatorios, {} atajos y {} líneas de conversación. Se guarda una copia de los datos actuales.
+The backup is restored. What was there before is kept in the backups folder beside your data.|Копію відновлено. Попередні дані лежать у папці backups.|Die Sicherung ist geladen. Der alte Stand liegt im Ordner backups.|La copia está restaurada. Lo anterior queda en la carpeta backups.
+That did not work. The file or the folder may be locked, or the disk full.|Не вийшло. Файл чи папка можуть бути заблоковані, або диск повний.|Das ging nicht. Datei oder Ordner sind vielleicht gesperrt oder die Festplatte ist voll.|No funcionó. El archivo o la carpeta pueden estar bloqueados, o el disco lleno.
+JARVIS {} is already up to date.|JARVIS {} уже найновіший.|JARVIS {} ist schon aktuell.|JARVIS {} ya está al día.
+Add your update repository first, then I can look for new versions.|Спершу додайте репозиторій оновлень.|Erst das Update-Repository eintragen.|Primero añada su repositorio de actualizaciones.
+I could not find new versions there. Check the repository name, and that it has a published release with latest.yml.|Нових версій там немає. Перевірте назву репозиторію і чи є там опублікований випуск із latest.yml.|Dort fand ich keine Versionen. Name prüfen, und ob ein Release mit latest.yml veröffentlicht ist.|No encontré versiones ahí. Compruebe el nombre y que haya una publicación con latest.yml.
+I could not look for a new version, because this computer is offline.|Не вдалося шукати нову версію: немає інтернету.|Keine Suche möglich, der Computer ist offline.|No pude buscar versiones: el ordenador no tiene conexión.
+Your computer needs power|Комп'ютеру потрібне живлення|Ihr Computer braucht Strom|Su ordenador necesita corriente
+The battery is at {} percent, and it is not plugged in.|Батарея {}%, живлення не під'єднано.|Der Akku ist bei {} Prozent und lädt nicht.|La batería está al {} por ciento y sin enchufar.
+Your computer is about to switch off|Комп'ютер ось-ось вимкнеться|Der Computer geht gleich aus|El ordenador está a punto de apagarse
+Only {} percent of the battery is left.|Лишилося {}% заряду.|Nur noch {} Prozent Akku.|Solo queda un {} por ciento de batería.
+The disk is nearly full|Диск майже повний|Die Festplatte ist fast voll|El disco está casi lleno
+{} GB are left on your computer.|На комп'ютері лишилося {} ГБ.|Es sind noch {} GB frei.|Quedan {} GB en su ordenador.
+{} percent has been in use for several minutes. Closing a program would help.|{}% зайнято вже кілька хвилин. Варто закрити програму.|Seit Minuten sind {} Prozent belegt. Ein Programm schließen hilft.|Lleva minutos al {} por ciento. Convendría cerrar un programa.
+Your computer is working very hard|Комп'ютер дуже завантажений|Der Computer arbeitet sehr hart|El ordenador trabaja al límite
+The processor has been at its limit for ten minutes.|Процесор уже десять хвилин на межі.|Der Prozessor ist seit zehn Minuten am Limit.|El procesador lleva diez minutos al límite.
+I left out "{}", because I can ask about only one thing at a time.|Я пропустив "{}", бо можу питати лише про щось одне.|"{}" habe ich ausgelassen, ich kann nur eines auf einmal fragen.|Omití "{}", porque solo puedo preguntar una cosa a la vez.
+For the rest I need an AI key: {}.|Для решти потрібен ключ ШІ: {}.|Für den Rest brauche ich einen KI-Schlüssel: {}.|Para lo demás necesito una clave de IA: {}.
+Done, {}.|Готово, {}.|Erledigt, {}.|Hecho, {}.
+I know no shortcut called "{}".|Я не знаю команди "{}".|Einen Kurzbefehl "{}" kenne ich nicht.|No conozco ningún atajo "{}".
+Noted: {}.|Записано: {}.|Notiert: {}.|Anotado: {}.
+Noted: {}, {} times today.|Записано: {}, сьогодні {}×.|Notiert: {}, heute {}×.|Anotado: {}, hoy {}×.
+That is {} days in a row.|Це вже {} [день/дні/днів] поспіль.|Das sind {} Tage in Folge.|Son {} días seguidos.
+A good start.|Гарний початок.|Ein guter Anfang.|Un buen comienzo.
+Works in the background on longer tasks.|Працює у фоні над довшими завданнями.|Arbeitet im Hintergrund an längeren Aufgaben.|Trabaja en segundo plano en tareas largas.
+Writes and explains code. Can save it as a note.|Пише й пояснює код. Може зберегти як нотатку.|Schreibt und erklärt Code. Kann ihn als Notiz speichern.|Escribe y explica código. Puede guardarlo como nota.
+Reads Wikipedia, the news and pages you name, and sums them up.|Читає Вікіпедію, новини й указані сторінки та стисло переказує.|Liest Wikipedia, Nachrichten und genannte Seiten und fasst zusammen.|Lee Wikipedia, noticias y páginas que indique, y las resume.
+Searches and sorts your memories, notes and to-dos.|Шукає й упорядковує спогади, нотатки та справи.|Durchsucht und ordnet Erinnerungen, Notizen und Aufgaben.|Busca y ordena recuerdos, notas y tareas.
+Opens the right websites and searches for a job.|Відкриває потрібні сайти й шукає для завдання.|Öffnet passende Websites und Suchen.|Abre las webs y búsquedas adecuadas.
+Breaks a goal into to-dos and reminders.|Розбиває мету на завдання й нагадування.|Zerlegt ein Ziel in Aufgaben und Erinnerungen.|Divide un objetivo en tareas y recordatorios.
+Checks this computer, and opens apps or sets the volume.|Перевіряє комп'ютер, відкриває програми, змінює гучність.|Prüft den Computer, öffnet Programme, stellt die Lautstärke.|Revisa el ordenador, abre programas y ajusta el volumen.
+Sections|Розділи|Bereiche|Secciones
+I mean|Я маю на увазі|Ich meine|Quiero decir
+Main colour|Основний колір|Hauptfarbe|Color principal
+Second colour|Другий колір|Zweite Farbe|Segundo color
+Highlight colour|Колір акценту|Akzentfarbe|Color de acento
+Background colour|Колір тла|Hintergrundfarbe|Color de fondo
+and|і|und|y
+Slovak|Словацька|Slowakisch|Eslovaco
+Bulgarian|Болгарська|Bulgarisch|Búlgaro
+Swedish|Шведська|Schwedisch|Sueco
+Danish|Данська|Dänisch|Danés
+Norwegian|Норвезька|Norwegisch|Noruego
+Finnish|Фінська|Finnisch|Finés
+Punjabi|Панджабі|Punjabi|Panyabí
+Galaxies|Галактики|Galaxien|Galaxias
+Milky Way|Чумацький Шлях|Milchstraße|Vía Láctea
+Black hole|Чорна діра|Schwarzes Loch|Agujero negro
+Stars|Зорі|Sterne|Estrellas
+Sun and planets|Сонце і планети|Sonne und Planeten|Sol y planetas
+Mercury|Меркурій|Merkur|Mercurio
+Venus|Венера|Venus|Venus
+Moon|Місяць|Mond|Luna
+Mars|Марс|Mars|Marte
+Jupiter|Юпітер|Jupiter|Júpiter
+Saturn|Сатурн|Saturn|Saturno
+Uranus|Уран|Uranus|Urano
+Neptune|Нептун|Neptun|Neptuno
+Eye|Око|Auge|Ojo
+Blood cells|Клітини крові|Blutzellen|Células sanguíneas
+Virus|Вірус|Virus|Virus
+DNA|ДНК|DNA|ADN
+Molecule|Молекула|Molekül|Molécula
+Nucleus|Ядро|Kern|Núcleo
+Quarks|Кварки|Quarks|Quarks
+It also deletes the alerts for your iPhone and the list of files waiting for it, and closes the open document.|Також буде видалено сповіщення для iPhone і список файлів, що чекають на нього, та закрито відкритий документ.|Auch die Hinweise fürs iPhone und die Liste wartender Dateien werden gelöscht, und das offene Dokument wird geschlossen.|También se borran los avisos para su iPhone y la lista de archivos en espera, y se cierra el documento abierto.
+The files themselves are not deleted.|Самі файли не видаляються.|Die Dateien selbst bleiben.|Los archivos no se borran.
+It cannot be undone.|Це не можна скасувати.|Das lässt sich nicht rückgängig machen.|No se puede deshacer.
+Your settings stay, and so do backups you saved yourself.|Налаштування й збережені вами копії лишаються.|Einstellungen und Ihre Sicherungen bleiben.|Los ajustes y sus copias se conservan.

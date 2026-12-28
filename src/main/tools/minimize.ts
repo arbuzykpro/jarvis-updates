@@ -43,7 +43,7 @@ export function allOutcome(action: 'minimize' | 'restore', before: number, after
 
 export default defineTool({
   name: 'minimize',
-  description: 'Minimise every open window at once, or bring them all back. With an app name, only the windows of that app. Nothing is closed.',
+  description: 'Minimise all windows, or bring them back. With an app name, only its windows.',
   input: z.object({ action: z.enum(['minimize', 'restore']), app: z.string().min(1).max(100).optional().describe('Leave out for all windows') }),
   async run({ action, app }) {
     if (!isWindows) return unsupported('Minimising windows')

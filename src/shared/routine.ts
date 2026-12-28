@@ -24,7 +24,8 @@ export function splitSteps(text: string, known: (step: string) => boolean): stri
 
 /** Reads "When I say good night, turn the volume to 10 and pause the music". */
 export function spokenRoutine(text: string, known: (step: string) => boolean): { name: string; say: string[]; steps: string[] } | null {
-  const m = /^(?:when(?:ever)?|if|every time) I say (?:["“']([^"”]{2,60})["”'],?|([^,:]{2,60})[,:]) ?(?:then )?(.{3,300})$/i.exec(text)
+  const named = /^(?:(?:make|create|add|save|teach (?:you|him)) )?(?:a |an |my )?(?:new )?(?:voice )?shortcut(?: called| named)? ["“']?([^"”:]{2,60}?)["”']?(?::| to| that| which) ?(.{3,300})$/i.exec(text)
+  const m = named ? [text, undefined, named[1], named[2]] : /^(?:when(?:ever)?|if|every time) I say (?:["“']([^"”]{2,60})["”'],?|([^,:]{2,60})[,:]) ?(?:then )?(.{3,300})$/i.exec(text)
   if (!m) return null
   const phrase = (m[1] ?? m[2])!.replace(/[,.]$/, '').trim()
   // "When I say X, what do you do?" is a question.

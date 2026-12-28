@@ -1,0 +1,311 @@
+I also set the speech language to English, because Automatic often mistakes accented English for another language. Change it above if you mostly speak another one.|Я також вибрав англійську мову мовлення, бо «Автоматично» часто плутає акцент з іншою мовою. Змініть вище, якщо говорите переважно іншою.|Die Sprechsprache steht jetzt auf Englisch, weil „Automatisch“ Akzente oft verwechselt. Oben änderbar.|También puse el inglés como idioma al hablar, porque Automático suele confundir los acentos. Cámbielo arriba si habla otro.
+He hears|Він чує|Er hört|Él oye
+What he hears|Що він чує|Was er hört|Lo que oye
+What you mean|Що ви маєте на увазі|Was Sie meinen|Lo que quiere decir
+Fill in both, with two different things.|Заповніть обидва поля різним текстом.|Beide Felder verschieden ausfüllen.|Rellene ambos con cosas distintas.
+From now on, “{}” means “{}”.|Відтепер «{}» означає «{}».|Ab jetzt heißt „{}“ „{}“.|Desde ahora «{}» significa «{}».
+“{}” means “{}”|«{}» означає «{}»|„{}“ heißt „{}“|«{}» significa «{}»
+“{}” always means “{}”|«{}» завжди означає «{}»|„{}“ heißt immer „{}“|«{}» siempre significa «{}»
+Say it|Сказати|Sagen|Decirlo
+Listening. Speak now.|Слухаю. Говоріть.|Ich höre. Bitte sprechen.|Escucho. Hable ahora.
+I heard nothing. Check the microphone and try again.|Я нічого не почув. Перевірте мікрофон і спробуйте ще раз.|Nichts gehört. Mikrofon prüfen und noch einmal.|No oí nada. Compruebe el micrófono y repita.
+One moment…|Хвилинку…|Einen Moment…|Un momento…
+No words were recognised. Try again, a little louder.|Слів не розпізнано. Спробуйте трохи гучніше.|Keine Wörter erkannt. Etwas lauter, bitte.|No reconocí palabras. Hable un poco más alto.
+That is what he hears. Now write what you mean, and press Add.|Ось що він чує. Напишіть, що мали на увазі, і натисніть «Додати».|Das hört er. Schreiben Sie, was Sie meinen, und drücken Sie Hinzufügen.|Eso es lo que oye. Escriba lo que quiso decir y pulse Añadir.
+Test how well he understands me|Перевірити, як він мене розуміє|Testen, wie gut er mich versteht|Probar cómo me entiende
+He understood {} of {} words, {}%.|Він зрозумів {} з {} слів, {}%.|Er verstand {} von {} Wörtern, {} %.|Entendió {} de {} palabras, {}%.
+Excellent. You need nothing more.|Чудово. Більше нічого не потрібно.|Ausgezeichnet. Mehr brauchen Sie nicht.|Excelente. No necesita nada más.
+Good. The AI works out most of the rest from the context.|Добре. Решту ШІ здебільшого зрозуміє з контексту.|Gut. Den Rest erschließt die KI meist.|Bien. La IA deduce casi todo lo demás.
+That is not enough yet. Try another listening service: add a Groq, OpenAI or ElevenLabs key and choose it above. A headset also helps a lot.|Цього замало. Спробуйте інший сервіс: додайте ключ Groq, OpenAI або ElevenLabs. Гарнітура теж дуже допомагає.|Das reicht noch nicht. Probieren Sie einen Groq-, OpenAI- oder ElevenLabs-Schlüssel. Auch ein Headset hilft.|Aún no basta. Pruebe otra clave de Groq, OpenAI o ElevenLabs. Unos auriculares también ayudan.
+Test again|Ще раз|Noch ein Test|Repetir prueba
+Press the button, then read the sentence aloud in your normal voice.|Натисніть кнопку й прочитайте речення вголос звичайним голосом.|Knopf drücken und den Satz normal vorlesen.|Pulse el botón y lea la frase con su voz normal.
+Skip|Пропустити|Überspringen|Saltar
+Read it aloud|Прочитати вголос|Vorlesen|Leer en voz alta
+He heard: “{}” That is {} of {} words.|Він почув: «{}». Це {} з {} слів.|Er hörte: „{}“. Das sind {} von {} Wörtern.|Oyó: «{}». Son {} de {} palabras.
+Remembered|Запам'ятано|Gemerkt|Recordado
+Choose this only for words you never say yourself, or he will replace them when you do mean them.|Вибирайте лише слова, яких самі не кажете, інакше він замінить і їх.|Nur für Wörter, die Sie nie selbst sagen, sonst ersetzt er auch diese.|Elíjalo solo para palabras que nunca dice, o las cambiará.
+Read it again|Прочитати ще раз|Noch einmal lesen|Leer otra vez
+Finish|Завершити|Beenden|Terminar
+Sentence {} of {}|Речення {} з {}|Satz {} von {}|Frase {} de {}
+Accent|Акцент|Akzent|Acento
+My accent|Мій акцент|Mein Akzent|Mi acento
+He then expects the mix-ups that are typical for it, and works out what you mean instead of taking every word literally.|Тоді він чекає типових для нього помилок і здогадується, що ви мали на увазі.|Dann rechnet er mit typischen Verwechslungen und erschließt, was Sie meinen.|Así espera las confusiones típicas y deduce lo que quiere decir.
+When I pause|Коли я роблю паузу|Wenn ich pausiere|Cuando hago una pausa
+How long he waits before he takes your sentence as finished. Choose more if he cuts you off while you look for a word.|Скільки він чекає, перш ніж вважати речення завершеним. Виберіть більше, якщо він вас перебиває.|Wie lange er wartet, bis Ihr Satz als beendet gilt. Mehr wählen, wenn er Sie abschneidet.|Cuánto espera antes de dar la frase por terminada. Elija más si le corta.
+Misheard words|Недочуті слова|Falsch gehörte Wörter|Palabras mal oídas
+If he always gets a name or phrase wrong, tell him once. With “Say it” you can see what he hears.|Якщо він завжди плутає ім'я чи фразу, скажіть один раз. Кнопка «Сказати» покаже, що він чує.|Versteht er einen Namen immer falsch, sagen Sie es ihm einmal. „Sagen“ zeigt, was er hört.|Si siempre confunde un nombre, dígaselo una vez. «Decirlo» muestra lo que oye.
+If “Hey Jarvis” does not react to you, teach him your own wake word above. He learns it from your voice, so the accent does not matter.|Якщо “Hey Jarvis” не реагує, навчіть його власного слова вище. Він вивчає його з вашого голосу, тож акцент не має значення.|Reagiert “Hey Jarvis” nicht, bringen Sie ihm oben ein eigenes Wort bei. Er lernt es von Ihrer Stimme.|Si “Hey Jarvis” no reacciona, enséñele arriba su propia palabra. La aprende de su voz.
+No accent set|Не вибрано|Kein Akzent|Sin acento
+Another accent|Інший акцент|Anderer Akzent|Otro acento
+Ukrainian|Українська|Ukrainisch|Ucraniano
+Russian|Російська|Russisch|Ruso
+Polish|Польська|Polnisch|Polaco
+Czech or Slovak|Чеська або словацька|Tschechisch oder Slowakisch|Checo o eslovaco
+Bulgarian or Serbian|Болгарська або сербська|Bulgarisch oder Serbisch|Búlgaro o serbio
+Romanian|Румунська|Rumänisch|Rumano
+Hungarian|Угорська|Ungarisch|Húngaro
+German|Німецька|Deutsch|Alemán
+Dutch|Нідерландська|Niederländisch|Neerlandés
+Nordic|Скандинавська|Nordisch|Nórdico
+French|Французька|Französisch|Francés
+Spanish|Іспанська|Spanisch|Español
+Portuguese|Португальська|Portugiesisch|Portugués
+Italian|Італійська|Italienisch|Italiano
+Greek|Грецька|Griechisch|Griego
+Turkish|Турецька|Türkisch|Turco
+Arabic|Арабська|Arabisch|Árabe
+Hebrew|Іврит|Hebräisch|Hebreo
+Indian|Індійська|Indisch|Indio
+Chinese|Китайська|Chinesisch|Chino
+Japanese|Японська|Japanisch|Japonés
+Korean|Корейська|Koreanisch|Coreano
+Vietnamese|В'єтнамська|Vietnamesisch|Vietnamita
+Indonesian|Індонезійська|Indonesisch|Indonesio
+English|Англійська|Englisch|Inglés
+Czech|Чеська|Tschechisch|Checo
+Hindi|Гінді|Hindi|Hindi
+Normal|Звичайно|Normal|Normal
+Give me more time|Дай мені більше часу|Mehr Zeit geben|Deme más tiempo
+Give me a lot of time|Дай мені багато часу|Viel Zeit geben|Deme mucho tiempo
+Choose between 1 minute and 12 hours.|Виберіть від 1 хвилини до 12 годин.|Zwischen 1 Minute und 12 Stunden wählen.|Elija entre 1 minuto y 12 horas.
+Minutes|Хвилини|Minuten|Minutos
+Until|До|Bis|Hasta
+or until|або до|oder bis|o hasta las
+No voice, no sounds and no pop-ups. When the time is over, I tell you what you missed.|Без голосу, звуків і сповіщень. Коли час мине, я розповім, що ви пропустили.|Keine Stimme, keine Töne, keine Meldungen. Danach sage ich, was Sie verpasst haben.|Sin voz, sonidos ni avisos. Al terminar le cuento lo que se perdió.
+This device cannot draw space.|Цей пристрій не може намалювати космос.|Dieses Gerät kann den Weltraum nicht zeichnen.|Este dispositivo no puede dibujar el espacio.
+No connection: only the outlines of the countries are shown.|Немає зв'язку: показано лише обриси країн.|Keine Verbindung: nur die Umrisse der Länder.|Sin conexión: solo los contornos de los países.
+Show all|Показати все|Alles zeigen|Ver todo
+Play|Грати|Abspielen|Reproducir
+Year|Рік|Jahr|Año
+Time travel|Подорож у часі|Zeitreise|Viaje en el tiempo
+Ten years back|На десять років назад|Zehn Jahre zurück|Diez años atrás
+Ten years on|На десять років уперед|Zehn Jahre vor|Diez años adelante
+Back to today|Повернутися в сьогодні|Zurück zu heute|Volver a hoy
+The old borders cannot be loaded right now.|Зараз не вдалося завантажити старі кордони.|Die alten Grenzen lassen sich gerade nicht laden.|No se pueden cargar las fronteras antiguas.
+Loading the borders…|Завантажую кордони…|Lade die Grenzen…|Cargando fronteras…
+Few borders from this time are recorded.|З цього часу записано мало кордонів.|Aus dieser Zeit sind wenige Grenzen bekannt.|Hay pocas fronteras registradas de esa época.
+Some borders are missing or uncertain.|Деякі кордони відсутні або неточні.|Manche Grenzen fehlen oder sind unsicher.|Algunas fronteras faltan o son inciertas.
+From OpenHistoricalMap.|За даними OpenHistoricalMap.|Von OpenHistoricalMap.|De OpenHistoricalMap.
+{} min ago|{} хв тому|vor {} Min.|hace {} min
+{} h ago|{} год тому|vor {} Std.|hace {} h
+Day and night|День і ніч|Tag und Nacht|Día y noche
+Space station|Космічна станція|Raumstation|Estación espacial
+Earthquakes|Землетруси|Erdbeben|Terremotos
+Earth|Земля|Erde|Tierra
+Universe|Всесвіт|Universum|Universo
+Galaxy|Галактика|Galaxie|Galaxia
+Solar System|Сонячна система|Sonnensystem|Sistema solar
+Person|Людина|Mensch|Persona
+Cell|Клітина|Zelle|Célula
+Atom|Атом|Atom|Átomo
+International Space Station|Міжнародна космічна станція|Internationale Raumstation|Estación Espacial Internacional
+The live data is not available at the moment.|Живі дані зараз недоступні.|Die Live-Daten sind gerade nicht verfügbar.|Los datos en vivo no están disponibles.
+ISS: over {}, {} km up, {} km/h|МКС: над {}, висота {} км, {} км/год|ISS: über {}, {} km hoch, {} km/h|EEI: sobre {}, a {} km, {} km/h
+{} earthquakes in the last day. Strongest: {}, {}|Землетрусів за добу: {}. Найсильніший: {}, {}|{} Erdbeben am letzten Tag. Stärkstes: {}, {}|{} terremotos en el último día. El mayor: {}, {}
+The picture could not be prepared.|Не вдалося підготувати зображення.|Das Bild ließ sich nicht vorbereiten.|No se pudo preparar la imagen.
+That picture cannot be read. A JPEG or PNG works.|Зображення не читається. Підійде JPEG або PNG.|Das Bild ist nicht lesbar. JPEG oder PNG geht.|Esa imagen no se lee. Use JPEG o PNG.
+That PDF is locked with a password. Save a copy without it first.|PDF захищено паролем. Спершу збережіть копію без нього.|Das PDF ist mit Passwort geschützt. Erst ohne speichern.|Ese PDF tiene contraseña. Guarde antes una copia sin ella.
+That PDF is damaged or cannot be read.|PDF пошкоджено або не читається.|Das PDF ist beschädigt oder unlesbar.|Ese PDF está dañado o no se lee.
+That document is too long for me.|Документ для мене задовгий.|Das Dokument ist mir zu lang.|Ese documento es demasiado largo.
+That file is too large. Up to 60 MB works.|Файл завеликий. Можна до 60 МБ.|Die Datei ist zu groß. Bis 60 MB geht.|Archivo demasiado grande. Hasta 60 MB.
+That file is empty.|Файл порожній.|Die Datei ist leer.|Ese archivo está vacío.
+I can't read Office files. Save it as a PDF, then I can.|Файли Office я не читаю. Збережіть як PDF.|Office-Dateien kann ich nicht lesen. Als PDF speichern.|No leo archivos de Office. Guárdelo como PDF.
+That is not a document I can read. PDFs, pictures and text files work.|Такого я не читаю. Підійдуть PDF, зображення й текстові файли.|Das kann ich nicht lesen. PDFs, Bilder und Textdateien gehen.|No puedo leerlo. Sirven PDF, imágenes y textos.
+There is no text in that file.|У файлі немає тексту.|In der Datei ist kein Text.|No hay texto en ese archivo.
+Open an app|Відкрити програму|Programm öffnen|Abrir un programa
+Open a website|Відкрити сайт|Website öffnen|Abrir una web
+Set the volume|Змінити гучність|Lautstärke einstellen|Ajustar el volumen
+Play or pause music|Музика: грати або пауза|Musik an oder Pause|Reproducir o pausar música
+Start a timer|Запустити таймер|Timer starten|Iniciar un temporizador
+Focus session|Фокус|Fokus|Enfoque
+Remind me|Нагадати|Erinnern|Recordarme
+Add a task|Додати завдання|Aufgabe hinzufügen|Añadir una tarea
+Minimise everything|Згорнути все|Alles minimieren|Minimizar todo
+Read the weather|Розповісти погоду|Wetter vorlesen|Leer el tiempo
+Ask the AI|Запитати ШІ|KI fragen|Preguntar a la IA
+Open [Prism Launcher]|Відкрий [Prism Launcher]|Öffne [Prism Launcher]|Abre [Prism Launcher]
+Open [youtube.com]|Відкрий [youtube.com]|Öffne [youtube.com]|Abre [youtube.com]
+Set the volume to [40]|Постав гучність на [40]|Stelle die Lautstärke auf [40]|Pon el volumen al [40]
+Pause the music|Постав музику на паузу|Pausiere die Musik|Pausa la música
+Set a timer for [2 hours]|Постав таймер на [2 години]|Stelle einen Timer auf [2 Stunden]|Pon un temporizador de [2 horas]
+Quiet mode for [45 minutes]|Тихий режим на [45 хвилин]|Ruhemodus für [45 Minuten]|Modo silencio durante [45 minutos]
+Start focus for [25 minutes]|Почни фокус на [25 хвилин]|Starte Fokus für [25 Minuten]|Inicia enfoque durante [25 minutos]
+Remind me in [30 minutes] to [take a break]|Нагадай мені через [30 хвилин] [зробити перерву]|Erinnere mich in [30 Minuten] an [eine Pause]|Recuérdame en [30 minutos] [hacer una pausa]
+Add [homework] to my tasks|Додай [домашнє завдання] до моїх завдань|Füge [Hausaufgaben] zu meinen Aufgaben hinzu|Añade [los deberes] a mis tareas
+What is the weather|Яка погода|Wie ist das Wetter|Qué tiempo hace
+[Tell me a short joke]|[Розкажи короткий жарт]|[Erzähl mir einen kurzen Witz]|[Cuéntame un chiste corto]
+Game time|Час гри|Spielzeit|Hora de jugar
+Study time|Час навчання|Lernzeit|Hora de estudiar
+Lesson|Урок|Unterricht|Clase
+Good night|На добраніч|Gute Nacht|Buenas noches
+Open Prism Launcher|Відкрий Prism Launcher|Öffne Prism Launcher|Abre Prism Launcher
+Set the volume to 40|Постав гучність на 40|Stelle die Lautstärke auf 40|Pon el volumen al 40
+Set the volume to 10|Постав гучність на 10|Stelle die Lautstärke auf 10|Pon el volumen al 10
+Set a timer for 2 hours|Постав таймер на 2 години|Stelle einen Timer auf 2 Stunden|Pon un temporizador de 2 horas
+Start focus for 45 minutes|Почни фокус на 45 хвилин|Starte Fokus für 45 Minuten|Inicia enfoque durante 45 minutos
+Quiet mode for 60 minutes|Тихий режим на 60 хвилин|Ruhemodus für 60 Minuten|Modo silencio durante 60 minutos
+Classic butler|Класичний дворецький|Klassischer Butler|Mayordomo clásico
+Calm, polite and quietly witty|Спокійний, ввічливий, з легким гумором|Ruhig, höflich, leise witzig|Tranquilo, cortés y con ingenio
+Dry humour|Сухий гумор|Trockener Humor|Humor seco
+Deadpan, with a remark ready|Незворушний, завжди з реплікою|Trocken, stets mit Kommentar|Impasible, con un comentario listo
+Strict coach|Суворий тренер|Strenger Coach|Entrenador estricto
+Direct, demanding and on your side|Прямий, вимогливий, на вашому боці|Direkt, fordernd, auf Ihrer Seite|Directo, exigente y de su parte
+Short and friendly|Коротко й привітно|Kurz und freundlich|Breve y amable
+One or two warm sentences|Одне-два теплі речення|Ein, zwei warme Sätze|Una o dos frases cálidas
+Detailed|Докладно|Ausführlich|Detallado
+Reasons, background and an example|Причини, контекст і приклад|Gründe, Hintergrund und ein Beispiel|Razones, contexto y un ejemplo
+Straight to the point|Одразу до суті|Direkt zur Sache|Directo al grano
+Only the answer, no politeness|Лише відповідь, без ввічливостей|Nur die Antwort, ohne Floskeln|Solo la respuesta, sin cortesías
+Calm and gentle|Спокійно й лагідно|Ruhig und sanft|Tranquilo y suave
+Soft, patient and encouraging|М'яко, терпляче, з підтримкою|Sanft, geduldig, ermutigend|Suave, paciente y alentador
+Professional|Діловий|Professionell|Profesional
+Formal, for work|Офіційно, для роботи|Förmlich, für die Arbeit|Formal, para el trabajo
+Simple words|Прості слова|Einfache Worte|Palabras sencillas
+Short sentences, nothing complicated|Короткі речення, нічого складного|Kurze Sätze, nichts Kompliziertes|Frases cortas, nada complicado
+Step by step|Крок за кроком|Schritt für Schritt|Paso a paso
+One step at a time when helping|По одному кроку, коли допомагає|Beim Helfen ein Schritt nach dem anderen|Un paso cada vez al ayudar
+Honest opinions|Чесна думка|Ehrliche Meinung|Opiniones sinceras
+Tells you when an idea is weak|Каже, коли ідея слабка|Sagt, wenn eine Idee schwach ist|Dice cuándo una idea es floja
+clear sky|ясно|klarer Himmel|cielo despejado
+mostly clear|переважно ясно|meist klar|mayormente despejado
+partly cloudy|мінлива хмарність|teils bewölkt|parcialmente nublado
+overcast|хмарно|bedeckt|nublado
+fog|туман|Nebel|niebla
+freezing fog|крижаний туман|gefrierender Nebel|niebla helada
+light drizzle|легка мряка|leichter Nieselregen|llovizna ligera
+drizzle|мряка|Nieselregen|llovizna
+heavy drizzle|сильна мряка|starker Nieselregen|llovizna intensa
+light rain|легкий дощ|leichter Regen|lluvia ligera
+rain|дощ|Regen|lluvia
+heavy rain|сильний дощ|starker Regen|lluvia fuerte
+freezing rain|крижаний дощ|gefrierender Regen|lluvia helada
+light snow|легкий сніг|leichter Schnee|nieve ligera
+snow|сніг|Schnee|nieve
+heavy snow|сильний сніг|starker Schnee|nieve intensa
+rain showers|зливи|Regenschauer|chubascos
+light showers|невеликі зливи|leichte Schauer|chubascos ligeros
+heavy showers|сильні зливи|starke Schauer|chubascos fuertes
+snow showers|снігопади|Schneeschauer|chubascos de nieve
+thunderstorm|гроза|Gewitter|tormenta
+unknown|невідомо|unbekannt|desconocido
+{} is out of credit|У {} закінчився кредит|{} hat kein Guthaben mehr|{} no tiene crédito
+{} declined its key|{} не прийняв ключ|{} hat den Schlüssel abgelehnt|{} rechazó la clave
+Not linked|Не під'єднано|Nicht verbunden|Sin vincular
+Out of credit|Немає кредиту|Kein Guthaben|Sin crédito
+Key declined|Ключ відхилено|Schlüssel abgelehnt|Clave rechazada
+In use|Працює|In Gebrauch|En uso
+Key saved|Ключ збережено|Schlüssel gespeichert|Clave guardada
+Needs a key|Потрібен ключ|Schlüssel fehlt|Falta clave
+Computer|Комп'ютер|Computer|Ordenador
+Unknown|Невідомо|Unbekannt|Desconocido
+Processor load|Навантаження процесора|Prozessorlast|Carga del procesador
+{} of {} in use|Зайнято {} з {}|{} von {} belegt|{} de {} en uso
+{} GB free of {} GB|Вільно {} ГБ з {} ГБ|{} GB frei von {} GB|{} GB libres de {} GB
+Running for|Працює|Läuft seit|Encendido desde hace
+Network|Мережа|Netzwerk|Red
+Online|Онлайн|Online|En línea
+Offline|Офлайн|Offline|Sin conexión
+Quit|Вийти|Beenden|Salir
+{} task overdue|{} [завдання прострочено/завдання прострочено/завдань прострочено]|{} [Aufgabe überfällig/Aufgaben überfällig]|{} [tarea atrasada/tareas atrasadas]
+{} tasks overdue|{} [завдання прострочено/завдання прострочено/завдань прострочено]|{} [Aufgabe überfällig/Aufgaben überfällig]|{} [tarea atrasada/tareas atrasadas]
+It is {}, {}.|Зараз {}, {}.|Es ist {}, {}.|Son las {}, {}.
+It is {}.|Сьогодні {}.|Heute ist {}.|Hoy es {}.
+Your timer is set for {}.|Таймер встановлено: {}.|Ihr Timer steht auf {}.|Temporizador puesto: {}.
+The {} timer is set for {}.|Таймер «{}» встановлено: {}.|Der Timer „{}“ steht auf {}.|Temporizador «{}» puesto: {}.
+Done.|Готово.|Erledigt.|Hecho.
+Done: {}.|Зроблено: {}.|Erledigt: {}.|Hecho: {}.
+I'll bring it back in {}.|Нагадаю знову через {}.|Ich melde mich in {} wieder.|Se lo recordaré en {}.
+I'll remind you in {}: {}.|Нагадаю через {}: {}.|Ich erinnere Sie in {}: {}.|Se lo recordaré en {}: {}.
+I'll remind you {} at {}: {}.|Нагадаю {} о {}: {}.|Ich erinnere Sie {} um {}: {}.|Se lo recordaré {} a las {}: {}.
+today|сьогодні|heute|hoy
+tomorrow|завтра|morgen|mañana
+every day|щодня|jeden Tag|cada día
+every weekday|у будні|jeden Werktag|entre semana
+{} seconds|{} [секунда/секунди/секунд]|{} [Sekunde/Sekunden]|{} [segundo/segundos]
+{} second|{} [секунда/секунди/секунд]|{} [Sekunde/Sekunden]|{} [segundo/segundos]
+{} minutes|{} [хвилина/хвилини/хвилин]|{} [Minute/Minuten]|{} [minuto/minutos]
+{} minute|{} [хвилина/хвилини/хвилин]|{} [Minute/Minuten]|{} [minuto/minutos]
+{} hours|{} [година/години/годин]|{} [Stunde/Stunden]|{} [hora/horas]
+{} hour|{} [година/години/годин]|{} [Stunde/Stunden]|{} [hora/horas]
+You have {}: {}.|У вас {}: {}.|Sie haben {}: {}.|Tiene {}: {}.
+{} open tasks|{} [відкрите завдання/відкриті завдання/відкритих завдань]|{} [offene Aufgabe/offene Aufgaben]|{} [tarea pendiente/tareas pendientes]
+{} open task|{} [відкрите завдання/відкриті завдання/відкритих завдань]|{} [offene Aufgabe/offene Aufgaben]|{} [tarea pendiente/tareas pendientes]
+one open task|одне відкрите завдання|eine offene Aufgabe|una tarea pendiente
+Nothing is planned.|Нічого не заплановано.|Nichts geplant.|No hay nada previsto.
+Your to-do list is clear.|Список справ порожній.|Ihre Aufgabenliste ist leer.|Su lista de tareas está vacía.
+Noted.|Записано.|Notiert.|Anotado.
+I'll remember that.|Я це запам'ятаю.|Das merke ich mir.|Lo recordaré.
+Added: {}.|Додано: {}.|Hinzugefügt: {}.|Añadido: {}.
+Opening {}.|Відкриваю {}.|Ich öffne {}.|Abriendo {}.
+Closing {}.|Закриваю {}.|Ich schließe {}.|Cerrando {}.
+Here is {}.|Ось {}.|Hier ist {}.|Aquí está {}.
+The processor is at {} percent and memory at {} percent, with the battery at {} percent.|Процесор завантажено на {}%, пам'ять на {}%, батарея {}%.|Prozessor bei {} Prozent, Speicher bei {} Prozent, Akku bei {} Prozent.|Procesador al {} por ciento, memoria al {} por ciento y batería al {} por ciento.
+The processor is at {} percent and memory at {} percent.|Процесор завантажено на {}%, пам'ять на {}%.|Prozessor bei {} Prozent, Speicher bei {} Prozent.|Procesador al {} por ciento y memoria al {} por ciento.
+It is under some strain.|Йому трохи важко.|Er ist etwas belastet.|Va algo cargado.
+All is well.|Усе гаразд.|Alles in Ordnung.|Todo va bien.
+The battery is at {} percent and plugged in.|Батарея {}%, заряджається.|Der Akku ist bei {} Prozent und lädt.|La batería está al {} por ciento y enchufada.
+The battery is at {} percent.|Батарея {}%.|Der Akku ist bei {} Prozent.|La batería está al {} por ciento.
+The sound is off.|Звук вимкнено.|Der Ton ist aus.|El sonido está apagado.
+The sound is back on.|Звук увімкнено.|Der Ton ist wieder an.|El sonido vuelve a estar activo.
+The volume is at {} percent.|Гучність {}%.|Die Lautstärke ist bei {} Prozent.|El volumen está al {} por ciento.
+It is {} degrees with {} in {}, between {} and {} today.|Зараз {} градусів, {}, {}. Сьогодні від {} до {}.|Es sind {} Grad, {}, {}. Heute zwischen {} und {}.|Hay {} grados, {}, {}. Hoy entre {} y {}.
+{} degrees|{} [градус/градуси/градусів]|{} Grad|{} grados
+Very well, I will leave it.|Добре, залишаю як є.|Gut, ich lasse es.|Muy bien, lo dejo.
+Understood. When you say "{}", I will do that: {}.|Зрозумів. Коли ви скажете «{}», я зроблю: {}.|Verstanden. Wenn Sie „{}“ sagen, mache ich: {}.|Entendido. Cuando diga «{}», haré: {}.
+Understood. When you say "{}", I will do these {} things: {}.|Зрозумів. Коли ви скажете «{1}», я зроблю: {3}.|Verstanden. Wenn Sie „{1}“ sagen, mache ich: {3}.|Entendido. Cuando diga «{1}», haré: {3}.
+Timer finished|Таймер завершено|Timer abgelaufen|Temporizador terminado
+Time is up.|Час вийшов.|Die Zeit ist um.|Se acabó el tiempo.
+Your timer has finished, {}.|Ваш таймер завершився, {}.|Ihr Timer ist abgelaufen, {}.|Su temporizador ha terminado, {}.
+Your timer finished while I was away, {}.|Ваш таймер завершився, поки мене не було, {}.|Ihr Timer lief ab, während ich weg war, {}.|Su temporizador terminó mientras no estaba, {}.
+The timer for {} has finished, {}.|Таймер «{}» завершився, {}.|Der Timer „{}“ ist abgelaufen, {}.|El temporizador «{}» ha terminado, {}.
+A reminder, {}: {}.|Нагадування, {}: {}.|Eine Erinnerung, {}: {}.|Un recordatorio, {}: {}.
+This came due while I was away, {}: {}.|Поки мене не було, {}: {}.|Während ich weg war, {}: {}.|Mientras no estaba, {}: {}.
+Your focus session is over, {}.|Фокус завершено, {}.|Die Fokuszeit ist um, {}.|Terminó el enfoque, {}.
+That was {}.|Це було {}.|Das waren {}.|Fueron {}.
+Focus session finished|Фокус завершено|Fokus beendet|Enfoque terminado
+{} minutes. Time for a break.|{} хв. Час для перерви.|{} Minuten. Zeit für eine Pause.|{} minutos. Hora de descansar.
+Nothing came up in the meantime.|Тим часом нічого не сталося.|Inzwischen war nichts.|No hubo nada mientras tanto.
+Focus is over.|Фокус завершено.|Der Fokus ist beendet.|Enfoque terminado.
+No focus session is running.|Фокус не ввімкнено.|Es läuft kein Fokus.|No hay ningún enfoque activo.
+Focus starts now, for {}.|Фокус почався: {}.|Der Fokus beginnt, für {}.|Empieza el enfoque, durante {}.
+I'll keep everything else for later.|Решту залишу на потім.|Alles andere hebe ich auf.|Lo demás lo guardo para luego.
+Quiet mode is over, {}.|Тихий режим завершено, {}.|Der Ruhemodus ist vorbei, {}.|Terminó el modo silencio, {}.
+Quiet mode is over.|Тихий режим завершено.|Der Ruhemodus ist vorbei.|Terminó el modo silencio.
+Quiet mode is not on.|Тихий режим не ввімкнено.|Der Ruhemodus ist nicht an.|El modo silencio no está activo.
+While it was quiet: {}|Поки було тихо: {}|Während der Ruhe: {}|Durante el silencio: {}
+And {} more.|І ще {}.|Und {} weitere.|Y {} más.
+You missed nothing.|Ви нічого не пропустили.|Sie haben nichts verpasst.|No se perdió nada.
+For how long?|На скільки?|Wie lange?|¿Cuánto tiempo?
+You can choose it on the screen.|Виберіть на екрані.|Sie können es auf dem Bildschirm wählen.|Puede elegirlo en pantalla.
+Quiet mode is on until {}.|Тихий режим увімкнено до {}.|Der Ruhemodus ist an bis {}.|Modo silencio hasta las {}.
+I'll tell you afterwards what you missed.|Потім розповім, що ви пропустили.|Danach sage ich, was Sie verpasst haben.|Después le cuento lo que se perdió.
+You have used {} for {} today, {}.|Сьогодні {} — {}, {}.|Sie nutzen {} heute seit {}, {}.|Hoy ha usado {} durante {}, {}.
+That is the limit you set.|Це ваш ліміт.|Das ist Ihr Limit.|Es el límite que fijó.
+Your city|Ваше місто|Ihre Stadt|Su ciudad
+Here is the map.|Ось мапа.|Hier ist die Karte.|Aquí está el mapa.
+The map is closed.|Мапу закрито.|Die Karte ist geschlossen.|El mapa está cerrado.
+Memory is {}% full.|Пам'ять заповнено на {}%.|Der Speicher ist zu {} % voll.|La memoria está al {}%.
+{} uses {} and {} uses {}.|{} займає {}, {} займає {}.|{} belegt {}, {} belegt {}.|{} usa {} y {} usa {}.
+{} uses {}.|{} займає {}.|{} belegt {}.|{} usa {}.
+Closing something would help.|Варто щось закрити.|Etwas zu schließen würde helfen.|Convendría cerrar algo.
+Say "close" and a name, and I will close it.|Скажіть «закрий» і назву, і я закрию.|Sagen Sie „schließe“ und einen Namen.|Diga «cierra» y un nombre, y lo cerraré.
+Your computer is short of memory|Комп'ютеру бракує пам'яті|Der Speicher wird knapp|Falta memoria
+{} is closed.|{} закрито.|{} ist geschlossen.|{} está cerrado.
+I do not keep what you copy.|Я не зберігаю скопійоване.|Ich merke mir nicht, was Sie kopieren.|No guardo lo que copia.
+You can switch that on in Settings, under General.|Це можна ввімкнути в Налаштуваннях, «Загальне».|Das geht in den Einstellungen unter „Allgemein“.|Puede activarlo en Ajustes, en General.
+Here is one thing you copied.|Ось одне скопійоване.|Hier ist ein kopierter Text.|Aquí hay una cosa que copió.
+Here are {} things you copied.|Ось скопійоване: {}.|Hier sind {} kopierte Texte.|Aquí hay {} cosas que copió.
+I found nothing like that among the things you copied.|Серед скопійованого такого немає.|So etwas haben Sie nicht kopiert.|No hay nada así entre lo que copió.
+You have {} shortcuts: {}.|Ваші команди ({}): {}.|Sie haben {} Kurzbefehle: {}.|Tiene {} atajos: {}.
+You have one shortcut: {}.|У вас одна команда: {}.|Sie haben einen Kurzbefehl: {}.|Tiene un atajo: {}.
+I have forgotten {}.|Я забув {}.|{} ist vergessen.|He olvidado {}.
+{}? Please say yes or no.|{}? Скажіть так або ні.|{}? Bitte ja oder nein.|¿{}? Diga sí o no.
+Delete the shortcut {}|Видалити команду {}|Den Kurzbefehl {} löschen|Eliminar el atajo {}
+Close {}|Закрити {}|{} schließen|Cerrar {}
+The shortcut {} is already used by another program.|Клавіші {} вже зайняті іншою програмою.|Das Tastenkürzel {} ist schon vergeben.|El atajo {} ya lo usa otro programa.
+Everything is set, {}.|Усе готово, {}.|Alles ist bereit, {}.|Todo listo, {}.
+I am JARVIS, and I am at your service.|Я JARVIS, до ваших послуг.|Ich bin JARVIS, zu Ihren Diensten.|Soy JARVIS, a su servicio.
+Tap me and ask me anything.|Торкніться мене й питайте будь-що.|Tippen Sie mich an und fragen Sie.|Tóqueme y pregunte lo que quiera.
+Good morning, {}.|Доброго ранку, {}.|Guten Morgen, {}.|Buenos días, {}.
+Good afternoon, {}.|Доброго дня, {}.|Guten Tag, {}.|Buenas tardes, {}.
+Good evening, {}.|Доброго вечора, {}.|Guten Abend, {}.|Buenas noches, {}.

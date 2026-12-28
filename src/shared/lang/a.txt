@@ -1,0 +1,272 @@
+Coding|Програмування|Programmieren|Programación
+Research|Дослідження|Recherche|Investigación
+Memory|Пам'ять|Gedächtnis|Memoria
+Browser|Браузер|Browser|Navegador
+Tasks|Завдання|Aufgaben|Tareas
+System|Система|System|Sistema
+Home|Головна|Start|Inicio
+Calendar|Календар|Kalender|Calendario
+Conversations|Розмови|Gespräche|Conversaciones
+Notes|Нотатки|Notizen|Notas
+Documents|Документи|Dokumente|Documentos
+Interpreter|Перекладач|Dolmetscher|Intérprete
+Agents|Агенти|Agenten|Agentes
+Shortcuts|Команди|Kurzbefehle|Atajos
+Tools|Інструменти|Werkzeuge|Herramientas
+Map|Мапа|Karte|Mapa
+Weather|Погода|Wetter|Tiempo
+Alerts|Сповіщення|Hinweise|Avisos
+Screen time|Екранний час|Bildschirmzeit|Tiempo de pantalla
+Clipboard|Буфер обміну|Zwischenablage|Portapapeles
+This computer|Цей комп'ютер|Dieser Computer|Este ordenador
+AI and voice|ШІ та голос|KI und Stimme|IA y voz
+Settings|Налаштування|Einstellungen|Ajustes
+Mute (Ctrl+M)|Вимкнути звук (Ctrl+M)|Stumm (Strg+M)|Silenciar (Ctrl+M)
+Unmute (Ctrl+M)|Увімкнути звук (Ctrl+M)|Ton an (Strg+M)|Activar sonido (Ctrl+M)
+Small orb|Маленька куля|Kleine Kugel|Esfera pequeña
+Minimise|Згорнути|Minimieren|Minimizar
+Full screen (F11)|На весь екран (F11)|Vollbild (F11)|Pantalla completa (F11)
+Full screen|На весь екран|Vollbild|Pantalla completa
+Full window|Повне вікно|Ganzes Fenster|Ventana completa
+Hide to the tray|Сховати в трей|In die Taskleiste|Ocultar en la bandeja
+Brief me|Огляд дня|Überblick|Resumen del día
+Start focus|Почати фокус|Fokus starten|Iniciar enfoque
+End focus|Завершити фокус|Fokus beenden|Terminar enfoque
+Quiet mode|Тихий режим|Ruhemodus|Modo silencio
+End quiet mode|Вимкнути тишу|Ruhe beenden|Terminar silencio
+End quiet mode (until {})|Вимкнути тишу (до {})|Ruhe beenden (bis {})|Terminar silencio (hasta las {})
+Quiet until {}|Тиша до {}|Ruhe bis {}|Silencio hasta las {}
+Type to me|Написати|Schreiben|Escribir
+New task|Нове завдання|Neue Aufgabe|Nueva tarea
+New reminder|Нагадування|Erinnerung|Recordatorio
+Processor|Процесор|Prozessor|Procesador
+Disk|Диск|Festplatte|Disco
+To do|Справи|Zu erledigen|Pendientes
+Timer|Таймер|Timer|Temporizador
+{} left|Лишилося {}|Noch {}|Quedan {}
+Tap me to talk|Торкніться, щоб говорити|Zum Sprechen antippen|Tócame para hablar
+Tap me to stop|Торкніться, щоб зупинити|Zum Stoppen antippen|Tócame para parar
+Ready|Готовий|Bereit|Listo
+Working|Працює|Arbeitet|Trabajando
+Finished|Завершено|Fertig|Terminado
+Did not finish|Не завершено|Nicht fertig geworden|No terminó
+Standby|Очікує|Bereitschaft|En espera
+Starting|Запускаюся|Starte|Iniciando
+Listening|Слухаю|Ich höre zu|Escuchando
+Thinking|Думаю|Ich denke nach|Pensando
+Something needs attention|Потрібна ваша увага|Etwas braucht Aufmerksamkeit|Algo requiere atención
+Muted|Без звуку|Stumm|Silenciado
+Stop|Стоп|Stopp|Parar
+Set your city for the weather|Вкажіть місто для погоди|Stadt für das Wetter wählen|Indique su ciudad para el tiempo
+{}°, {} in {}|{}°, {}, {}|{}°, {}, {}|{}°, {}, {}
+Overdue|Прострочено|Überfällig|Atrasada
+Today|Сьогодні|Heute|Hoy
+Yesterday|Учора|Gestern|Ayer
+Done: {}|Готово: {}|Erledigt: {}|Hecho: {}
+Your list is clear.|Ваш список порожній.|Ihre Liste ist leer.|Su lista está vacía.
+Talk to JARVIS|Поговорити з JARVIS|Mit JARVIS sprechen|Hablar con JARVIS
+sir|сер|Sir|señor
+Sir|Сер|Sir|Señor
+I can't hear the microphone, {}. Please check that it is connected and that access is allowed.|Я не чую мікрофона, {}. Перевірте, чи він під'єднаний і чи дозволено доступ.|Ich höre das Mikrofon nicht, {}. Bitte prüfen Sie, ob es angeschlossen und erlaubt ist.|No oigo el micrófono, {}. Compruebe que está conectado y permitido.
+Quiet mode is on, {}. You can still type to me.|Тихий режим увімкнено, {}. Ви можете мені писати.|Der Ruhemodus ist an, {}. Sie können mir weiter schreiben.|El modo silencio está activo, {}. Aún puede escribirme.
+I'm muted at the moment, {}.|Зараз мене вимкнено, {}.|Ich bin gerade stumm, {}.|Ahora estoy silenciado, {}.
+Unmute|Увімкнути звук|Ton an|Activar sonido
+Mute|Без звуку|Stumm|Silenciar
+I didn't catch anything, {}.|Я нічого не почув, {}.|Ich habe nichts gehört, {}.|No he oído nada, {}.
+Speech detection could not start, {}. You can still type to me.|Розпізнавання мовлення не запустилося, {}. Ви можете мені писати.|Die Spracherkennung startet nicht, {}. Sie können mir schreiben.|El reconocimiento de voz no arranca, {}. Puede escribirme.
+Snooze 10 min|Відкласти на 10 хв|10 Min. später|Posponer 10 min
+I will bring it back in 10 minutes.|Нагадаю знову за 10 хвилин.|Ich melde mich in 10 Minuten wieder.|Se lo recordaré en 10 minutos.
+Restart now|Перезапустити|Neu starten|Reiniciar ahora
+Show|Показати|Zeigen|Mostrar
+I'm muted, {}. Reminders still appear on the screen.|Мене вимкнено, {}. Нагадування все одно з'являться на екрані.|Ich bin stumm, {}. Erinnerungen erscheinen trotzdem.|Estoy silenciado, {}. Los recordatorios siguen apareciendo.
+I'm listening again, {}.|Я знову слухаю, {}.|Ich höre wieder zu, {}.|Vuelvo a escuchar, {}.
+{} is now the AI.|{} тепер працює як ШІ.|{} ist jetzt die KI.|{} es ahora la IA.
+{} is now the voice.|{} тепер мій голос.|{} ist jetzt die Stimme.|{} es ahora la voz.
+Type to JARVIS|Напишіть JARVIS|JARVIS schreiben|Escriba a JARVIS
+Type to JARVIS, for example: {}|Напишіть JARVIS, наприклад: {}|JARVIS schreiben, zum Beispiel: {}|Escriba a JARVIS, por ejemplo: {}
+Message to JARVIS|Повідомлення для JARVIS|Nachricht an JARVIS|Mensaje para JARVIS
+start focus for 45 minutes|почни фокус на 45 хвилин|starte Fokus für 45 Minuten|inicia enfoque durante 45 minutos
+set a timer for 10 minutes|постав таймер на 10 хвилин|stelle einen Timer auf 10 Minuten|pon un temporizador de 10 minutos
+what's the news?|які новини?|was gibt es Neues?|¿qué noticias hay?
+add call the dentist to my tasks|додай зателефонувати стоматологу до завдань|füge Zahnarzt anrufen zu meinen Aufgaben hinzu|añade llamar al dentista a mis tareas
+will it rain tomorrow?|завтра буде дощ?|regnet es morgen?|¿lloverá mañana?
+open YouTube|відкрий YouTube|öffne YouTube|abre YouTube
+brief me|огляд дня|gib mir einen Überblick|resumen del día
+what is on my screen?|що на моєму екрані?|was ist auf meinem Bildschirm?|¿qué hay en mi pantalla?
+Still needed: {}.|Ще потрібно: {}.|Es fehlt noch: {}.|Aún falta: {}.
+{} key|ключ {}|{}-Schlüssel|clave de {}
+{} voice ID|ID голосу {}|{}-Stimmen-ID|ID de voz de {}
+Search|Пошук|Suchen|Buscar
+Command|Команда|Befehl|Orden
+Start or stop a focus session|Почати або завершити фокус|Fokus starten oder beenden|Iniciar o terminar el enfoque
+Mute or unmute JARVIS|Увімкнути або вимкнути звук JARVIS|JARVIS stumm oder laut schalten|Silenciar o activar JARVIS
+Shrink to the small orb|Зменшити до маленької кулі|Zur kleinen Kugel verkleinern|Reducir a la esfera pequeña
+Read my briefing|Прочитати огляд дня|Überblick vorlesen|Leer mi resumen
+Evening review|Вечірній підсумок|Abendrückblick|Repaso de la noche
+Change his personality|Змінити характер|Persönlichkeit ändern|Cambiar su personalidad
+Ask about a document|Запитати про документ|Zu einem Dokument fragen|Preguntar por un documento
+Interpret between two languages|Перекладати між двома мовами|Zwischen zwei Sprachen dolmetschen|Interpretar entre dos idiomas
+Hear the weather|Почути погоду|Wetter anhören|Oír el tiempo
+Change the colour theme|Змінити кольори|Farben ändern|Cambiar los colores
+Back up, restore or clear my data|Зберегти, відновити або стерти дані|Daten sichern, laden oder löschen|Guardar, restaurar o borrar mis datos
+That could not be saved. It may be too long.|Не вдалося зберегти. Можливо, текст задовгий.|Das ließ sich nicht speichern. Vielleicht ist es zu lang.|No se pudo guardar. Quizá es demasiado largo.
+In use now|Зараз працює|Jetzt in Gebrauch|En uso ahora
+Choose AI and voice|Вибрати ШІ та голос|KI und Stimme wählen|Elegir IA y voz
+Edit personality|Змінити характер|Persönlichkeit bearbeiten|Editar personalidad
+What he can draw on|Що він має під рукою|Worauf er zurückgreift|Con qué cuenta
+Switch with one click|Перемкнути одним натиском|Mit einem Klick wechseln|Cambiar con un clic
+Use|Вибрати|Nutzen|Usar
+Add key|Додати ключ|Schlüssel hinzufügen|Añadir clave
+Used in every answer|Враховується в кожній відповіді|In jeder Antwort genutzt|Se usa en cada respuesta
+Open|Відкрити|Öffnen|Abrir
+{} memories|{} [спогад/спогади/спогадів]|{} [Erinnerung/Erinnerungen]|{} [recuerdo/recuerdos]
+{} of {} tools switched on|Увімкнено інструментів: {} з {}|{} von {} Werkzeugen an|{} de {} herramientas activas
+What he can do on this computer|Що він уміє на цьому комп'ютері|Was er an diesem Computer kann|Lo que puede hacer en este ordenador
+{} lines of conversation|Реплік у розмові: {}|{} Zeilen Gespräch|{} líneas de conversación
+The most recent ones are used as context|Останні враховуються у відповідях|Die neuesten dienen als Zusammenhang|Las más recientes sirven de contexto
+Task for this agent|Завдання для агента|Aufgabe für diesen Agenten|Tarea para este agente
+Start|Почати|Starten|Empezar
+For example: {}|Наприклад: {}|Zum Beispiel: {}|Por ejemplo: {}
+Working on it…|Працюю над цим…|In Arbeit…|Trabajando en ello…
+Nothing yet. Give this agent a task and it works in the background.|Поки порожньо. Дайте агенту завдання, і він працюватиме у фоні.|Noch nichts. Geben Sie dem Agenten eine Aufgabe, er arbeitet im Hintergrund.|Nada aún. Dele una tarea y trabajará en segundo plano.
+Coding Agent|Агент-програміст|Programmier-Agent|Agente de programación
+Research Agent|Агент-дослідник|Recherche-Agent|Agente de investigación
+Memory Agent|Агент пам'яті|Gedächtnis-Agent|Agente de memoria
+Browser Agent|Агент браузера|Browser-Agent|Agente de navegador
+Task Agent|Агент завдань|Aufgaben-Agent|Agente de tareas
+System Agent|Системний агент|System-Agent|Agente del sistema
+Due date (optional)|Термін (необов'язково)|Fällig am (optional)|Fecha límite (opcional)
+Add task|Додати завдання|Hinzufügen|Añadir tarea
+New habit, for example “Drink water”|Нова звичка, наприклад «Пити воду»|Neue Gewohnheit, zum Beispiel „Wasser trinken“|Nuevo hábito, por ejemplo «Beber agua»
+Habits|Звички|Gewohnheiten|Hábitos
+Track it|Відстежувати|Verfolgen|Seguir
+Or say “I drank water”, and he ticks it off.|Або скажіть це, і він позначить.|Oder sagen Sie es, und er hakt es ab.|O dígalo, y él lo marcará.
+No habits yet. Add one above, or say “Track a habit called drink water”.|Звичок ще немає. Додайте першу вгорі.|Noch keine Gewohnheiten. Fügen Sie oben eine hinzu.|Aún no hay hábitos. Añada uno arriba.
+Overdue since {}|Прострочено з {}|Überfällig seit {}|Atrasada desde {}
+Due {}|До {}|Fällig {}|Vence {}
+Delete|Видалити|Löschen|Eliminar
+Delete {}|Видалити {}|{} löschen|Eliminar {}
+Sure?|Точно?|Sicher?|¿Seguro?
+Nothing to do. Add a task above, or ask JARVIS to.|Справ немає. Додайте завдання вгорі або попросіть JARVIS.|Nichts zu tun. Fügen Sie oben etwas hinzu oder bitten Sie JARVIS.|Nada que hacer. Añada una tarea arriba o pídaselo a JARVIS.
+{} days in a row|{} [день/дні/днів] поспіль|{} [Tag/Tage] in Folge|{} [día seguido/días seguidos]
+{} day in a row|{} [день/дні/днів] поспіль|{} [Tag/Tage] in Folge|{} [día seguido/días seguidos]
+Not started yet|Ще не розпочато|Noch nicht begonnen|Aún sin empezar
+Done {}×|Зроблено {}×|{}× erledigt|Hecho {}×
+Done today|Зроблено сьогодні|Heute erledigt|Hecho hoy
+Done|Готово|Fertig|Hecho
+Undo|Скасувати|Rückgängig|Deshacer
+Done on {} of the last 14 days|Зроблено в {} з останніх 14 днів|An {} der letzten 14 Tage erledigt|Hecho {} de los últimos 14 días
+Document|Документ|Dokument|Documento
+Ask about this document|Запитання про документ|Frage zu diesem Dokument|Pregunte por este documento
+Ask|Запитати|Fragen|Preguntar
+Close it|Закрити|Schließen|Cerrar
+Summarise it|Стисло переказати|Zusammenfassen|Resumir
+What are the most important points?|Що найважливіше?|Was ist am wichtigsten?|¿Qué es lo más importante?
+Is there anything I have to do?|Чи треба мені щось зробити?|Muss ich etwas tun?|¿Tengo que hacer algo?
+Open a document|Відкрити документ|Dokument öffnen|Abrir un documento
+Open another one|Відкрити інший|Anderes öffnen|Abrir otro
+No document is open|Документ не відкрито|Kein Dokument offen|No hay ningún documento abierto
+One page|Одна сторінка|Eine Seite|Una página
+{} pages|{} [сторінка/сторінки/сторінок]|{} [Seite/Seiten]|{} [página/páginas]
+It stays open until you close it or quit JARVIS.|Він відкритий, доки ви його не закриєте або не вийдете з JARVIS.|Es bleibt offen, bis Sie es schließen oder JARVIS beenden.|Queda abierto hasta que lo cierre o salga de JARVIS.
+The parts needed for an answer go to the AI you picked.|Потрібні для відповіді частини надсилаються вибраному ШІ.|Die nötigen Teile gehen an die gewählte KI.|Las partes necesarias van a la IA elegida.
+Open a PDF, a photo of a page or a text file, or drop one anywhere on this window.|Відкрийте PDF, фото сторінки чи текстовий файл або перетягніть його у вікно.|Öffnen Sie ein PDF, ein Foto oder eine Textdatei, oder ziehen Sie sie ins Fenster.|Abra un PDF, una foto o un archivo de texto, o suéltelo en esta ventana.
+It is read on this computer.|Він читається на цьому комп'ютері.|Gelesen wird auf diesem Computer.|Se lee en este ordenador.
+Only when you ask something do the parts needed go to the AI you picked.|Лише коли ви щось питаєте, потрібні частини надсилаються вибраному ШІ.|Erst bei einer Frage gehen die nötigen Teile an die gewählte KI.|Solo al preguntar, las partes necesarias van a la IA elegida.
+You|Ви|Sie|Usted
+Reading {}…|Читаю {}…|Lese {}…|Leyendo {}…
+Reading {}, {}%|Читаю {}, {}%|Lese {}, {} %|Leyendo {}, {}%
+I found nothing to read in that file.|У цьому файлі немає тексту.|In der Datei steht nichts Lesbares.|No hay nada que leer en ese archivo.
+That file cannot be read.|Цей файл не читається.|Diese Datei ist nicht lesbar.|Ese archivo no se puede leer.
+First language|Перша мова|Erste Sprache|Primer idioma
+Second language|Друга мова|Zweite Sprache|Segundo idioma
+Choose two different languages.|Виберіть дві різні мови.|Wählen Sie zwei verschiedene Sprachen.|Elija dos idiomas distintos.
+I translate everything said in {} into {}, and the other way round. After each sentence I listen again. Say “stop interpreting” to end it.|Я перекладаю все: {} ↔ {}. Після кожного речення слухаю знову. Щоб закінчити, скажіть “stop interpreting”.|Ich übersetze alles: {} ↔ {}. Nach jedem Satz höre ich weiter zu. Zum Beenden: “stop interpreting”.|Traduzco todo: {} ↔ {}. Tras cada frase vuelvo a escuchar. Para terminar, diga “stop interpreting”.
+Put the microphone between two people. I hear which language is spoken and say it in the other one. It needs an AI key and a voice that speaks both languages.|Поставте мікрофон між двома людьми. Я розпізнаю мову і повторюю іншою. Потрібен ключ ШІ та голос, що говорить обома мовами.|Stellen Sie das Mikrofon zwischen zwei Personen. Ich erkenne die Sprache und sage es in der anderen. Nötig sind ein KI-Schlüssel und eine Stimme für beide Sprachen.|Ponga el micrófono entre dos personas. Detecto el idioma y lo digo en el otro. Hace falta una clave de IA y una voz para ambos idiomas.
+Heard|Почуто|Gehört|Oído
+Translated|Переклад|Übersetzt|Traducido
+Remind me to…|Нагадати мені…|Erinnere mich an…|Recuérdame…
+Time|Час|Uhrzeit|Hora
+Repeat|Повторення|Wiederholen|Repetir
+Once|Один раз|Einmal|Una vez
+Every day|Щодня|Täglich|Cada día
+Weekdays|У будні|Werktags|Entre semana
+Every week|Щотижня|Wöchentlich|Cada semana
+Add|Додати|Hinzufügen|Añadir
+Mon|Пн|Mo|Lun
+Tue|Вт|Di|Mar
+Wed|Ср|Mi|Mié
+Thu|Чт|Do|Jue
+Fri|Пт|Fr|Vie
+Sat|Сб|Sa|Sáb
+Sun|Нд|So|Dom
+Task due|Термін завдання|Aufgabe fällig|Tarea pendiente
+Task, done|Завдання, зроблено|Aufgabe, erledigt|Tarea hecha
+Reminder|Нагадування|Erinnerung|Recordatorio
+Nothing on this day.|Цього дня нічого немає.|Nichts an diesem Tag.|Nada en este día.
+Personality|Характер|Persönlichkeit|Personalidad
+How he should talk|Як він має говорити|Wie er sprechen soll|Cómo debe hablar
+You can switch on several. Those that contradict each other take turns. They apply to answers from the AI, not to fixed lines such as the briefing.|Можна ввімкнути кілька. Несумісні вимикають одне одного. Це стосується відповідей ШІ, а не готових фраз, як-от огляду дня.|Mehrere sind möglich. Was sich widerspricht, schaltet sich gegenseitig aus. Es gilt für Antworten der KI, nicht für feste Sätze wie den Überblick.|Puede activar varios. Los que se contradicen se turnan. Valen para las respuestas de la IA, no para frases fijas como el resumen.
+What he remembers|Що він пам'ятає|Was er sich merkt|Lo que recuerda
+Something JARVIS should always know|Що JARVIS має завжди знати|Was JARVIS immer wissen soll|Algo que JARVIS deba saber siempre
+Remember|Запам'ятати|Merken|Recordar
+Note|Нотатка|Notiz|Nota
+Bright stars are memories, orange ones are notes. Lines join those that share words. Click a star to read it.|Яскраві зірки — спогади, помаранчеві — нотатки. Лінії з'єднують ті, що мають спільні слова. Натисніть зірку, щоб прочитати.|Helle Sterne sind Erinnerungen, orange sind Notizen. Linien verbinden gemeinsame Wörter. Klicken Sie auf einen Stern.|Las estrellas claras son recuerdos y las naranjas, notas. Las líneas unen palabras comunes. Pulse una para leerla.
+Shall I remember this instead of “{}”?|Запам'ятати це замість «{}»?|Soll ich mir das statt „{}“ merken?|¿Lo recuerdo en lugar de «{}»?
+Shall I remember this?|Запам'ятати це?|Soll ich mir das merken?|¿Lo recuerdo?
+No thanks|Ні, дякую|Nein, danke|No, gracias
+Since {}|З {}|Seit {}|Desde {}
+Forget|Забути|Vergessen|Olvidar
+Nothing remembered yet. Add something above, or say “Remember that…”.|Поки нічого не запам'ятовано. Додайте щось угорі.|Noch nichts gemerkt. Fügen Sie oben etwas hinzu.|Aún no recuerdo nada. Añada algo arriba.
+Write a note. JARVIS can search all of them.|Напишіть нотатку. JARVIS шукає в усіх.|Notiz schreiben. JARVIS kann alle durchsuchen.|Escriba una nota. JARVIS puede buscar en todas.
+Save note|Зберегти нотатку|Notiz speichern|Guardar nota
+Cancel|Скасувати|Abbrechen|Cancelar
+Save changes|Зберегти зміни|Änderungen speichern|Guardar cambios
+Edit|Змінити|Bearbeiten|Editar
+No notes yet. Write one above, or say “Take a note”.|Нотаток ще немає. Напишіть першу вгорі.|Noch keine Notizen. Schreiben Sie oben eine.|Aún no hay notas. Escriba una arriba.
+Ask JARVIS anything, or give him a command|Запитайте JARVIS про будь-що або дайте команду|Fragen Sie JARVIS etwas, oder geben Sie einen Befehl|Pregunte lo que quiera o dé una orden
+Send|Надіслати|Senden|Enviar
+Clear conversation|Стерти розмову|Gespräch löschen|Borrar conversación
+Nothing said yet.|Ще нічого не сказано.|Noch nichts gesagt.|Aún no se ha dicho nada.
+Everything JARVIS can do for you. Switch off what he should not use.|Усе, що JARVIS може для вас зробити. Вимкніть зайве.|Alles, was JARVIS für Sie tun kann. Schalten Sie aus, was er nicht nutzen soll.|Todo lo que JARVIS puede hacer. Desactive lo que no deba usar.
+Used {} times.|Використано разів: {}.|{}-mal genutzt.|Usado {} veces.
+Used once.|Використано один раз.|Einmal genutzt.|Usado una vez.
+Name (optional)|Назва (необов'язково)|Name (optional)|Nombre (opcional)
+Name|Назва|Name|Nombre
+One step per line, in your own words|Один крок у рядку, своїми словами|Ein Schritt pro Zeile, in eigenen Worten|Un paso por línea, con sus palabras
+Steps|Кроки|Schritte|Pasos
+When I say… (good night, bedtime)|Коли я кажу… (на добраніч, спати)|Wenn ich sage… (gute Nacht)|Cuando digo… (buenas noches)
+Run by itself|Запускати самостійно|Von selbst starten|Ejecutar solo
+Only when I start it|Лише коли я запускаю|Nur wenn ich es starte|Solo cuando yo lo inicie
+Every day at|Щодня о|Täglich um|Cada día a las
+Weekdays at|У будні о|Werktags um|Entre semana a las
+Save shortcut|Зберегти команду|Kurzbefehl speichern|Guardar atajo
+Add a step|Додати крок|Schritt hinzufügen|Añadir un paso
+Add a step…|Додати крок…|Schritt hinzufügen…|Añadir un paso…
+A shortcut needs a phrase or a name, and at least one step.|Команді потрібна фраза або назва і хоча б один крок.|Ein Kurzbefehl braucht einen Satz oder Namen und mindestens einen Schritt.|Un atajo necesita una frase o un nombre y al menos un paso.
+Or just tell him: “When I say good night, set the volume to 10 and pause the music.” Clear commands work without a key. Anything else uses your AI key each time.|Або просто скажіть: «Коли я кажу на добраніч, постав гучність на 10 і постав музику на паузу». Чіткі команди працюють без ключа. Решта щоразу використовує ваш ключ ШІ.|Oder sagen Sie: „Wenn ich gute Nacht sage, stelle die Lautstärke auf 10 und pausiere die Musik.“ Klare Befehle gehen ohne Schlüssel. Alles andere nutzt jedes Mal Ihren KI-Schlüssel.|O dígale: «Cuando diga buenas noches, pon el volumen al 10 y pausa la música». Las órdenes claras funcionan sin clave. Lo demás usa su clave de IA cada vez.
+Run|Запустити|Starten|Ejecutar
+No shortcuts yet.|Команд ще немає.|Noch keine Kurzbefehle.|Aún no hay atajos.
+Shortcut|Команда|Kurzbefehl|Atajo
+Links|Посилання|Links|Enlaces
+Clear all|Стерти все|Alles löschen|Borrar todo
+JARVIS can remember the texts you copy, so that you find them again. They are kept for 7 days, encrypted, on this computer only, and no AI sees them. Texts that look like passwords, keys, codes or card numbers are left out, but he may not recognise every one.|JARVIS може пам'ятати скопійовані тексти, щоб ви знайшли їх знову. Вони зберігаються 7 днів, зашифровані, лише на цьому комп'ютері, і жоден ШІ їх не бачить. Тексти, схожі на паролі, ключі, коди чи номери карток, пропускаються, але він може розпізнати не всі.|JARVIS kann sich kopierte Texte merken, damit Sie sie wiederfinden. Sie bleiben 7 Tage, verschlüsselt, nur auf diesem Computer, und keine KI sieht sie. Was wie Passwörter, Schlüssel, Codes oder Kartennummern aussieht, lässt er aus, erkennt aber vielleicht nicht alles.|JARVIS puede recordar los textos que copia para volver a encontrarlos. Se guardan 7 días, cifrados, solo en este ordenador, y ninguna IA los ve. Omite lo que parece contraseña, clave, código o número de tarjeta, pero quizá no lo reconozca todo.
+Switch it on|Увімкнути|Einschalten|Activar
+Copy|Копіювати|Kopieren|Copiar
+Copied.|Скопійовано.|Kopiert.|Copiado.
+Copied|Скопійовано|Kopiert|Copiado
+Nothing matches.|Нічого не знайдено.|Nichts gefunden.|Nada coincide.
+Nothing yet. Copy something, and it appears here.|Поки порожньо. Скопіюйте щось, і воно з'явиться тут.|Noch nichts. Kopieren Sie etwas, dann erscheint es hier.|Nada aún. Copie algo y aparecerá aquí.
+Close|Закрити|Schließen|Cerrar
+Closing {}…|Закриваю {}…|Schließe {}…|Cerrando {}…
+Nothing to show.|Немає що показати.|Nichts zu zeigen.|Nada que mostrar.
+Looking…|Дивлюся…|Ich sehe nach…|Mirando…
+Restart and update|Перезапустити й оновити|Neu starten und aktualisieren|Reiniciar y actualizar
+The last five minutes|Останні п'ять хвилин|Die letzten fünf Minuten|Los últimos cinco minutos
+Using the most memory|Займають найбільше пам'яті|Größter Speicherverbrauch|Lo que más memoria usa
+Look again|Оновити|Neu prüfen|Mirar otra vez
+Updates|Оновлення|Updates|Actualizaciones
+Check for updates|Перевірити оновлення|Nach Updates suchen|Buscar actualizaciones
+Update settings|Налаштування оновлень|Update-Einstellungen|Ajustes de actualización
+Processor: {}%|Процесор: {}%|Prozessor: {} %|Procesador: {}%
+Memory: {}%|Пам'ять: {}%|Speicher: {} %|Memoria: {}%

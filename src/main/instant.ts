@@ -1,9 +1,12 @@
 import { sayRelease, VERSION } from '../shared/about'
+import type { UiLanguage } from '../shared/language'
+import { toEnglish } from '../shared/speech'
 import { readYear, yearText } from '../shared/year'
 import { interpretRequest, type Lang } from '../shared/languages'
 import { spokenRoutine } from '../shared/routine'
 import type { Repeat } from '../shared/repeat'
 import { scaleOf } from '../shared/scale'
+import { MAX_QUIET } from '../shared/quiet'
 import { calculate } from './calc'
 
 /** What a clear command means: either a tool with its input, or a line JARVIS can say at once. */
@@ -14,7 +17,7 @@ export type Instant =
   /** Starts the interpreter, with these two languages or the last ones. */
   | { interpret: [Lang, Lang] | null }
 
-interface Situation { now: number; city: string; address: string; waiting: boolean }
+interface Situation { now: number; city: string; address: string; waiting: boolean; language?: UiLanguage }
 
 const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, 'twenty-five': 25, 'twenty five': 25, thirty: 30, forty: 40, 'forty-five': 45, 'forty five': 45, fifty: 50, sixty: 60, ninety: 90 }
 const NUMBER = `(?:\\d+(?:\\.\\d+)?|${Object.keys(NUMBERS).toSorted((a, b) => b.length - a.length).join('|')})`
@@ -154,6 +157,11 @@ const RULES: Rule[] = [
     const chance = Number(d.rain_chance_percent)
     return `${chance >= 60 ? 'Very likely' : chance >= 30 ? 'Possibly' : 'Unlikely'}. The chance of rain ${day?.toLowerCase() ?? 'today'} is ${chance} percent, with ${d.sky}.`
   } } : null],
+  [/^(?:what(?:'s| is)|which (?:app|program)s?(?: is| are)?) (?:using|eating|taking|slowing)(?: up)?(?: down)? (?:(?:all|so much|the most|most of)(?: of)? )?(?:my |the )?(?:memory|ram|computer|pc|laptop)(?: right now)?$|^why is (?:my|the|this) (?:computer|pc|laptop) (?:so )?slow(?: right now)?$/i, () => ({ tool: 'top_programs', input: {}, say: (r) => r.said })],
+  [/^(?:show|open|what(?:'s| is) (?:in|on))(?: me)? (?:my |the )?(?:clipboard(?: history)?|copied (?:texts?|things))$|^what did i copy(?: earlier| before| today)?$/i, () => ({ tool: 'show_clipboard', input: {}, say: (r) => r.said })],
+  [/^(?:what was|where(?:'s| is)|find|show me|get back) (?:that|the) (.{2,60}?) (?:that )?i(?: have|'ve)? copied(?: earlier| before| today| yesterday)?$|^(?:find|search(?: for)?) (.{2,60}?) in my clipboard(?: history)?$/i, ([, a, b]) => ({ tool: 'show_clipboard', input: { search: a ?? b }, say: (r) => r.said })],
+  [/^(?:what are|what're|list|show(?: me)?|tell me|which are) (?:all )?my (?:voice )?(?:shortcuts|routines)$|^(?:what|which) (?:voice )?(?:shortcuts|routines) do i have$/i, () => ({ tool: 'shortcuts', input: { action: 'list' }, say: (r) => r.said })],
+  [/^(?:delete|remove|forget) (?:the |my )?(?:voice )?(?:shortcut|routine) (?:called |named )?["“']?(.{2,60}?)["”']?$/i, ([, name]) => ({ tool: 'shortcuts', input: { action: 'delete', name }, say: (r) => r.said })],
   [/^how(?:'s| is) (?:my|the|this) (?:computer|pc|laptop|system)(?: doing| running)?$|^(?:system status|status report)$/i, () => ({ tool: 'system_status', input: {}, say: (r) => `The processor is at ${r.cpu_percent} percent and memory at ${r.memory.percent} percent${typeof r.battery === 'object' ? `, with the battery at ${r.battery.percent} percent` : ''}. ${r.cpu_percent > 85 || r.memory.percent > 92 ? 'It is under some strain.' : 'All is well.'}` })],
   [/^(?:how much battery(?: do i have| is)?(?: left)?|battery(?: level| status)?|what(?:'s| is) my battery(?: level)?)$/i, () => ({ tool: 'system_status', input: {}, say: (r) => typeof r.battery === 'object' ? `The battery is at ${r.battery.percent} percent${r.battery.plugged_in ? ' and plugged in' : ''}.` : 'This computer reports no battery.' })],
   [/^(?:(?:give me|read me|start) )?(?:my |the |a )?(?:daily |morning |executive )?briefing$|^brief me$/i, () => ({ special: 'briefing' })],
@@ -162,6 +170,15 @@ const RULES: Rule[] = [
   [/^(?:(?:show|read|list|tell)(?: me)? )?(?:my |the )?(?:habits|streaks?)$|^(?:how are my habits(?: going)?|what(?:'s| is| are) my (?:streaks?|habits))$/i, () => ({ tool: 'habit', input: { action: 'list' }, say: (r) => r.habits.length ? r.habits.map((h: { name: string; today: number; streak_days: number }) => `${h.name}: ${h.today ? 'done today' : 'not yet today'}${h.streak_days ? `, ${h.streak_days} ${h.streak_days === 1 ? 'day' : 'days'} in a row` : ''}.`).join(' ') : 'You are not tracking any habits yet. Say, for example, "Track a habit called drink water".' })],
   [/^(?:what(?:'s| is) (?:in )?(?:the )?news(?: today)?|(?:(?:give|read|tell) me )?(?:the )?(?:latest |today's )?(?:news|headlines))$/i, () => ({ tool: 'news', input: {}, say: (r) => `From the BBC: ${r.items.slice(0, 4).map((i: { title: string }) => i.title.replace(/[.!?]*$/, '.')).join(' ')}` })],
 
+  [rule(`(?:(?:start|begin|enter|turn on|switch on|activate)(?: the)? )?(?:quiet|silent|lesson|do not disturb) mode(?:(?: for)? (${DURATION})| (?:until|till) (${TIME}))?|(?:please )?(?:be|stay|keep) (?:quiet|silent) (?:for (${DURATION})|(?:until|till) (${TIME}))|(?:do not|don't) disturb(?: me)?(?: for (${DURATION})| (?:until|till) (${TIME}))?|i(?:'m| am)? (?:have|have got|in) (?:a |an |my )?(?:lesson|class|meeting|exam|lecture|call)s? (?:for (${DURATION})|(?:until|till) (${TIME}))`), ([, d1, t1, d2, t2, d3, t3, d4, t4], s) => {
+    const d = d1 ?? d2 ?? d3 ?? d4, t = t1 ?? t2 ?? t3 ?? t4
+    // Without am or pm, the next time the clock shows it.
+    const until = t && (moment(t, '', s.now) ?? ['am', 'pm'].flatMap((half) => moment(`${t} ${half}`, '', s.now) ?? []).sort((a, b) => a.at - b.at)[0])
+    if (t && !until) return null
+    const minutes = d ? Math.round(duration(d) / 60) : until ? Math.ceil((until.at - s.now) / 60_000) : 0
+    return (d || t) && (minutes < 1 || minutes > MAX_QUIET) ? null : { tool: 'quiet_mode', input: { action: 'start', ...(minutes ? { minutes } : {}) }, say: (r) => r.state }
+  }],
+  [/^(?:(?:stop|end|cancel|leave|exit|turn off|switch off)(?: the)? (?:quiet|silent|lesson|do not disturb) mode|you can (?:talk|speak) again)$/i, () => ({ tool: 'quiet_mode', input: { action: 'stop' }, say: (r) => r.state })],
   [rule(`(?:(?:start|begin|enter)(?: a| my)? )?focus(?: mode| session)?(?: for (${DURATION}))?`), ([, d]) => { const minutes = d ? Math.round(duration(d) / 60) : undefined; return minutes === undefined || (minutes >= 1 && minutes <= 240) ? { tool: 'focus_session', input: { action: 'start', ...(minutes ? { minutes } : {}) }, say: (r) => r.state } : null }],
   [/^(?:stop|end|cancel|leave|exit)(?: my| the)? focus(?: mode| session)?$/i, () => ({ tool: 'focus_session', input: { action: 'stop' }, say: (r) => r.state })],
 
@@ -222,6 +239,11 @@ const NO = /^(?:no|no thanks|no thank you|nope|cancel|cancel that|don't|never ?m
  * Returns null for everything else, which then goes to the AI.
  */
 export function understand(text: string, s: Situation): Instant | null {
+  // English always works. In another language the plain commands are put into English first.
+  const english = s.language && toEnglish(text, s.language)
+  return english ? inEnglish(english, s) : inEnglish(text, s)
+}
+function inEnglish(text: string, s: Situation): Instant | null {
   const clean = text.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim()
     .replace(/^(?:(?:hey|ok|okay) )?jarvis[,.!:]? +/i, '').replace(/^(?:please |(?:can|could|would|will) you (?:please )?)/i, '')
     .replace(/[.!?]+$/, '').replace(/,? (?:please|jarvis|thanks|thank you)$/i, '').replace(/[.,!?]+$/, '').trim()

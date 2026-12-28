@@ -1,4 +1,6 @@
 import { AI_NAMES, SERVICE_NAMES, SPEECH_LANGUAGES, VOICE_NAMES, type AiName, type JarvisApi, type KeyInput, type KeyName, type KeyStatus, type LinkName, type PhoneAnswer, type Settings, type SpeechLanguage, type UpdateStatus, type VoiceName } from '../../shared/types'
+import { UI_LANGUAGES, UI_NAMES, type UiLanguage } from '../../shared/language'
+import { locale } from './lang'
 import { el, twice } from './dom'
 import { ALIKE, difference } from './words'
 import { RELEASES } from '../../shared/about'
@@ -34,15 +36,51 @@ export class SettingsPanel {
     else this.dialog.querySelector(`#set-${section}`)?.scrollIntoView()
     if (focus) this.dialog.querySelector<HTMLElement>(`[data-key="${focus}"]`)?.focus()
   }
+  /** The first start: he introduces himself and helps with the setup, one page at a time. */
+  async tour(finished: (done: boolean) => void): Promise<void> {
+    const devices = await navigator.mediaDevices.enumerateDevices().catch(() => [])
+    const listener = await this.api.listener()
+    let page = 0
+    let done = false
+    const address = el('input', { type: 'text', maxLength: 40, value: this.state().settings.address, onchange: () => { if (address.value.trim()) void this.change({ address: address.value.trim() }) } })
+    const keys = el('section')
+    this.services(keys, listener)
+    const pages: [title: string, body: () => HTMLElement[]][] = [
+      ['Hello, I am JARVIS', () => [el('section', {}, el('p', {}, 'I am your assistant on this computer. I set reminders, keep your tasks and notes, open and control programs, answer questions and much more.'), el('p', {}, 'Setting me up takes about five minutes. You can skip any page and come back later in Settings.'), this.language(), row('How to address you', address, 'For example sir, boss or your name.'))]],
+      ['My mind and my voice', () => [el('section', {}, el('p', {}, 'To think and speak I use online services, and each needs a key from you. A key is a long password for one service. Groq and Gemini have free tiers.'), el('p', {}, 'Choose a service, press “Get a key”, copy the key there and paste it here. Without keys I still do timers, reminders, tasks and other clear commands.')), keys]],
+      ['Talking to me', () => [el('section', {}, this.check('wakeWord', 'Wake words', 'Say “Hey Jarvis” and I start listening. Until then, nothing leaves this computer.'), this.device('microphoneId', 'Microphone', devices.filter((d) => d.kind === 'audioinput')), this.device('speakerId', 'Speaker', devices.filter((d) => d.kind === 'audiooutput')), row('Talk shortcut', el('input', { type: 'text', readOnly: true, value: this.state().settings.shortcut }), 'Works in every program. You can change it in Settings.'))]],
+      ['Your iPhone', () => [this.phone()]],
+      ['Ready', () => [el('section', {}, el('p', {}, 'Try one of these:'), el('ul', {}, ...['Set a timer for 10 minutes', 'Remind me tomorrow at 8 am to take my bag', 'Open YouTube', 'Quiet mode for an hour', 'When I say game time, open Prism Launcher and set the volume to 40', 'What can you do?'].map((t) => el('li', {}, t))), el('p', {}, 'You find this tour again in Settings, under General.'))]]
+    ]
+    const draw = () => {
+      const [title, body] = pages[page]!
+      const next = el('button', { type: 'button', className: 'main', onclick: () => { if (page === pages.length - 1) { done = true; this.dialog.close(); return } page++; draw() } }, page === pages.length - 1 ? 'Start' : 'Next')
+      const back = el('button', { type: 'button', onclick: () => { page--; draw() } }, 'Back')
+      back.hidden = !page
+      this.dialog.replaceChildren(el('header', {}, el('h1', {}, title), el('button', { type: 'button', onclick: () => this.dialog.close() }, 'Skip the tour')), ...body(), el('footer', {}, el('span', {}, `${page + 1} / ${pages.length}`), back, next))
+      this.dialog.scrollTop = 0
+      next.focus()
+    }
+    draw()
+    this.dialog.classList.add('tour')
+    this.dialog.addEventListener('close', () => { this.dialog.classList.remove('tour'); finished(done) }, { once: true })
+    if (!this.dialog.open) this.dialog.showModal()
+  }
   updated(): void { this.updateLine.textContent = updateText(this.state().update) }
 
   private async change(patch: Partial<Settings>): Promise<string | null> {
     return (await this.api.updateSettings(patch)).error
   }
-  private check(key: 'wakeWord' | 'heyJarvis' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen' | 'control' | 'remote', label: string, hint = ''): HTMLElement {
+  private check(key: 'wakeWord' | 'heyJarvis' | 'bargeIn' | 'followUp' | 'subtitles' | 'openAtLogin' | 'muted' | 'dailyBriefing' | 'screen' | 'guard' | 'clips' | 'control' | 'remote', label: string, hint = ''): HTMLElement {
     const input = el('input', { type: 'checkbox', checked: this.state().settings[key], onchange: () => void this.change({ [key]: input.checked }) })
     input.dataset.check = key
     return row(label, input, hint)
+  }
+  private language(): HTMLElement {
+    const select = el('select', { translate: false, onchange: () => void this.change({ language: select.value as UiLanguage }) }, ...UI_LANGUAGES.map((l) => el('option', { value: l }, UI_NAMES[l])))
+    select.dataset.pick = 'language'
+    select.value = this.state().settings.language
+    return row('Language', select, 'The language of the buttons and of his fixed lines. Clear commands work in it too. English always works.')
   }
   private slide(key: 'voiceVolume' | 'animationIntensity' | 'wakeSensitivity' | 'sounds', label: string, max: number): HTMLElement {
     const input = el('input', { type: 'range', min: '0', max: String(max), step: '0.05', oninput: () => void this.change({ [key]: Number(input.value) }) })
@@ -110,7 +148,7 @@ export class SettingsPanel {
     section.replaceChildren(el('h2', {}, 'AI and voice'),
       choose('AI', AI_NAMES, ai, AI_HINTS[ai], (v) => ({ ai: v as AiName })), field(ai, `${SERVICE_NAMES[ai]} API key`, getKey(ai)),
       choose('Voice', VOICE_NAMES, voice, '', (v) => ({ voice: v as VoiceName })), field(voice, `${SERVICE_NAMES[voice]} API key`, getKey(voice)), field(VOICE_KEYS[voice], `${SERVICE_NAMES[voice]} voice ID`, 'Find a voice ID'),
-      el('div', { className: 'row' }, el('label', {}, 'Listening'), el('span', { className: listener ? 'good' : 'bad' }, listener ? `${listener} turns your speech into text` : 'Add one of these keys and listening works'), el('small', {}, 'Chosen by itself from the keys you have saved, whichever AI you pick.')),
+      el('div', { className: 'row' }, el('label', {}, 'Hearing'), el('span', { className: listener ? 'good' : 'bad' }, listener ? `${listener} turns your speech into text` : 'Add one of these keys and listening works'), el('small', {}, 'Chosen by itself from the keys you have saved, whichever AI you pick.')),
       el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => void save() }, 'Save and test'), remove), message)
   }
 
@@ -126,7 +164,7 @@ export class SettingsPanel {
     this.updated()
     return el('section', { id: 'set-updates' }, el('h2', {}, 'Updates'), this.updateLine, line,
       el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.checkForUpdates() }, 'Check for updates'), el('button', { type: 'button', onclick: () => this.api.openLink('github') }, 'Create a repository')),
-      el('details', { className: 'changelog' }, el('summary', {}, "What's new"), ...RELEASES.flatMap((r) => [el('h3', {}, `${r.version} · ${new Date(`${r.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`), el('ul', {}, ...r.changes.map((c) => el('li', {}, c)))])))
+      el('details', { className: 'changelog' }, el('summary', {}, "What's new"), ...RELEASES.flatMap((r) => [el('h3', {}, `${r.version} · ${new Date(`${r.date}T12:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}`), el('ul', {}, ...r.changes.map((c) => el('li', {}, c)))])))
   }
 
   private accent(): HTMLElement {
@@ -326,14 +364,16 @@ export class SettingsPanel {
     const address = el('input', { type: 'text', maxLength: 40, value: this.state().settings.address, onchange: () => { if (address.value.trim()) void this.change({ address: address.value.trim() }) } })
     const city = el('input', { type: 'text', maxLength: 80, value: this.state().settings.city, onchange: () => void this.change({ city: city.value.trim() }) })
     return el('section', { id: 'set-general' }, el('h2', {}, 'General'),
-      row('How to address you', address), row('City for the weather', city), row('Focus session, minutes', minutes),
+      this.language(), row('How to address you', address), row('City for the weather', city), row('Focus session, minutes', minutes),
       el('h3', {}, 'Colours'), el('div', { className: 'swatches' }, ...swatches), this.themes(swatches),
       this.check('dailyBriefing', 'Daily briefing', 'Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.'),
       this.check('screen', 'May look at the screen', 'When you ask about something on your screen, he takes one picture and sends it to your chosen AI. It is never stored.'),
       ...(this.state().platform === 'win32' ? [this.check('control', 'May control the computer', 'He can use the windows of other programs for you: click, type and press keys. What such a window shows then goes to your chosen AI. He asks before he sends, deletes or presses Enter, and never types into a terminal.')] : []),
+      ...(this.state().platform === 'win32' ? [this.check('guard', 'Warn me when memory runs short', 'He says which programs use the most, and you can close them there.')] : []),
+      this.check('clips', 'Remember what I copy', 'Kept for 7 days, encrypted, on this computer only. No AI sees it. Passwords and codes are left out when he recognises them. Switching this off deletes the list.'),
       this.check('subtitles', 'Subtitles'), this.slide('animationIntensity', 'Animation intensity', 1.5),
       this.check('openAtLogin', 'Start at login', this.state().packaged ? '' : 'Takes effect in the installed app.'),
-      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.editPersonality() }, 'Edit personality')))
+      el('div', { className: 'buttons' }, el('button', { type: 'button', onclick: () => this.api.editPersonality() }, 'Edit personality'), el('button', { type: 'button', onclick: () => void this.tour((done) => { if (done) this.api.toured(true) }) }, 'Show the welcome tour')))
   }
 
 }

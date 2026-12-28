@@ -84,3 +84,7 @@ dialog .maker input[type='color'] { width: 46px; height: 34px; padding: 2px; bor
 dialog .maker .sample { width: 62px; height: 62px; border-radius: 50%; border: 9px solid var(--bg); outline: 2px solid var(--h); background: radial-gradient(circle at 38% 34%, #fff, var(--a) 26%, var(--b) 72%); }
 dialog .maker .buttons input { flex: 1; min-width: 150px; }
 dialog .maker > small, dialog .test small { color: var(--dim); font-size: 13px; }
+dialog#ask-quiet { width: min(460px, 94vw); } dialog .lengths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; } dialog .lengths button { padding: 14px 6px; font-size: 15px; }
+dialog#ask-quiet form { display: flex; gap: 10px; align-items: end; } dialog#ask-quiet label { flex: 1; display: grid; gap: 4px; font-size: 12.5px; color: var(--dim); }
+dialog footer { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 14px 26px; background: var(--solid); border-top: 1px solid var(--line); } dialog footer span { flex: 1; color: var(--dim); font-size: 13px; }
+dialog button.main { background: color-mix(in srgb, var(--a) 30%, transparent); } dialog.tour > section > p { font-size: 15px; line-height: 1.5; margin: 0 0 12px; color: inherit; }

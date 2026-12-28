@@ -20,7 +20,11 @@ export interface ToolContext {
 export interface Host {
   /** Starts a session of this many minutes, or ends it with null. */
   focus(minutes: number | null): string
+  /** Starts a quiet time of this many minutes, asks how long with 0, or ends it with null. */
+  quiet?(minutes: number | null): string
   copy(text: string): void
+  /** Shows what the user copied. Returns only how many entries match, or null when it is switched off. */
+  clips?(search: string): number | null
   /** Where the user keeps the code, as name/repository. */
   repository?(): string
   /** Takes a picture of the screen and asks the chosen AI about it. */

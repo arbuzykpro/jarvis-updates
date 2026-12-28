@@ -1,8 +1,10 @@
 import { doneOn, recent, streak, type Habit } from '../../shared/habits'
+import { locale } from './lang'
 import { LANG_CODES, langName, type Lang } from '../../shared/languages'
 import { PERSONALITIES, PRESETS, togglePreset, type Personality } from '../../shared/style'
+import { fillStep, IDEAS, STEPS } from '../../shared/shortcuts'
 import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
-import { type Change, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Settings, type Snapshot, type UpdateStatus } from '../../shared/types'
+import { type Change, type Clip, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Settings, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
 import type { World } from './world'
@@ -11,11 +13,11 @@ import { dayKey, findApp, ranked, setLimit, short, together, total, type UsageLo
 import { MemoryMap } from './map'
 import { READABLE, readFile } from './reader'
 
-export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'time', 'weather', 'map', 'search'] as const
+export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'time', 'clips', 'weather', 'map', 'search'] as const
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Workflows', alerts: 'Alerts', system: 'This computer', time: 'Screen time', weather: 'Weather', map: 'Map', search: 'Search' }
+const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Shortcuts', alerts: 'Alerts', system: 'This computer', time: 'Screen time', clips: 'Clipboard', weather: 'Weather', map: 'Map', search: 'Search' }
 
 interface Host {
   api: JarvisApi
@@ -28,17 +30,19 @@ interface Host {
   settings: () => Settings
   set: (patch: Partial<Settings>) => Promise<void>
 }
-const day = (ms: number) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-const moment = (ms: number) => new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const day = (ms: number) => new Date(ms).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
+const moment = (ms: number) => new Date(ms).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 const two = (n: number) => String(n).padStart(2, '0')
 const isoDay = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
 
 const button = (label: string, onclick: () => void, className = '') => el('button', { type: 'button', className, onclick }, label)
-const item = (main: Node | string, small: string, ...actions: Node[]) => el('li', {}, el('div', { className: 'grow' }, el('b', {}, main), ...(small ? [el('small', {}, small)] : [])), ...actions)
+const item = (main: Node | string, small: string, ...actions: Node[]) => el('li', {}, el('div', { className: 'grow' }, el('b', { translate: false }, main), ...(small ? [el('small', {}, small)] : [])), ...actions)
+/** The same, for a title that is JARVIS's own text. */
+const fixed = (main: string, small: string, ...actions: Node[]) => { const row = item(main, small, ...actions); row.querySelector('b')!.translate = true; return row }
 const choose = (label: string, options: Record<string, string>) => el('select', { ariaLabel: label }, ...Object.entries(options).map(([value, text]) => el('option', { value }, text)))
 const COMMANDS: [string, string, string][] = [
-  ['Start or stop a focus session', 'Command', 'focus'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'], ['Evening review', 'Command', 'review'], ['Change his personality', 'Command', 'view:memory'], ['Ask about a document', 'Command', 'view:documents'], ['Interpret between two languages', 'Command', 'view:interpreter'],
+  ['Start or stop a focus session', 'Command', 'focus'], ['Quiet mode', 'Command', 'quiet'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'], ['Evening review', 'Command', 'review'], ['Change his personality', 'Command', 'view:memory'], ['Ask about a document', 'Command', 'view:documents'], ['Interpret between two languages', 'Command', 'view:interpreter'],
   ['Hear the weather', 'Command', 'weather'], ['Change the colour theme', 'Command', 'settings:general'], ['Back up, restore or clear my data', 'Command', 'settings:data'], ['Full screen', 'Command', 'fullscreen']
 ]
 const skyIcon = (sky: string) => /thunder/.test(sky) ? 'cloud-lightning' : /snow/.test(sky) ? 'cloud-snow' : /rain|drizzle|shower/.test(sky) ? 'cloud-rain' : /fog/.test(sky) ? 'cloud-fog' : /partly/.test(sky) ? 'cloud-sun' : /overcast/.test(sky) ? 'cloud' : 'sun'
@@ -121,9 +125,9 @@ export class Views {
       services.replaceChildren(...d.models.map((m) => item(m.name, m.model)))
       others.replaceChildren(...this.host.services().slice(0, 6).map((s) => { const row = item(s.name, s.state, button(s.on ? 'Use' : 'Add key', () => this.host.act(`service:${s.id}`))); row.className = s.on ? 'green' : ''; row.prepend(el('i', { className: 'dot' })); if (s.on) (row.firstChild as HTMLElement).dataset.state = 'done'; return row }))
       counts.replaceChildren(
-        item(`${d.memories.length} memories`, 'Used in every answer', button('Open', () => this.host.act('view:memory'))),
-        item(`${d.tools.filter((t) => t.on).length} of ${d.tools.length} tools switched on`, 'What he can do on this computer', button('Open', () => this.host.act('view:tools'))),
-        item(`${d.conversation.length} lines of conversation`, 'The most recent ones are used as context', button('Open', () => this.host.act('view:talks'))))
+        fixed(`${d.memories.length} memories`, 'Used in every answer', button('Open', () => this.host.act('view:memory'))),
+        fixed(`${d.tools.filter((t) => t.on).length} of ${d.tools.length} tools switched on`, 'What he can do on this computer', button('Open', () => this.host.act('view:tools'))),
+        fixed(`${d.conversation.length} lines of conversation`, 'The most recent ones are used as context', button('Open', () => this.host.act('view:talks'))))
     }
   }
 
@@ -196,7 +200,7 @@ export class Views {
     const days = recent(h, now)
     const most = Math.max(1, ...days.map((d) => d.count))
     const chart = el('span', { className: 'fortnight', role: 'img', ariaLabel: `Done on ${days.filter((d) => d.count).length} of the last 14 days` })
-    chart.append(...days.map((d) => { const bar = el('i', { title: `${new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}: ${d.count || 'not done'}` }); bar.style.height = `${d.count ? 35 + 65 * d.count / most : 12}%`; bar.className = d.count ? 'on' : ''; return bar }))
+    chart.append(...days.map((d) => { const bar = el('i', { title: `${new Date(`${d.day}T12:00`).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })}: ${d.count || 'not done'}` }); bar.style.height = `${d.count ? 35 + 65 * d.count / most : 12}%`; bar.className = d.count ? 'on' : ''; return bar }))
     return chart
   }
 
@@ -276,7 +280,7 @@ export class Views {
     if (detail) text.focus()
     const draw = (d: Snapshot) => {
       const events = [...d.reminders.map((r) => ({ ...r, kind: r.kind as string })), ...d.todos.filter((t) => t.dueAt).map((t) => ({ id: t.id, text: t.text, dueAt: t.dueAt!, kind: t.done ? 'done' : 'task', repeat: undefined }))].sort((a, b) => a.dueAt - b.dueAt)
-      title.textContent = this.month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+      title.textContent = this.month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })
       const first = new Date(this.month.getFullYear(), this.month.getMonth(), 1)
       const start = new Date(first.getFullYear(), first.getMonth(), 1 - ((first.getDay() + 6) % 7))
       grid.replaceChildren(...['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n) => el('span', {}, n)), ...Array.from({ length: 42 }, (_, i) => {
@@ -289,7 +293,7 @@ export class Views {
       }))
       chosen.textContent = day(this.picked)
       const today = events.filter((e) => occursOn(e.dueAt, e.repeat, this.picked))
-      list.replaceChildren(...(today.length ? today.map((e) => item(e.text === 'timer' ? 'Timer' : e.text, e.kind === 'task' ? 'Task due' : e.kind === 'done' ? 'Task, done' : `${new Date(e.dueAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}${e.repeat ? `, ${REPEAT_NAMES[e.repeat].toLowerCase()}` : ''}`,
+      list.replaceChildren(...(today.length ? today.map((e) => (e.text === 'timer' ? fixed : item)(e.text === 'timer' ? 'Timer' : e.text, e.kind === 'task' ? 'Task due' : e.kind === 'done' ? 'Task, done' : `${new Date(e.dueAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}${e.repeat ? `, ${REPEAT_NAMES[e.repeat].toLowerCase()}` : ''}`,
         e.kind === 'task' || e.kind === 'done' ? button('Open', () => this.host.act('view:tasks')) : twice('Delete', () => void this.change({ do: 'reminder.delete', id: e.id }), `Delete ${e.text}`))) : [empty('Nothing on this day.')]))
     }
     return draw
@@ -371,32 +375,73 @@ export class Views {
 
   private workflows(body: HTMLElement): (d: Snapshot) => void {
     let editing: string | undefined
-    const name = this.input('Name', 'text', 80)
+    const name = this.input('Name (optional)', 'text', 80)
     const steps = el('textarea', { rows: 5, maxLength: 4000, placeholder: 'One step per line, in your own words', ariaLabel: 'Steps' })
     const say = el('input', { type: 'text', maxLength: 300, placeholder: 'When I say… (good night, bedtime)', ariaLabel: 'Phrases that start it, with commas between them' })
     const when = choose('Run by itself', { '': 'Only when I start it', daily: 'Every day at', weekdays: 'Weekdays at' })
     const time = el('input', { type: 'time', value: '08:00', ariaLabel: 'Time' })
     when.onchange = () => { time.hidden = !when.value }
-    const save = el('button', { type: 'submit', className: 'main' }, 'Save workflow')
+    const save = el('button', { type: 'submit', className: 'main' }, 'Save shortcut')
     const cancel = button('Cancel', () => edit())
-    const edit = (id?: string, title = '', lines: string[] = [], schedule?: Schedule, phrases: string[] = []) => { say.value = phrases.join(', '); when.value = schedule?.repeat ?? ''; time.value = schedule?.time ?? '08:00'; time.hidden = !schedule; editing = id; name.value = title; steps.value = lines.join('\n'); save.textContent = id ? 'Save changes' : 'Save workflow'; cancel.hidden = !id; if (id) steps.focus() }
+    const edit = (id?: string, title = '', lines: string[] = [], schedule?: Schedule, phrases: string[] = []) => { say.value = phrases.join(', '); when.value = schedule?.repeat ?? ''; time.value = schedule?.time ?? '08:00'; time.hidden = !schedule; editing = id; name.value = title; steps.value = lines.join('\n'); save.textContent = id ? 'Save changes' : 'Save shortcut'; cancel.hidden = !id; if (id) steps.focus() }
+    const pick = choose('Add a step', { '': 'Add a step…', ...Object.fromEntries(STEPS.map(([label], i) => [String(i), label])) })
+    pick.onchange = () => {
+      const chosen = STEPS[Number(pick.value)]
+      if (!pick.value || !chosen) return
+      pick.value = ''
+      const { text, from, to } = fillStep(chosen[1])
+      const before = steps.value.trimEnd() ? `${steps.value.trimEnd()}\n` : ''
+      steps.value = before + text
+      steps.focus()
+      steps.setSelectionRange(before.length + from, before.length + to)
+    }
     const list = el('ul')
     edit()
     body.append(el('div', { className: 'columns' }, list, el('form', { className: 'stack', onsubmit: (event) => {
       event.preventDefault()
       const lines = steps.value.split('\n').map((s) => s.trim()).filter(Boolean)
-      if (!name.value.trim() || !lines.length) { this.host.notice('A workflow needs a name and at least one step.'); return }
-      void this.change({ do: 'workflow.save', name: name.value.trim(), steps: lines, say: say.value.split(',').map((p) => p.trim()).filter(Boolean).slice(0, 5), ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
-    } }, name, say, steps, el('div', { className: 'bar' }, when, time), el('p', {}, 'Or just tell him: “When I say good night, set the volume to 10 and pause the music.” Clear commands work without a key. Anything else uses your AI key each time.'), el('div', { className: 'bar' }, save, cancel))))
+      const phrases = say.value.split(',').map((p) => p.trim()).filter(Boolean).slice(0, 5)
+      const called = name.value.trim() || (phrases[0] ? phrases[0][0]!.toUpperCase() + phrases[0].slice(1) : '')
+      if (!called || !lines.length) { this.host.notice('A shortcut needs a phrase or a name, and at least one step.'); return }
+      void this.change({ do: 'workflow.save', name: called, steps: lines, say: phrases, ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
+    } }, el('div', { className: 'bar ideas' }, ...IDEAS.map((i) => button(i.name, () => { edit(undefined, i.name, i.steps, undefined, [i.name.toLowerCase()]); steps.focus() }))), say, name, steps, pick, el('div', { className: 'bar' }, when, time), el('p', {}, 'Or just tell him: “When I say good night, set the volume to 10 and pause the music.” Clear commands work without a key. Anything else uses your AI key each time.'), el('div', { className: 'bar' }, save, cancel))))
     return (d) => list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.say?.length ? `When you say ${w.say.map((p) => `“${p}”`).join(' or ')}. ` : ''}${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
       button('Run', () => this.host.ask(`Run ${w.name}`), 'main'),
-      button('Edit', () => edit(w.id, w.name, w.steps, w.schedule, w.say)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No workflows yet.')]))
+      button('Edit', () => edit(w.id, w.name, w.steps, w.schedule, w.say)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No shortcuts yet.')]))
+  }
+
+  /** What the user copied. It never leaves this computer, and no AI sees it. */
+  private clips(body: HTMLElement, detail: string): (d: Snapshot) => void {
+    const search = this.input('Search')
+    search.value = detail
+    const list = el('ul')
+    const links = button('Links', () => { search.value = search.value === 'link' ? '' : 'link'; draw() })
+    const bar = el('div', { className: 'bar' }, search, links, twice('Clear all', () => void this.host.api.clip('clear', '').then(load)))
+    const off = el('div', { className: 'stack' }, el('p', {}, 'JARVIS can remember the texts you copy, so that you find them again. They are kept for 7 days, encrypted, on this computer only, and no AI sees them. Texts that look like passwords, keys, codes or card numbers are left out, but he may not recognise every one.'),
+      el('div', { className: 'bar' }, button('Switch it on', () => void this.host.set({ clips: true }).then(load), 'main')))
+    let all: Clip[] = []
+    const draw = () => {
+      const q = search.value.toLowerCase().trim()
+      const found = all.filter((c) => q === 'link' ? /https?:\/\/|www\./i.test(c.text) : q.split(/\s+/).every((w) => c.text.toLowerCase().includes(w)))
+      list.replaceChildren(...(found.length ? found.map((c) => item(c.text.trim().replace(/\s+/g, ' ').slice(0, 240), moment(c.at), button('Copy', () => void this.host.api.clip('copy', c.id).then(() => this.host.notice('Copied.')), 'main'), button('Delete', () => void this.host.api.clip('delete', c.id).then(load)))) : [empty(all.length ? 'Nothing matches.' : 'Nothing yet. Copy something, and it appears here.')]))
+    }
+    const load = async () => {
+      const now = await this.host.api.clips()
+      off.hidden = now !== null
+      bar.hidden = list.hidden = now === null
+      all = now ?? []
+      draw()
+    }
+    search.oninput = draw
+    bar.hidden = list.hidden = off.hidden = true
+    body.append(off, bar, list)
+    return () => void load()
   }
 
   private alerts(body: HTMLElement): (d: Snapshot) => void {
     const list = el('ul')
     body.append(list)
-    return (d) => list.replaceChildren(...d.feed.map((f) => { const row = item(f.title, f.sub, button('Open', () => this.host.act(f.act))); row.className = f.tone; row.prepend(svg(icon(f.icon))); return row }))
+    return (d) => list.replaceChildren(...d.feed.map((f) => { const row = fixed(f.title, f.sub, button('Open', () => this.host.act(f.act))); row.className = f.tone; row.prepend(svg(icon(f.icon))); return row }))
   }
 
   private system(body: HTMLElement): (d: Snapshot) => void {
@@ -412,10 +457,19 @@ export class Views {
       graphs.replaceChildren(...(now ? ([['cpu', 'Processor'], ['ram', 'Memory']] as const).map(([name, label]) => el('div', {}, el('small', {}, `${label}: ${now[name]}%`), svg(line(name)))) : []))
     }
     this.drawGraphs()
+    const programs = el('ul')
+    const said = el('p', { role: 'status' })
+    const size = (mb: number) => mb >= 1000 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`
+    const look = async () => {
+      const all = await this.host.api.programs()
+      programs.replaceChildren(...(all.length ? all.map((p) => item(p.name, size(p.mb), ...(p.window ? [twice('Close', () => { said.textContent = `Closing ${p.name}…`; void this.host.api.closeProgram(p.process).then((text) => { said.textContent = text; void look() }) }, `Close ${p.name}`)] : []))) : [empty('Nothing to show.')]))
+    }
+    programs.append(empty('Looking…'))
+    void look()
     const install = button('Restart and update', () => this.host.api.installUpdate(), 'main')
-    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'This computer'), list), el('div', {}, el('h3', {}, 'The last five minutes'), graphs, el('h3', {}, 'Updates'), state, el('div', { className: 'bar' }, button('Check for updates', () => this.host.api.checkForUpdates(), 'main'), install, button('Update settings', () => this.host.act('settings:updates'))))))
+    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'This computer'), list), el('div', {}, el('h3', {}, 'The last five minutes'), graphs, el('h3', {}, 'Using the most memory'), programs, said, el('div', { className: 'bar' }, button('Look again', () => void look())), el('h3', {}, 'Updates'), state, el('div', { className: 'bar' }, button('Check for updates', () => this.host.api.checkForUpdates(), 'main'), install, button('Update settings', () => this.host.act('settings:updates'))))))
     return (d) => {
-      list.replaceChildren(...d.system.map((s) => item(s.value, s.name)))
+      list.replaceChildren(...d.system.map((s) => fixed(s.value, s.name)))
       const u = this.host.update()
       state.textContent = updateText(u)
       install.hidden = u.state !== 'ready'
@@ -474,7 +528,7 @@ export class Views {
         date.setDate(date.getDate() - i)
         const bar = el('i')
         bar.style.height = `${Math.max(2, 100 * seconds / most)}%`
-        const b = el('button', { type: 'button', title: `${day(date.getTime())}: ${short(seconds)}`, onclick: () => { back = i; if (this.data) this.draw(this.data) } }, el('span', {}, bar), el('small', {}, date.toLocaleDateString('en-GB', { weekday: 'short' })))
+        const b = el('button', { type: 'button', title: `${day(date.getTime())}: ${short(seconds)}`, onclick: () => { back = i; if (this.data) this.draw(this.data) } }, el('span', {}, bar), el('small', {}, date.toLocaleDateString(locale(), { weekday: 'short' })))
         b.ariaPressed = String(i === back)
         return b
       }))
@@ -488,7 +542,7 @@ export class Views {
       const list = this.host.settings().screenLimits
       limits.replaceChildren(...(list.length ? list.map((l) => {
         const used = l.app === '*' ? total(log[dayKey(now)]) : log[dayKey(now)]?.[l.app] ?? 0
-        return item(l.app === '*' ? 'All programs' : l.app, `${short(used)} of ${short(l.minutes * 60)} today${used >= l.minutes * 60 ? ', reached' : ''}`, button('Remove', () => void set({ screenLimits: setLimit(list, l.app, null) })))
+        return (l.app === '*' ? fixed : item)(l.app === '*' ? 'All programs' : l.app, `${short(used)} of ${short(l.minutes * 60)} today${used >= l.minutes * 60 ? ', reached' : ''}`, button('Remove', () => void set({ screenLimits: setLimit(list, l.app, null) })))
       }) : [empty('No limits yet.')]))
     }
   }
@@ -532,7 +586,7 @@ export class Views {
         const bar = el('i', { className: 'span' })
         bar.style.setProperty('--from', `${100 * (x.low - low) / span}%`)
         bar.style.setProperty('--to', `${100 - 100 * (x.high - low) / span}%`)
-        return el('li', {}, el('b', {}, i ? new Date(`${x.date}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' }) : 'Today'), svg(icon(skyIcon(x.sky))), el('small', {}, x.sky), el('small', {}, `Rain ${x.rain}%`), el('span', {}, `${Math.round(x.low)}°`), bar, el('span', {}, `${Math.round(x.high)}°`))
+        return el('li', {}, el('b', {}, i ? new Date(`${x.date}T12:00`).toLocaleDateString(locale(), { weekday: 'long' }) : 'Today'), svg(icon(skyIcon(x.sky))), el('small', {}, x.sky), el('small', {}, `Rain ${x.rain}%`), el('span', {}, `${Math.round(x.low)}°`), bar, el('span', {}, `${Math.round(x.high)}°`))
       }))
     }
   }
@@ -550,7 +604,7 @@ export class Views {
       ...d.reminders.map((r): [string, string, string] => [r.text, `Reminder, ${moment(r.dueAt)}`, 'view:calendar']),
       ...d.notes.map((n): [string, string, string] => [n.text, 'Note', 'view:notes']),
       ...d.memories.map((m): [string, string, string] => [m.text, 'Memory', 'view:memory']),
-      ...d.workflows.map((w): [string, string, string] => [w.name, 'Workflow', 'view:workflows']),
+      ...d.workflows.map((w): [string, string, string] => [w.name, 'Shortcut', 'view:workflows']),
       ...d.agents.map((a): [string, string, string] => [a.name, a.description, `agent:${a.id}`]),
       ...d.tools.map((t): [string, string, string] => [t.name.replaceAll('_', ' '), t.description, 'view:tools']),
       ...d.conversation.toReversed().map((l): [string, string, string] => [l.content, l.role === 'user' ? 'You said' : 'JARVIS said', 'view:talks'])
@@ -566,7 +620,7 @@ export class Views {
       ask.hidden = !query
       ask.textContent = `Ask JARVIS: ${query}`
       const found = this.results(d, query)
-      list.replaceChildren(...(found.length ? found.map(([title, kind, act]) => item(title, kind, button('Open', () => this.host.act(act)))) : [empty(query ? 'Nothing stored matches. Press Enter to ask JARVIS.' : 'Type to search your tasks, reminders, notes, memories, conversations and tools.')]))
+      list.replaceChildren(...(found.length ? found.map(([title, kind, act]) => (kind === 'Command' ? fixed : item)(title, kind, button('Open', () => this.host.act(act)))) : [empty(query ? 'Nothing stored matches. Press Enter to ask JARVIS.' : 'Type to search your tasks, reminders, notes, memories, conversations and tools.')]))
     }
   }
 }
