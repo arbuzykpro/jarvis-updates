@@ -49,6 +49,8 @@ export interface PhoneOptions {
   version: string
   /** One picture of the screen, as a JPEG. Throws when the user has not allowed that. */
   screen: () => Promise<Buffer>
+  /** Makes speech with the JARVIS voice. Null only wakes it up and drops what the phone no longer needs. */
+  speak?: (text: string | null) => Promise<Uint8Array | null>
   /** Files between here and the phone. */
   files?: Exchange
   /** The phone as a touchpad and keyboard. */
@@ -161,6 +163,11 @@ export class Phone {
     if (input.name === 'see_screen') {
       if (!this.o.enabled('see_screen')) throw new Error('That ability is switched off in JARVIS on the computer.')
       return { result: { jpeg: (await this.o.screen()).toString('base64') } }
+    }
+    if (input.name === 'speak' && this.o.speak) {
+      const { text: line } = z.object({ text: z.string().trim().min(1).max(1000).optional() }).parse(input.input ?? {})
+      const wav = await this.o.speak(line ?? null)
+      return { result: wav ? { wav: Buffer.from(wav).toString('base64') } : { ok: true } }
     }
     if (input.name === 'remote' && this.o.remote) {
       if (!this.o.settings().remote) throw new Error('The remote is switched off. On the computer, open JARVIS, then Settings, iPhone, and switch on "Use my iPhone as a remote".')

@@ -332,7 +332,16 @@ function start(): void {
     if (!win.isVisible() || win.isMinimized() || !win.isFocused()) notify('JARVIS', message, show, true)
   })
   const phoneFile = new JsonFile<{ key?: string }>(join(dir, 'phone.json'), {})
+  let phoneTalk = new AbortController()
   const phone = new Phone({
+    speak: async (line) => {
+      if (!own.installed) throw new Error('The JARVIS voice is not on the computer yet. Download it there in Settings, under AI and voice.')
+      if (line !== null) return own.speak(line, settings().ownVoice, AbortSignal.any([phoneTalk.signal, AbortSignal.timeout(20_000)]))
+      phoneTalk.abort()
+      phoneTalk = new AbortController()
+      own.warm()
+      return null
+    },
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
     screen: async () => {
       if (!settings().screen) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')

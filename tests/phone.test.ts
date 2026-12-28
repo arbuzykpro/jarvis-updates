@@ -17,11 +17,13 @@ let secret: string | null = null
 let mediaOn = true
 let screenOn = false
 let remoteOn = false
+let voiceOn = false
 const steered: unknown[] = []
 const tool = (name: string, run: (i: any) => unknown) => defineTool({ name, description: '', input: z.object({ action: z.string().optional() }), run: async (i) => { ran.push(name); return run(i) } })
 const phone = new Phone({
   data, version: '9', port: PORT, settings: () => ({ ...defaultSettings, remote: remoteOn }), remote: { handle: async (i: unknown) => { steered.push(i); return { ok: true } } } as any, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
   tools: [tool('media', () => ({ sent: 1 })), tool('see_screen', () => ({})), tool('power', () => new NeedsConfirmation('sleep', async () => { ran.push('REALLY'); return {} }))],
+  speak: async (t) => { if (!voiceOn) throw new Error('Not here yet.'); return t === null ? null : new TextEncoder().encode(t) },
   secret: { load: () => secret, save: (key) => { secret = key } }
 })
 let key = new Uint8Array()
@@ -48,6 +50,14 @@ test('routines are shared too, and a new schedule does not start at once', async
   expect(result.lists.workflows.at(-1)).toMatchObject({ name: 'Bedtime', say: ['good night'] })
   expect(data.workflows.get().at(-1)!.lastRun).toBeGreaterThan(Date.now() - 5000)
   expect((await call('sync', { ops: [{ list: 'workflows', id: 'r2', item: { id: 'r2', name: 'X', steps: [] } }] })).ok).toBe(false)
+})
+test('the phone gets speech from the JARVIS voice', async () => {
+  const say = (input: object) => call('tool', { name: 'speak', input })
+  expect(await say({ text: 'Hello.' })).toMatchObject({ ok: false, error: 'Not here yet.' })
+  voiceOn = true
+  expect((await say({})).result.result).toEqual({ ok: true })
+  expect((await say({ text: 'Hello.' })).result.result.wav).toBe(btoa('Hello.'))
+  expect((await say({ text: 'x'.repeat(1001) })).ok).toBe(false)
 })
 test('steering needs the switch on the computer', async () => {
   const go = () => call('tool', { name: 'remote', input: { events: [] } })
