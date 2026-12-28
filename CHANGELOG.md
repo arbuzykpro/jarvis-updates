@@ -2,6 +2,10 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.13.1 (2026-12-28)
+
+- In Ukrainian, German and Spanish, the list after "Still needed" on the home screen is now translated completely.
+
 ## 1.13.0 (2026-12-28)
 
 - The iPhone can speak with the JARVIS voice too: this computer makes the speech and sends it over the encrypted link. Download the voice here first, in Settings, under AI and voice. The iPhone app needs version 1.13.0 or newer.

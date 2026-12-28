@@ -63,7 +63,7 @@ function phrase(text: string, lang: UiLanguage, depth = 0): string | null {
   if (found === null && depth < 3 && text.length < 700) for (const p of b.patterns) {
     const m = p.test.exec(text)
     if (!m) continue
-    const holes = m.slice(1).map((part) => phrase(part, lang, depth + 1) ?? both(part, lang, depth + 1) ?? part)
+    const holes = m.slice(1).map((part) => list(part, lang, depth + 1) ?? phrase(part, lang, depth + 1) ?? both(part, lang, depth + 1) ?? part)
     const n = Number(m.slice(1).map((part) => /^\d+(?:\.\d+)?/.exec(part)?.[0]).find(Boolean) ?? 0)
     let i = 0
     found = p.to.replace(/\{(\d?)\}/g, (_, at: string) => holes[at ? Number(at) - 1 : i++] ?? '').replace(/\[([^\]/]+(?:\/[^\]/]+)+)\]/g, (_, forms: string) => { const f = forms.split('/'); return f[Math.min(few(n, lang), f.length - 1)]! })
@@ -72,6 +72,12 @@ function phrase(text: string, lang: UiLanguage, depth = 0): string | null {
   if (b.known.size > 4000) b.known.clear()
   b.known.set(text, found)
   return found
+}
+/** "Groq key, JARVIS voice download", when every item is known. Comes first, because "{} key" would swallow a whole list. */
+function list(text: string, lang: UiLanguage, depth: number): string | null {
+  if (!text.includes(', ') || book(lang).exact.has(text) || DATE.test(text)) return null
+  const items = text.split(', ').map((item) => phrase(item, lang, depth))
+  return items.every((item) => item !== null) ? items.join(', ') : null
 }
 const AND: Record<UiLanguage, string> = { en: 'and', uk: 'і', de: 'und', es: 'y' }
 /** "2 hours and 5 minutes", when both halves are known. */

@@ -24,6 +24,12 @@ describe('language', () => {
     expect(found.length).toBeGreaterThan(8)
     expect(found.filter((f) => !translate(f, 'uk').whole || !translate(f, 'de').whole || !translate(f, 'es').whole)).toEqual([])
   })
+  it('translates every item of a list', () => {
+    expect(tr('Still needed: Groq key, JARVIS voice download', 'uk')).toBe('Ще потрібно: ключ Groq, завантаження голосу JARVIS')
+    expect(tr('Still needed: Groq key, ElevenLabs key, ElevenLabs voice ID.', 'de')).toBe('Es fehlt noch: Groq-Schlüssel, ElevenLabs-Schlüssel, ElevenLabs-Stimmen-ID.')
+    expect(tr('Still needed: Groq key, JARVIS voice download', 'es')).toBe('Aún falta: clave de Groq, descarga de la voz de JARVIS')
+    expect(tr('Still needed: Groq key', 'uk')).toBe('Ще потрібно: ключ Groq')
+  })
   it('says when a part stayed English, and leaves English alone', () => {
     expect(translate('The moon is made of cheese. Done.', 'uk')).toEqual({ text: 'The moon is made of cheese. Готово.', whole: false })
     expect(tr('Good evening, sir.', 'en')).toBe('Good evening, sir.')
