@@ -14,6 +14,7 @@ JARVIS reads this file himself, so write it in plain words. The newest version c
 - **Limit meter:** AI and voice shows what is left today. When Groq is used up, another AI you have a key for helps out.
 - **Weekly report:** screen time, tasks, habits and focus beside the week before.
 - **PC doctor:** "Why is my laptop slow?" finds the cause and shows what helps.
+- **From the iPhone:** JARVIS 1.21.0 there can use all of this too: build a game and play it on the phone, find files, set rules, connect apps.
 
 ## 1.17.1 (2026-12-29)
 
