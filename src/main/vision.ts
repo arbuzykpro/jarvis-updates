@@ -15,6 +15,9 @@ const RULES = 'This is a picture of the user\'s screen. Answer their question ab
 /** Shows the screen to the chosen AI and returns what it says. `earlier` is what was on it in the seconds before. */
 export const look = (ai: AiName, key: string, jpeg: Buffer, question: string, signal: AbortSignal, before: Buffer[] = [], earlier = ai === 'groq' ? [] : before): Promise<string> => ask(ai, key, `${earlier.length ? `${LIVE} ${RULES.slice(RULES.indexOf('. ') + 2)}` : RULES}\n\nQuestion: ${question}`, [...earlier, jpeg].map((b) => b.toString('base64')), signal)
 
+/** Looks at pictures of a page that JARVIS has built himself. */
+export const inspect = (ai: AiName, key: string, jpeg: Buffer[], question: string, signal: AbortSignal): Promise<string> => ask(ai, key, question, jpeg.map((j) => j.toString('base64')), signal)
+
 /** Answers a question about the open document. */
 export async function askDocument(ai: AiName, key: string, doc: Doc, question: string, signal: AbortSignal): Promise<string> {
   return ask(ai, key, documentPrompt(doc, question, roomFor(ai)), doc.images.map((i) => i.data), signal)

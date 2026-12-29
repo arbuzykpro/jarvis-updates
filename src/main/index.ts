@@ -7,6 +7,7 @@ import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Not
 import { z } from 'zod'
 import { toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type OnlineVoice } from '../shared/types'
 import { Agents, aloud, ROLES } from './agents'
+import { tryPage } from './tryout'
 import { Workshop } from './workshop'
 import { Alerts, alertsSchema, type PcAlert } from './alerts'
 import { Assistant } from './assistant'
@@ -62,7 +63,7 @@ import { allTools } from './tools'
 import { battery } from './tools/system_status'
 import { findNames, knownNames } from './tools/open_app'
 import { Updates } from './updates'
-import { askDocument, interpret, look } from './vision'
+import { askDocument, interpret, look, inspect } from './vision'
 import { createWindow, isMini, isOwnPage, secureSession, setMini } from './window'
 
 if (app.isPackaged) delete process.env.JARVIS_TEST_API_URL
@@ -326,7 +327,8 @@ function start(): void {
   const alerts = new Alerts(new JsonFile<PcAlert[]>(join(dir, 'alerts.json'), [], (raw) => alertsSchema.parse(raw)))
   const workshop = new Workshop(!app.isPackaged && process.env.JARVIS_TEST_USER_DATA ? join(dir, 'projects') : join(app.getPath('documents'), 'JARVIS Projects'))
   const agents: Agents = new Agents({
-    workshop,
+    workshop, tryPage,
+    look: (jpeg, question, signal) => { const { ai } = settings(); return inspect(ai, keys.get(ai)!, jpeg, question, signal) },
     data, keys, settings, tools: allTools, context,
     finished: (agent) => { alerts.add(agent.status === 'done' ? `The ${agent.name} has finished` : `The ${agent.name} could not finish`, agent.task.slice(0, 200)); if (agent.status === 'done') { const plain = `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.`; if (!quiet!.hold(plain) && !focus.hold(plain)) void assistant.say(`The ${agent.name} has finished, ${settings().address}. Would you like me to say what it answered?`, { plain, text: aloud(agent.result) }) } else announce(`The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`) }
   })

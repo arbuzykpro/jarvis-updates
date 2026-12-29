@@ -2,6 +2,13 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.17.1 (2026-12-29)
+
+- The Coding Agent checks its work now. I open the page it built in a hidden window that is cut off from the internet and your files, look at it, and send it back up to three times when something is wrong. A cube that is really a flat square no longer gets through. The AI you picked gets two pictures of that page, nothing else from your screen.
+- It remembers its last three tasks, so you can simply say what is wrong: "The colours are ugly".
+- It thinks longer, and it can no longer replace your files with a note instead of code.
+- Only web pages are opened this way. Other programs are checked for typing mistakes at most, so try them yourself.
+
 ## 1.17.0 (2026-12-29)
 
 - See your iPhone's screen here, live, whichever app is open on it: say "Show me my iPhone", or use Settings, iPhone, "Show my iPhone", or the tray menu. You start it on the iPhone yourself with Start Broadcast. The video comes straight from your iPhone, encrypted, and is not saved.

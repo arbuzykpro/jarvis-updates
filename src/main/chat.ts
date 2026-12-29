@@ -50,13 +50,14 @@ export async function inTurn<T>(service: AppError['service'], list: string[], si
   }
 }
 /** The chat models of a service, the best first. */
-export const chatModels = (ai: 'groq' | 'gemini'): string[] => [models.chat[ai].model, ...(ai === 'groq' ? models.chat.groq.others : [])]
+export const chatModels = (ai: 'groq' | 'gemini', long = false): string[] => [models.chat[ai].model, ...(ai === 'groq' ? long ? [...models.chat.groq.others].reverse() : models.chat.groq.others : [])]
 /** The models think in different ways, and each refuses the settings of the other. */
-export const groqThinking = (model: string): Record<string, unknown> => model.startsWith('qwen/') ? { reasoning_effort: 'none', reasoning_format: 'hidden' } : { reasoning_effort: models.chat.groq.effort, include_reasoning: false }
+export const groqThinking = (model: string, effort = models.chat.groq.effort): Record<string, unknown> => model.startsWith('qwen/') ? { reasoning_effort: 'none', reasoning_format: 'hidden' } : { reasoning_effort: effort, include_reasoning: false }
 const GROQ_HISTORY = 2600
 
 /** Groq counts everything that is sent again. What is safely in a file, or was read a while ago, need not go along each time. */
 export function lighten(messages: ChatMessage[]): void {
+  const newest = messages.findLastIndex((m) => m.role === 'assistant')
   messages.forEach((m, i) => {
     if (m.role === 'tool' && i < messages.length - 2 && m.content.length > 600) m.content = `${m.content.slice(0, 300)}… (read it again if you need it)`
     if (m.role !== 'assistant' || !Array.isArray(m.native)) return
@@ -65,7 +66,8 @@ export function lighten(messages: ChatMessage[]): void {
       try { input = JSON.parse(fn.arguments) } catch { input = null }
       // A call that was cut off would make the service refuse the whole conversation.
       if (!input || typeof input !== 'object') fn.arguments = '{}'
-      else if (typeof input.content === 'string' && input.content.length > 200) fn.arguments = JSON.stringify({ ...input, content: SAVED })
+      // The newest stays whole, so that the model does not take the note for the way to write files.
+      else if (i !== newest && typeof input.content === 'string' && input.content.length > 200) fn.arguments = JSON.stringify({ ...input, content: SAVED })
     }
   })
 }
@@ -112,7 +114,7 @@ interface CompatibleCall { id: string; type: 'function'; function: { name: strin
 async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGenerator<Part> {
   const config = models.chat[ai]
   const service = SERVICE_NAMES[ai]
-  const response = await inTurn(service, chatModels(ai), r.signal, (model) => request(`${baseUrl(ai)}/chat/completions`, {
+  const response = await inTurn(service, chatModels(ai, r.long), r.signal, (model) => request(`${baseUrl(ai)}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${r.key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -123,7 +125,7 @@ async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGe
       ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', function: t })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
       stream: true,
       max_completion_tokens: r.long ? config.longTokens : config.maxTokens,
-      ...(ai === 'groq' ? { ...groqThinking(model), temperature: 0.6 } : { reasoning_effort: config.effort })
+      ...(ai === 'groq' ? { ...groqThinking(model, r.long ? 'medium' : undefined), temperature: r.long ? 0.3 : 0.6 } : { reasoning_effort: r.long ? 'medium' : config.effort })
     })
   }, { service, timeoutMs: 30_000, signal: r.signal, handOver: true }), r.long ? 300 : undefined)
 
@@ -167,7 +169,7 @@ async function* streamOpenAi(r: ChatRequest): AsyncGenerator<Part> {
       input: r.messages.flatMap((m): unknown[] => m.role === 'tool' ? [{ type: 'function_call_output', call_id: m.id, output: m.content }]
         : m.role === 'assistant' && Array.isArray(m.native) ? m.native : [{ role: m.role, content: m.content }]),
       ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', ...t, strict: false })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
-      reasoning: { effort: config.effort },
+      reasoning: { effort: r.long ? 'medium' : config.effort },
       max_output_tokens: r.long ? config.longTokens : config.maxTokens,
       // Nothing is kept at OpenAI, so the reasoning travels with the conversation instead.
       store: false,
@@ -214,7 +216,7 @@ async function* streamClaude(r: ChatRequest): AsyncGenerator<Part> {
     const stream = claudeClient(r.key).beta.messages.stream({
       model: config.model,
       max_tokens: r.long ? config.longTokens : config.maxTokens,
-      output_config: { effort: config.effort as 'low' },
+      output_config: { effort: r.long ? 'medium' : config.effort as 'low' },
       // If a safety check declines a harmless request, a suitable other Claude model answers instead.
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',

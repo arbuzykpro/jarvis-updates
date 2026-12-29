@@ -1,5 +1,6 @@
 import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
+import { Script } from 'node:vm'
 import { z } from 'zod'
 import { defineTool, type Tool } from './toolbox'
 
@@ -10,6 +11,9 @@ const RESERVED = /^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i
 const OLD = '.old'
 /** What a call looks like in the memory of the model once the file is saved. */
 export const SAVED = '(already saved in the file)'
+
+/** Words that stand for code instead of being it. */
+const GAP = /already saved in the file|placeholder|(?:rest|remainder) of (?:the |your )?(?:code|file)|(?:code|content|file) (?:stays|remains|goes|is) (?:here|the same|unchanged)|existing code|same as before/i
 
 /** A path inside a project, or null when it could lead anywhere else. */
 export function safePath(path: string): string | null {
@@ -63,9 +67,22 @@ export class Workshop {
   }
   page(files: string[]): string | null { const pages = files.filter((f) => /\.html?$/i.test(f)); return pages.find((f) => /^index\.html?$/i.test(f)) ?? pages.find((f) => /index\.html?$/i.test(f)) ?? pages[0] ?? null }
 
+  /** Mistakes in scripts that keep them from starting at all. They are only read here, not run. */
+  mistakes(work: Work): string[] {
+    const out: string[] = []
+    for (const path of work.files) {
+      if (!/\.(?:js|cjs|html?)$/i.test(path)) continue
+      let text = ''
+      try { text = readFileSync(this.inside(work.folder, path), 'utf8') } catch { continue }
+      const parts = /\.html?$/i.test(path) ? [...text.matchAll(/<script(?![^>]*\b(?:src|type)\s*=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]!) : /^\s*(?:import|export)\b/m.test(text) ? [] : [text]
+      for (const part of parts) { try { new Script(part) } catch (error) { out.push(`${path}: ${error instanceof Error ? error.message : 'mistake'}`) } }
+    }
+    return out.slice(0, 4)
+  }
+
   /** The tools for one task. `work` tells afterwards what was built. */
   tools(work: Work): Tool[] {
-    const kept = new Set<string>(), stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+    const kept = new Set<string>(), warned = new Set<string>(), stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     const need = () => { if (!work.folder) throw new Error('Call open_project first.'); return work.folder }
     return [
       defineTool({
@@ -86,8 +103,9 @@ export class Workshop {
         input: z.object({ path: z.string().min(1).max(300), content: z.string().max(MAX_FILE), append: z.boolean().optional() }),
         run: async ({ path, content, append }) => {
           const folder = need(), full = this.inside(folder, path), name = safePath(path)!
-          if (content.trim() === SAVED) throw new Error('Write the real content of the file.')
           const all = this.files(folder), before = all.find((f) => f.path === name)
+          if (content.trim() === SAVED || (content.length < 400 && GAP.test(content))) throw new Error('Nothing was saved. Write the whole real content of the file, not a note about it.')
+          if (before && !append && before.size > 600 && content.length < before.size / 4 && !warned.has(name)) { warned.add(name); throw new Error(`Nothing was saved. ${name} has ${before.size} characters and this would leave only ${content.length}. Write the whole file. If it really should be this short, send it again.`) }
           if (!before && all.length >= MAX_FILES) throw new Error('This project has too many files.')
           const size = Buffer.byteLength(content) + (append ? before?.size ?? 0 : 0)
           if (size > MAX_FILE || all.reduce((n, f) => n + f.size, 0) + size > MAX_PROJECT) throw new Error('That is too large.')

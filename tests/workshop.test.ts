@@ -47,6 +47,7 @@ describe('the folder for projects', () => {
 it('sends written files to Groq only once, and repairs calls that were cut off', () => {
   const call = (args: string) => ({ id: '1', type: 'function', function: { name: 'write_file', arguments: args } })
   const m: ChatMessage[] = [{ role: 'assistant', content: '', native: [call(JSON.stringify({ path: 'a', content: 'x'.repeat(900) })), call('{"path":"b","cont')] }]
+  m.push({ role: 'assistant', content: 'later' })
   lighten(m); expect((m[0] as any).native.map((c: any) => c.function.arguments)).toEqual([JSON.stringify({ path: 'a', content: SAVED }), '{}'])
 })
 it('says answers without code', () => {
@@ -57,4 +58,13 @@ it('starts the agent by voice', () => {
   const s = { now: Date.now(), city: '', address: 'sir', waiting: false } as any
   for (const t of ['Build me a snake game', 'Create a website for my cat', 'Ask the coding agent to write a calculator']) expect(understand(t, s), t).toMatchObject({ tool: 'start_agent', input: { agent: 'coding' } })
   expect(understand('What did the agent say?', s)).toMatchObject({ special: 'agent-answer' }); expect(understand('Create a reminder', s)).not.toMatchObject({ tool: 'start_agent' })
+})
+
+it('refuses notes instead of code, and finds scripts that cannot start', async () => {
+  const { shop, work, go } = setup(); await go('open_project', { name: 'A' })
+  await go('write_file', { path: 'index.html', content: '<script>let a = 1</script>' + 'x'.repeat(900) })
+  for (const content of ['<!-- placeholder -->', '// rest of the code', '<b>tiny</b>']) expect((await go('write_file', { path: 'index.html', content })).error, content).toMatch(/Nothing was saved/)
+  expect((await go('write_file', { path: 'index.html', content: '<b>tiny</b>' })).saved).toBe('index.html')
+  await go('write_file', { path: 'a.js', content: 'let x = ' }); await go('write_file', { path: 'm.js', content: 'import a from "b"' })
+  expect(shop.mistakes(work)).toEqual([expect.stringContaining('a.js: ')])
 })

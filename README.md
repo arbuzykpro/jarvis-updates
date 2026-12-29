@@ -107,7 +107,7 @@ Closing the window hides it in the tray. Quit from the tray menu.
 
 ## Agents
 
-Each agent is the chosen AI with its own instructions and a few of JARVIS's tools, working in the background. The Research Agent reads Wikipedia, not the whole web. The Coding Agent builds real files in `Documents\JARVIS Projects`, one folder for each project. It can only write and read there, keeps the old version of a file it changes in `.old`, and cannot run anything, so try what it built yourself. When an agent has finished, JARVIS asks whether to say its answer. No agent can delete anything, close programs or shut down. The AI service charges for their work as for any other question.
+Each agent is the chosen AI with its own instructions and a few of JARVIS's tools, working in the background. The Research Agent reads Wikipedia, not the whole web. The Coding Agent builds real files in `Documents\JARVIS Projects`, one folder for each project. It can only write and read there, keeps the old version of a file it changes in `.old`, and has no way to run programs. JARVIS opens a finished web page in a hidden window without internet or access to other files, looks at it, and sends it back up to three times if something is wrong. Try other programs yourself. When an agent has finished, JARVIS asks whether to say its answer. No agent can delete anything, close programs or shut down. The AI service charges for their work as for any other question.
 
 ## Working on JARVIS with Claude
 
