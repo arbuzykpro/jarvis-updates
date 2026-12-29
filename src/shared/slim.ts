@@ -4,11 +4,15 @@ export interface Spec { name: string; description: string; parameters: Record<st
 /** Needed in any conversation. */
 const ALWAYS = ['confirm_action', 'suggest_memory', 'remember', 'set_reminder', 'add_todo', 'get_weather', 'look_up', 'open_app', 'see_screen']
 const HINTS: [RegExp, string[]][] = [
+  [/\b(?:buy|shop|price|cheap|cost|best|review|product|search|web|internet|online|latest|current|who won|release|euro|dollar)|купи|ціна|кошту|магазин|найкращ|інтернет|пошук|знайди|kauf|preis|beste|suche|laden|compra|precio|mejor|tienda|busca/iu, ['web_search', 'read_page']],
+  [/\b(?:files?|folder|download|find|where|pdf|photo|picture|video)|файл|папк|завантаж|знайди|datei|ordner|finde|archivo|carpeta|encuentra/iu, ['find_files']],
+  [/\b(?:when(?:ever)?|if|every|automatic|rules?)\b|коли|якщо|правил|wenn|regel|cuando|regla/iu, ['automatic_rule']],
+  [/\b(?:slow|lag|hot|freez|speed)|повільн|гальму|langsam|lento/iu, ['pc_doctor']],
   [/\b(?:map|where|countr|cit(?:y|ies)|war|histor|travel|journey|earthquake|planet|moon|mars|sun|stars?|galax|univers|atom|cell|molecul|space|happen)|карт|\bде\b|країн|міст[оаі]|війн|істор|подорож|планет|зір|галакт|всесвіт|атом|космос|karte|\bwo\b|länder|stadt|krieg|geschicht|reise|erdbeben|stern|weltall|mapa|dónde|país|ciudad|guerra|viaje|terremoto|estrella|espacio/iu, ['show_map', 'show_scale', 'live_world']],
   [/click|press|button|\btype\b|write|window|minimi|maximi|close|open|launch|start|\bplay\b|scroll|switch|натисн|кнопк|напиш|вікн|закри|відкри|запуст|згорн|klick|drück|taste|schreib|fenster|schließ|öffne|starte|pulsa|clic|botón|escrib|ventana|cierra|abre|inicia/iu, ['click', 'read_window', 'type_text', 'press_keys', 'window', 'minimize', 'close_app', 'open_website']],
   [/screen|watch|екран|дивись|стеж|bildschirm|schau|pantalla|mira/iu, ['watch_screen', 'show_screen', 'watch_iphone']],
   [/\b(?:build|make|create|code|program|develop|game|script|agents?|research)\b|збуд|створ|зроби|напиши|\bгр[ауи]\b|програм|скрипт|агент|bau|erstell|programmier|spiel|skript|agent|crea|haz|programa|juego|investiga/iu, ['start_agent']],
-  [/i ?phone|mobile|айфон|телефон|handy|telefon|móvil|teléfono/iu, ['iphone', 'send_file', 'watch_iphone']],
+  [/i ?phone|mobile|айфон|телефон|handy|telefon|móvil|teléfono/iu, ['iphone', 'send_file', 'watch_iphone', 'automatic_rule']],
   [/volume|loud|quiet|mute|music|song|track|pause|\bplay\b|skip|next|гучн|тих|музик|пісн|пауз|laut|leise|stumm|musik|lied|volumen|silencio|música|canción/iu, ['volume', 'media', 'quiet_mode']],
   [/task|to-?do|\blist|remind|note|done|finish|habit|timer|minutes|cancel|delete|remove|snooze|calendar|event|appointment|завдан|справ|список|нагад|нотат|звич|таймер|скасу|видали|календар|поді|aufgabe|liste|erinner|notiz|gewohnheit|lösch|kalender|termin|tarea|lista|recuerd|recordator|nota|hábito|temporizador|borra|calendario|cita/iu, ['set_timer', 'list_todos', 'complete_todo', 'delete_todo', 'list_reminders', 'cancel_reminder', 'snooze_reminder', 'add_note', 'list_notes', 'delete_note', 'habit', 'calendar_events', 'add_event']],
   [/forget|remember about|забудь|vergiss|olvida/iu, ['forget']],

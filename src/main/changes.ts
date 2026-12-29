@@ -10,7 +10,7 @@ const without = (id: string) => <T extends { id: string }>(all: T[]): T[] => all
 const put = <T extends { id: string }>(all: T[], item: T): T[] => all.some((x) => x.id === item.id) ? all.map((x) => (x.id === item.id ? { ...x, ...item } : x)) : [...all, item]
 
 /** Carries out one change from a tab. Returns a reason when it is not possible. */
-export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'start' | 'stop'>, setTool: (name: string, on: boolean) => void, clearUsage: () => void = () => {}): string | null {
+export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'start' | 'stop'>, setTool: (name: string, on: boolean) => void, clearUsage: () => void = () => {}, undo: (project: string) => string | null = () => null): string | null {
   const createdAt = Date.now()
   switch (c.do) {
     case 'todo.add': data.todos.update((all) => [...all, { id: newId(), text: c.text, done: false, createdAt, ...(c.dueAt ? { dueAt: c.dueAt } : {}) }]); break
@@ -44,6 +44,9 @@ export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'st
     case 'usage.clear': clearUsage(); break
     case 'agent.run': return agents.start(c.id, c.task)
     case 'agent.stop': agents.stop(c.id); break
+    case 'rule.save': return data.saveRule(c.rule)
+    case 'rule.delete': data.rules.update(without(c.id)); break
+    case 'project.undo': return undo(c.id)
     case 'tool.set': setTool(c.id, c.on); break
   }
   return null

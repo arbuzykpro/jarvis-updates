@@ -38,6 +38,12 @@ const api: JarvisApi = {
   stopWatching: () => ipcRenderer.send('watch:stop'),
   quiet: (minutes) => ipcRenderer.send('quiet', minutes),
   backup: (action) => ipcRenderer.invoke('backup', action),
+  projectCover: (name) => ipcRenderer.invoke('project:cover', name),
+  openFolder: (project, page) => ipcRenderer.send('project:folder', { project, page }),
+  findFiles: (query) => ipcRenderer.invoke('files:find', query),
+  file: (action, id) => ipcRenderer.invoke('file', { action, id }),
+  doctor: () => ipcRenderer.invoke('doctor'),
+  windowsSettings: (page) => ipcRenderer.send('windows-settings', page),
   openProject: (agent, page) => ipcRenderer.send('project:open', { agent, page }),
   phone: (action) => ipcRenderer.invoke('phone', action),
   onEvent: (listener) => void ipcRenderer.on('event', (_e, event: AppEvent) => listener(event))

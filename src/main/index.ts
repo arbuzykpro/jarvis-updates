@@ -5,8 +5,14 @@ import { join } from 'node:path'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, utilityProcess, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
-import { toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type OnlineVoice } from '../shared/types'
+import { FILE_KINDS, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type FileQuery, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type OnlineVoice } from '../shared/types'
 import { Agents, aloud, ROLES } from './agents'
+import { diagnose, vitals } from './doctor'
+import { Finder, RUNS } from './finder'
+import { limits, pickAi, type LimitLog } from './limits'
+import { Rules } from './rules'
+import { searchWeb } from './search'
+import { sayRule, type Rule } from '../shared/rules'
 import { tryPage } from './tryout'
 import { Workshop } from './workshop'
 import { Alerts, alertsSchema, type PcAlert } from './alerts'
@@ -29,7 +35,7 @@ import { spoken } from '../shared/usage'
 import { MAX_THEMES } from '../shared/theme'
 import { newId } from './data'
 import { Clips } from './clips'
-import { Guard, guardLine, programs } from './programs'
+import { Guard, guardLine, programs, running } from './programs'
 import { closeProcess } from './tools/close_app'
 import { isWindows } from './os'
 import { keepRunning } from './log'
@@ -100,6 +106,11 @@ function start(): void {
   let quiet: Focus | null = null
   /** During a quiet time he counts as muted, without touching what the user has saved. */
   const settings = (): Settings => quiet?.running ? { ...settingsFile.get(), muted: true } : settingsFile.get()
+  /** The same, with the AI that answers now. It is another one while the chosen one has reached its limit. */
+  const working = (): Settings => { const s = settings(); return { ...s, ai: pickAi(s.ai, s.spare, (ai) => keys.has(ai)) } }
+  const limitFile = new JsonFile<LimitLog>(join(dir, 'limits.json'), { day: '', used: {} })
+  limits.keep(limitFile.get(), (log) => limitFile.set(log))
+  patience.spare = () => { const { ai, spare } = settings(); return spare !== 'off' && (['gemini', 'groq', ...(spare === 'all' ? ['openai', 'claude'] : [])] as AiName[]).some((other) => other !== ai && keys.has(other)) }
   const updatedFrom = previousVersion(dir)
   const keys = new KeyStore()
   const data = new DataStore(dir)
@@ -124,6 +135,7 @@ function start(): void {
   })
 
   const focus = new Focus((minutes, held, finished) => {
+    data.focusLog.update((all) => [...all, { at: Date.now(), minutes }].slice(-400))
     if (!finished && !held.length) return
     if (quiet?.running) { for (const line of held) quiet.hold(line); return }
     const opening = finished ? `Your focus session is over, ${settings().address}. That was ${spokenDuration(minutes * 60)}.` : ''
@@ -139,7 +151,7 @@ function start(): void {
     void hud.tick(false)
     return `Focus starts now, for ${spokenDuration(length * 60)}. I'll keep everything else for later.`
   }
-  const state = new JsonFile<{ briefed?: string; /** The welcome tour was shown. */ toured?: boolean; quiet?: { from: number; until: number } }>(join(dir, 'state.json'), {})
+  const state = new JsonFile<{ briefed?: string; weekly?: string; /** The welcome tour was shown. */ toured?: boolean; quiet?: { from: number; until: number } }>(join(dir, 'state.json'), {})
   quiet = new Focus((_minutes, held, finished) => {
     state.set({ ...state.get(), quiet: undefined })
     emit({ type: 'settings', settings: settings() })
@@ -256,13 +268,18 @@ function start(): void {
   let interpreting: [Lang, Lang] | null = null
   const changed = () => { data.revision++; void hud.tick(false) }
   const aiKey = () => {
-    const { ai } = settings()
+    const { ai } = working()
     const key = keys.get(ai)
     if (!key) throw new AppError('missing-key', SERVICE_NAMES[ai], `the ${SERVICE_NAMES[ai]} key is`)
     return { ai, key }
   }
   const setInterpreter = (pair: [Lang, Lang] | null): void => { interpreting = pair; if (pair) update({ languages: pair }); changed() }
 
+  const folders = () => (['desktop', 'documents', 'downloads', 'pictures', 'videos', 'music'] as const).flatMap((name) => { try { return [app.getPath(name)] } catch { return [] } })
+  const finder = new Finder(() => !app.isPackaged && process.env.JARVIS_TEST_USER_DATA ? [join(dir, 'files')] : folders())
+  const power = async () => { const b = await battery(); return typeof b === 'object' && b.percent > 0 ? b : null }
+  const examine = async () => diagnose(await vitals(await hud.health(), powerMonitor.isOnBatteryPower() ? (await power())?.percent ?? null : null))
+  const openView = (view: 'files' | 'doctor' | 'report' | 'projects', detail = '') => { show(); emit({ type: 'open-view', view, detail }) }
   const context = {
     data, openExternal: (url: string) => shell.openExternal(url),
     host: {
@@ -278,8 +295,22 @@ function start(): void {
       repository: () => settings().updateRepo,
       map: showMap,
       sendFile: () => sendFile(),
-      agent: (id: string, task: string): string => { const why = agents.start(id, task); return why ?? `The ${ROLES.find((r) => r.id === id)!.name} is working on it. I will tell you when it is done.` },
+      agent: (id: string, task: string): string => { const more = agents.working(id); if (more && ['coding', 'team'].includes(id)) { agents.start(id, task); return 'I have told it. It builds that in as it goes on.' } const why = agents.start(id, task); return why ?? `The ${ROLES.find((r) => r.id === id)!.name} is working on it. I will tell you when it is done.` },
       iphone: (action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string) => toIphone(action, text),
+      search: (query: string, signal: AbortSignal) => { const { ai, key } = aiKey(); return searchWeb(ai, key, query, signal) },
+      findFiles: async (query: FileQuery) => { const found = await finder.find(query); openView('files', JSON.stringify(query)); return found },
+      projects: () => { openView('projects'); return workshop.gallery().length },
+      rules: {
+        all: () => data.rules.get(),
+        add: (rule: Omit<Rule, 'id'>) => data.saveRule(rule) ?? `Understood. ${sayRule(rule)}.`,
+        remove: (name: string) => {
+          const words = name.toLowerCase().split(/\s+/).filter(Boolean), hits = data.rules.get().filter((r) => words.length && words.every((w) => sayRule(r).toLowerCase().includes(w)))
+          if (hits.length !== 1) return hits.length ? 'Several rules fit. Delete the right one in the Shortcuts tab.' : 'I found no rule like that.'
+          data.rules.update((all) => all.filter((r) => r !== hits[0]))
+          return `Deleted: ${sayRule(hits[0]!)}.`
+        }
+      },
+      ...(isWindows ? { doctor: async () => { const found = await examine(); openView('doctor', JSON.stringify(found)); return found } } : {}),
       scale: showScale,
       live: (show: LiveName[]) => { showMap({ title: '', stops: [], connect: false }); emit({ type: 'live', show }) },
       themes: {
@@ -301,7 +332,7 @@ function start(): void {
       },
       watch: watchScreen,
       see: async (question: string, signal: AbortSignal) => {
-        const { ai, screen } = settings()
+        const { ai } = working(), { screen } = settings()
         const key = keys.get(ai)
         if (!screen || !key) throw new Error('The user has not allowed this in Settings.')
         if (eye.watch()) tellHere(`I'm watching your screen live. ${SERVICE_NAMES[ai]} sees it only when you ask about it.`, 800)
@@ -310,7 +341,7 @@ function start(): void {
     }
   }
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
-  const assistant = new Assistant({ data, keys, tools, settings, own, personality: readPersonality, emit, line: (what) => hud.line(what),
+  const assistant = new Assistant({ data, keys, tools, settings: working, own, personality: readPersonality, emit, line: (what) => hud.line(what),
     paper: {
       name: () => desk.doc?.name ?? null,
       take: () => { const doc = desk.take(); return doc && ((question, signal) => { const { ai, key } = aiKey(); return askDocument(ai, key, doc, question, signal) }) }
@@ -328,8 +359,8 @@ function start(): void {
   const workshop = new Workshop(!app.isPackaged && process.env.JARVIS_TEST_USER_DATA ? join(dir, 'projects') : join(app.getPath('documents'), 'JARVIS Projects'))
   const agents: Agents = new Agents({
     workshop, tryPage,
-    look: (jpeg, question, signal) => { const { ai } = settings(); return inspect(ai, keys.get(ai)!, jpeg, question, signal) },
-    data, keys, settings, tools: allTools, context,
+    look: (jpeg, question, signal) => { const { ai } = working(); return inspect(ai, keys.get(ai)!, jpeg, question, signal) },
+    data, keys, settings: working, tools: allTools, context,
     finished: (agent) => { alerts.add(agent.status === 'done' ? `The ${agent.name} has finished` : `The ${agent.name} could not finish`, agent.task.slice(0, 200)); if (agent.status === 'done') { const plain = `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.`; if (!quiet!.hold(plain) && !focus.hold(plain)) void assistant.say(`The ${agent.name} has finished, ${settings().address}. Would you like me to say what it answered?`, { plain, text: aloud(agent.result) }) } else announce(`The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`) }
   })
   let readyVersion = ''
@@ -354,7 +385,7 @@ function start(): void {
     }
   })
 
-  const hud = new HudSource({ ownVoice: () => own.installed, data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ projects: () => workshop.gallery(), standIn: () => { const now = working().ai; return now === settings().ai ? null : SERVICE_NAMES[now] }, ownVoice: () => own.installed, data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   const received = join(app.getPath('downloads'), 'JARVIS')
   const exchange = new Exchange({
@@ -468,6 +499,25 @@ function start(): void {
     if (powerMonitor.isOnBatteryPower()) { const b = await battery(); if (typeof b === 'object' && !b.plugged_in && b.percent > 0) power = b.percent }
     alerts.look({ ...(await hud.health()), battery: power })
   })().catch((error: Error) => console.error('[alerts]', error.message)), 60_000)
+  const rules = new Rules({
+    rules: () => data.rules.get(), running, battery: power,
+    act: (rule) => {
+      console.log('[rule]', rule.when.kind, rule.then.kind)
+      if (rule.then.kind === 'phone') { alerts.add(rule.then.text, sayRule(rule)); if (!phone.status().on) announce(rule.then.text) }
+      else if (rule.then.kind === 'say') { notify('JARVIS', rule.then.text); announce(rule.then.text) }
+      // Like a shortcut that runs at its time: whatever needs a yes still asks for it.
+      else void assistant.text(rule.then.text, false, { id: rule.id, name: sayRule(rule), steps: [rule.then.text] })
+    }
+  })
+  setInterval(() => void rules.look().catch((error: Error) => console.error('[rules]', error.message)), 15_000)
+  /** Once a week, on Sunday evening. */
+  setInterval(() => {
+    const now = new Date(), key = now.toDateString()
+    if (now.getDay() !== 0 || now.getHours() < 18 || state.get().weekly === key || quiet!.running || focus.running) return
+    state.set({ ...state.get(), weekly: key })
+    emit({ type: 'notice', message: 'Your weekly report is ready.', action: 'report' })
+    if (!inFront(win)) notify('Your weekly report is ready', 'Screen time, tasks, habits and focus.', () => openView('report'))
+  }, 60_000)
   if (settings().phone) void phone.start().then(({ error }) => { if (error) console.error('[phone]', error) })
 
   screenTime.set(settings().screenTime)
@@ -629,7 +679,15 @@ function start(): void {
       if (name === 'see_screen' || name === 'watch_screen') update({ screen: on })
       else if (CONTROL_TOOLS.includes(name)) update({ control: on })
       else if (name !== 'confirm_action' && allTools.some((t) => t.name === name)) update({ disabledTools: [...settings().disabledTools.filter((n) => n !== name), ...(on ? [] : [name])] })
-    }, () => screenTime.clear())
+    }, () => screenTime.clear(), (project) => {
+      if (agents.list().some((a) => a.status === 'working' && a.folder === project)) return 'The agent is still working on that project.'
+      try {
+        workshop.undo(project)
+        const page = workshop.place(project, true), folder = workshop.place(project, false)
+        if (page && folder) void tryPage(page, folder, new AbortController().signal, true).then(({ pictures }) => { if (pictures[0]) { workshop.setCover(project, pictures[0]); data.revision++; void hud.tick(false) } })
+        return null
+      } catch (error) { return (error as Error).message }
+    })
     void hud.tick(false)
     return { snapshot: hud.snapshot(), error }
   })
@@ -642,7 +700,33 @@ function start(): void {
     if (pair && !keys.has(settings().ai)) { emit({ type: 'notice', message: `The interpreter needs a ${SERVICE_NAMES[settings().ai]} key.`, action: 'settings' }); return }
     setInterpreter(pair)
   })
-  on('tell', z.enum(['briefing', 'weather', 'review']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
+  /** Projects without a picture get one, one after the other. */
+  let painting = false
+  handle('project:cover', z.string().min(1).max(60), (name) => {
+    const cover = workshop.coverOf(name), page = workshop.place(name, true), folder = workshop.place(name, false)
+    if (cover || !page || !folder || painting) return cover
+    painting = true
+    return tryPage(page, folder, new AbortController().signal, true).then(({ pictures }) => { if (pictures[0]) workshop.setCover(name, pictures[0]); return pictures[0] ?? null }).catch(() => null).finally(() => { painting = false; data.revision++ })
+  })
+  on('project:folder', z.object({ project: z.string().min(1).max(60), page: z.boolean() }), async ({ project, page }) => {
+    const path = workshop.place(project, page)
+    if (!path || await shell.openPath(path)) emit({ type: 'notice', message: 'That project is no longer in its folder.' })
+  })
+  handle('files:find', z.object({ words: z.string().max(100), kind: z.enum(FILE_KINDS).optional(), days: z.number().int().min(1).max(3650).optional() }), (query) => finder.find(query))
+  handle('file', z.object({ action: z.enum(['open', 'show', 'phone']), id: z.string().max(60) }), async ({ action, id }): Promise<string> => {
+    const path = finder.path(id)
+    if (!path || !existsSync(path)) return 'That file is no longer there.'
+    if (action === 'phone') {
+      if (!phone.status().on) return 'No iPhone is paired yet. You can do that in Settings, under iPhone.'
+      try { const [file] = await exchange.offer([path]); emit({ type: 'phone' }); return `${file!.name} will go to your iPhone as soon as JARVIS is open there.` } catch (error) { return (error as Error).message }
+    }
+    // A program is never started from a list of search results.
+    if (action === 'show' || RUNS.test(path)) { shell.showItemInFolder(path); return '' }
+    return await shell.openPath(path) ? 'Windows could not open that file.' : ''
+  })
+  handle('doctor', nothing, () => isWindows ? examine().catch(() => []) : [])
+  on('windows-settings', z.enum(['startup', 'storage', 'power', 'update']), (page) => { void shell.openExternal({ startup: 'ms-settings:startupapps', storage: 'ms-settings:storagesense', power: 'ms-settings:powersleep', update: 'ms-settings:windowsupdate' }[page]) })
+  on('tell', z.enum(['briefing', 'weather', 'review', 'week']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
   handle('map:find', z.string().trim().max(120), findPlace)
   on('focus', nothing, announceFocus)
   on('project:open', z.object({ agent: z.string().max(40), page: z.boolean() }), async ({ agent, page }) => {

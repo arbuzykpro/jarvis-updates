@@ -36,7 +36,7 @@ interface Deps {
   /** The voice that is made on this computer. */
   own?: Pick<OwnVoice, 'installed' | 'speak' | 'warm'>
   /** Spoken summaries made from real data, without the AI. */
-  line: (what: 'briefing' | 'weather' | 'review') => Promise<string>
+  line: (what: 'briefing' | 'weather' | 'review' | 'week') => Promise<string>
   /** The open document. `take` is there when the next thing said belongs to it. */
   paper?: { name(): string | null; take(): ((question: string, signal: AbortSignal) => Promise<string>) | null }
   /** While `pair` gives languages, everything that is said gets translated. */
@@ -260,7 +260,7 @@ export class Assistant {
     if ('special' in found) {
       if (found.special === 'help') return HELP
       if (found.special === 'agent-answer') return this.deps.agentAnswer?.() ?? 'No agent has finished anything yet.'
-      if (found.special === 'briefing' || found.special === 'weather' || found.special === 'review') return this.deps.line(found.special)
+      if (found.special === 'briefing' || found.special === 'weather' || found.special === 'review' || found.special === 'week') return this.deps.line(found.special)
       return toolOn(this.deps.settings(), 'show_map') ? this.deps.map(found.special === 'map') : null
     }
     const result = JSON.parse(await this.deps.tools.run(found.tool, JSON.stringify(found.input), signal, Infinity))
@@ -358,12 +358,17 @@ export class Assistant {
       if (!signal.aborted) await this.answer(turn, found, source)
       return
     }
-    const messages: ChatMessage[] = [...this.history(), { role: 'user', content: request }]
     const voice = new VoiceQueue(turn, this.deps)
     let splitter = new SentenceSplitter(this.deps.settings().voice === 'jarvis')
-    await converse(ai, { key, system: this.systemPrompt(), messages, signal }, this.deps.tools, MAX_ROUNDS,
+    const speak = (now: typeof ai, itsKey: string) => converse(now, { key: itsKey, system: this.systemPrompt(), messages: [...this.history(), { role: 'user', content: request }] as ChatMessage[], signal }, this.deps.tools, MAX_ROUNDS,
       (text) => splitter.push(text).forEach((s) => voice.add(s)),
       () => { splitter.flush().forEach((s) => voice.add(s)); splitter = new SentenceSplitter(this.deps.settings().voice === 'jarvis') })
+    try { await speak(ai, key) } catch (error) {
+      // Nothing has been said yet, so another AI can still answer.
+      const next = this.deps.settings().ai, itsKey = this.deps.keys.get(next)
+      if (signal.aborted || next === ai || !itsKey || turn.sentences.length || !(error instanceof AppError) || !['rate', 'credit'].includes(error.kind)) throw error
+      await speak(next, itsKey)
+    }
     await voice.done()
     if (signal.aborted) return
     if (!turn.sentences.length) throw new AppError('server', SERVICE_NAMES[ai], 'empty reply')

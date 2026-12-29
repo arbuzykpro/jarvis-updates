@@ -7,12 +7,14 @@ import { spokenRoutine } from '../shared/routine'
 import type { Repeat } from '../shared/repeat'
 import { scaleOf } from '../shared/scale'
 import { MAX_QUIET } from '../shared/quiet'
+import { readFind } from '../shared/finder'
+import { readRule } from '../shared/rules'
 import { calculate } from './calc'
 
 /** What a clear command means: either a tool with its input, or a line JARVIS can say at once. */
 export type Instant =
   | { tool: string; input: Record<string, unknown>; say: (result: any) => string }
-  | { special: 'briefing' | 'review' | 'weather' | 'help' | 'map' | 'close-map' | 'agent-answer' }
+  | { special: 'briefing' | 'review' | 'week' | 'weather' | 'help' | 'map' | 'close-map' | 'agent-answer' }
   | { line: string }
   /** Starts the interpreter, with these two languages or the last ones. */
   | { interpret: [Lang, Lang] | null }
@@ -132,6 +134,7 @@ const RULES: Rule[] = [
   [/^(?:close|hide|stop(?: showing)?) my (?:i ?phone|mobile)(?:['’]?s)?(?: screen| window)?$/i, () => ({ tool: 'iphone', input: { action: 'hide' }, say: (r) => r.said })],
   [/^(?:tell|ask) my (?:i ?phone|mobile) to (.{2,300})$/i, ([, text]) => ({ tool: 'iphone', input: { action: 'ask', text }, say: (r) => r.said })],
   [/^(?:ask|tell|let|have|get) (?:the |my |your )?(cod(?:e|ing)|research|memory|browser|task|system) agent (?:to )?(.{3,300})$/i, ([, who, task]) => ({ tool: 'start_agent', input: { agent: /^cod/i.test(who!) ? 'coding' : who!.toLowerCase(), task: capital(task!) }, say: (r) => r.said })],
+  [/^(?:ask|tell|let|have|get) (?:the |your |my )?(?:agent team|team(?: of agents)?|agents) (?:to )?(.{3,300})$/i, ([, task]) => ({ tool: 'start_agent', input: { agent: 'team', task: capital(task!) }, say: (r) => r.said })],
   [/^(?:build|code|program|develop)(?: me)? (?:an? |some |the |my ).{3,290}$|^(?:make|create)(?: me)? an? (?:[\w-]+ ){0,4}(?:game|website|web ?site|web ?page|web ?app)\b.{0,220}$/i, ([task]) => ({ tool: 'start_agent', input: { agent: 'coding', task: capital(task!) }, say: (r) => r.said })],
   [/^(?:what did|read(?: me)?(?: out)?|tell me|say)(?: what)? (?:the |your |my )?(?:cod(?:e|ing) |research |memory |browser |task |system )?agent(?:'s)?(?: has)? ?(?:say|said|answer(?:ed)?|result|find|found|build|built|do|did|done)?$/i, () => ({ special: 'agent-answer' })],
   [/^(?:open|show)(?: me)?(?: the| my| your)? (?:world )?map$/i, () => ({ special: 'map' })],
@@ -166,7 +169,12 @@ const RULES: Rule[] = [
     const chance = Number(d.rain_chance_percent)
     return `${chance >= 60 ? 'Very likely' : chance >= 30 ? 'Possibly' : 'Unlikely'}. The chance of rain ${day?.toLowerCase() ?? 'today'} is ${chance} percent, with ${d.sky}.`
   } } : null],
-  [/^(?:what(?:'s| is)|which (?:app|program)s?(?: is| are)?) (?:using|eating|taking|slowing)(?: up)?(?: down)? (?:(?:all|so much|the most|most of)(?: of)? )?(?:my |the )?(?:memory|ram|computer|pc|laptop)(?: right now)?$|^why is (?:my|the|this) (?:computer|pc|laptop) (?:so )?slow(?: right now)?$/i, () => ({ tool: 'top_programs', input: {}, say: (r) => r.said })],
+  [/^(?:what(?:'s| is)|which (?:app|program)s?(?: is| are)?) (?:using|eating|taking|slowing)(?: up)?(?: down)? (?:(?:all|so much|the most|most of)(?: of)? )?(?:my |the )?(?:memory|ram|computer|pc|laptop)(?: right now)?$$/i, () => ({ tool: 'top_programs', input: {}, say: (r) => r.said })],
+  [/^why is (?:my|the|this) (?:computer|pc|laptop) (?:so |being |running |getting )*(?:slow|laggy|lagging|hot|loud|freezing)(?: right now| today)?$|^(?:check|examine|speed up|clean up|fix) (?:my |the |this )?(?:slow )?(?:computer|pc|laptop)$|^(?:open |start |run |ask )?(?:the )?(?:pc|computer) doctor$|^(?:my|the|this) (?:computer|pc|laptop) is (?:so |very |really )?(?:slow|lagging|laggy)$/i, () => ({ tool: 'pc_doctor', input: {}, say: (r) => r.said })],
+  [/^(?:(?:give me|read me|show me|read|show) )?(?:my |the |a )?weekly (?:report|review|summary)$|^how (?:was|did) my week(?: go)?$|^review my week$/i, () => ({ special: 'week' })],
+  [/^(?:what are|list|show(?: me)?|tell me) (?:all )?my (?:automatic )?rules$/i, () => ({ tool: 'automatic_rule', input: { action: 'list' }, say: (r) => r.said })],
+  [/^(?:delete|remove|forget) (?:the |my )?(?:automatic )?rule (?:about |for |with )?(.{2,80})$/i, ([, name]) => ({ tool: 'automatic_rule', input: { action: 'delete', name }, say: (r) => r.said })],
+  [/^(?:show|open)(?: me)? (?:my |the |your )?(?:projects|project gallery|gallery)$|^(?:show(?: me)?|what are) (?:the )?(?:things|projects) (?:you|the agents?)(?:'ve| have)? (?:built|made)$/i, () => ({ tool: 'show_projects', input: {}, say: (r) => r.said })],
   [/^(?:show|open|what(?:'s| is) (?:in|on))(?: me)? (?:my |the )?(?:clipboard(?: history)?|copied (?:texts?|things))$|^what did i copy(?: earlier| before| today)?$/i, () => ({ tool: 'show_clipboard', input: {}, say: (r) => r.said })],
   [/^(?:what was|where(?:'s| is)|find|show me|get back) (?:that|the) (.{2,60}?) (?:that )?i(?: have|'ve)? copied(?: earlier| before| today| yesterday)?$|^(?:find|search(?: for)?) (.{2,60}?) in my clipboard(?: history)?$/i, ([, a, b]) => ({ tool: 'show_clipboard', input: { search: a ?? b }, say: (r) => r.said })],
   [/^(?:what are|what're|list|show(?: me)?|tell me|which are) (?:all )?my (?:voice )?(?:shortcuts|routines)$|^(?:what|which) (?:voice )?(?:shortcuts|routines) do i have$/i, () => ({ tool: 'shortcuts', input: { action: 'list' }, say: (r) => r.said })],
@@ -263,6 +271,10 @@ function inEnglish(text: string, s: Situation): Instant | null {
   }
   const routine = spokenRoutine(clean, (step) => understand(step, s) !== null)
   if (routine) return { tool: 'save_routine', input: routine, say: (r) => `Understood. When you say "${r.say[0]}", I will do ${r.steps.length === 1 ? 'that' : `these ${r.steps.length} things`}: ${r.steps.join('; ')}.` }
+  const own = readRule(clean)
+  if (own) return { tool: 'automatic_rule', input: { action: 'add', ...own }, say: (r) => r.said }
+  const files = readFind(clean)
+  if (files) return { tool: 'find_files', input: { ...files }, say: (r) => r.said }
   const talk = interpretRequest(clean)
   if (talk) return { interpret: talk.pair }
   for (const [pattern, make] of RULES) {

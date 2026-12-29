@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import type { ChatLine, Memory, Note, Reminder, Suggestion, Todo, Workflow } from '../shared/types'
 import type { Repeat } from '../shared/repeat'
 import type { Habit } from '../shared/habits'
+import { MAX_RULES, sayRule, type Rule, type RuleInput } from '../shared/rules'
+import type { FocusEntry } from '../shared/weekly'
 import { JsonFile } from './store'
 
 export interface AgentRun { agent: string; task: string; result: string; ok: boolean; steps: string[]; at: number; /** What was built, in the folder for projects. */ folder?: string; files?: string[] }
@@ -24,6 +26,8 @@ export class DataStore {
   readonly habits: JsonFile<Habit[]>
   readonly agentRuns: JsonFile<AgentRun[]>
   readonly suggestions: JsonFile<Suggestion[]>
+  readonly rules: JsonFile<Rule[]>
+  readonly focusLog: JsonFile<FocusEntry[]>
   /** The reminder that came due last, so it can be snoozed. */
   lastDue = ''
   /** Goes up with every change, so the interface knows when to reload. */
@@ -43,10 +47,12 @@ export class DataStore {
     this.habits = list('habits')
     this.agentRuns = list('agent-runs')
     this.suggestions = list('suggestions')
+    this.rules = list('rules')
+    this.focusLog = list('focus-log')
   }
   /** Back to how JARVIS was on the first day. */
   clear(): void {
-    for (const list of [this.memories, this.notes, this.todos, this.reminders, this.conversation, this.agentRuns, this.suggestions, this.habits]) list.set([])
+    for (const list of [this.memories, this.notes, this.todos, this.reminders, this.conversation, this.agentRuns, this.suggestions, this.habits, this.rules, this.focusLog]) list.set([])
     this.workflows.set(STARTER_WORKFLOWS)
     this.lastDue = ''
   }
@@ -79,6 +85,15 @@ export class DataStore {
     const reminder: Reminder = { id: newId(), kind: 'reminder', text, dueAt, ...(repeat ? { repeat } : {}) }
     this.reminders.update((all) => [...all, reminder])
     return reminder
+  }
+  /** Returns a reason when it is not possible. */
+  saveRule(rule: RuleInput): string | null {
+    const all = this.rules.get()
+    if (!rule.id && all.length >= MAX_RULES) return `There are ${MAX_RULES} rules already. Delete one first.`
+    if (!rule.id && all.some((r) => sayRule(r).toLowerCase() === sayRule(rule).toLowerCase())) return 'That rule exists already.'
+    const made: Rule = { ...rule, id: rule.id ?? newId() }
+    this.rules.set(all.some((r) => r.id === made.id) ? all.map((r) => (r.id === made.id ? made : r)) : [...all, made])
+    return null
   }
   addLines(...lines: ChatLine[]): void {
     this.conversation.update((all) => [...all, ...lines.map((l) => ({ at: Date.now(), ...l }))].slice(-HISTORY_LIMIT))

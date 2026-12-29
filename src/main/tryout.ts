@@ -11,7 +11,7 @@ const IGNORED = `(() => { const out = []; for (const sheet of document.styleShee
  * Opens a page that the Coding Agent has built, in a hidden window that is cut off from everything:
  * no internet, no files outside the project, no permissions, no downloads, no other windows, and nothing is kept.
  */
-export async function tryPage(page: string, folder: string, signal: AbortSignal): Promise<Seen> {
+export async function tryPage(page: string, folder: string, signal: AbortSignal, quick = false): Promise<Seen> {
   const faults: string[] = []
   const note = (text: string) => { const t = text.slice(0, 260); if (faults.length < 6 && !faults.includes(t)) faults.push(t) }
   const own = session.fromPartition(`tryout-${++count}`)
@@ -38,7 +38,8 @@ export async function tryPage(page: string, folder: string, signal: AbortSignal)
     web.on('did-fail-load', (_e, code, text, url, main) => { if (code !== -3 && !main && !/BLOCKED/.test(text)) note(`Missing: ${url.split('/').slice(-2).join('/')}`) })
     await web.loadFile(page)
     const wait = (ms: number) => new Promise((go) => setTimeout(go, ms))
-    await wait(1500)
+    await wait(quick ? 700 : 1500)
+    if (quick) return { faults: [], pictures: [(await web.capturePage()).resize({ width: 800 }).toJPEG(70)] }
     for (const css of await web.executeJavaScript(IGNORED) as string[]) note(`The browser cannot use this rule and ignores it, so nothing moves or gets depth there: ${css}`)
     const shoot = async () => (await web.capturePage()).resize({ width: 800 }).toJPEG(70)
     const pictures = [await shoot()]

@@ -5,6 +5,8 @@ import type { MapStory } from '../shared/types'
 import type { LiveName } from '../shared/live'
 import type { OwnTheme } from '../shared/theme'
 import type { Limit, UsageLog } from '../shared/usage'
+import type { Rule } from '../shared/rules'
+import type { FileHit, FileQuery, Finding } from '../shared/types'
 
 /** What a tool may use. Nothing here gives access to a shell. */
 export interface ToolContext {
@@ -39,6 +41,13 @@ export interface Host {
   iphone?(action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string): string
   /** Starts an agent. Returns what to say. */
   agent?(id: string, task: string): string
+  search?(query: string, signal: AbortSignal): Promise<{ answer: string; sources: { title: string; url: string }[] }>
+  /** Shows files that fit. Returns how many. */
+  findFiles?(query: FileQuery): Promise<FileHit[]>
+  rules?: { all(): Rule[]; add(rule: Omit<Rule, 'id'>): string; remove(name: string): string }
+  doctor?(): Promise<Finding[]>
+  /** Opens the gallery. Returns how many projects there are. */
+  projects?(): number
   /** Asks the chosen AI about the open document. */
   document?(question: string, signal: AbortSignal): Promise<unknown>
   /** Flies to these stops between the universe and a quark. */

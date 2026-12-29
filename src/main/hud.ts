@@ -1,4 +1,6 @@
 import { review } from '../shared/review'
+import { sayWeek } from '../shared/weekly'
+import { limits } from './limits'
 import { dayKey, sayUsage, total } from '../shared/usage'
 import { statfs } from 'node:fs/promises'
 import os from 'node:os'
@@ -59,9 +61,10 @@ export class HudSource {
     }
   }
   /** Waits a moment for the weather if it is not known yet, for example right after the start. */
-  async line(what: 'briefing' | 'weather' | 'review', opening = ''): Promise<string> {
+  async line(what: 'briefing' | 'weather' | 'review' | 'week', opening = ''): Promise<string> {
     const { address, city } = this.s.settings()
     const { data } = this.s
+    if (what === 'week') return sayWeek({ now: Date.now(), address, todos: data.todos.get(), habits: data.habits.get(), focus: data.focusLog.get(), usage: this.s.settings().screenTime ? this.s.usage() : null })
     if (what === 'review') return this.withUsage(review({ now: Date.now(), address, todos: data.todos.get(), reminders: data.reminders.get(), habits: data.habits.get() }))
     this.keepWeather()
     if (!this.weather && this.asking) await Promise.race([this.asking, new Promise((done) => setTimeout(done, 5000))])
@@ -113,6 +116,7 @@ export class HudSource {
     const listener = listeners(ai, voice, this.s.keys)[0]
     return {
       memories: data.memories.get(), suggestions: data.suggestions.get().filter((s) => !s.dropped), notes: data.notes.get(), todos: data.todos.get(), reminders: data.reminders.get(), workflows: data.workflows.get(), habits: data.habits.get(), document: this.s.document(), interpreting: this.s.interpreting(), conversation: data.conversation.get(),
+      projects: this.s.projects(), limits: limits.rows(), rules: data.rules.get(), focusLog: data.focusLog.get(), standIn: this.s.standIn(),
       agents: agents.list(), feed: buildFeed(this.facts()),
       tools: tools.all().map(({ name, description }) => ({ name, description, on: toolOn(settings(), name), uses: tools.uses.get(name) ?? 0 })),
       forecast: this.forecast, usage: this.s.usage(),
@@ -192,7 +196,7 @@ export class HudSource {
         memories: data.memories.get().length, todos: data.todos.get().filter((t) => !t.done).length, tools: tools.specs().length,
         exchanges: data.conversation.get().filter((l) => l.role === 'user').length, turns: assistant.answered, toolCalls: tools.calls + agents.calls,
         ai: keys.has(ai) && !health.has(SERVICE_NAMES[ai]), voice: this.hasVoice(voice) && !health.has(SERVICE_NAMES[voice]), listening: listeners(ai, voice, keys).length > 0,
-        muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + agents.revision + this.own, focus: this.s.focus.running, quiet: this.s.quiet.running, stars: this.constellation(),
+        muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + limits.revision + agents.revision + this.own, focus: this.s.focus.running, quiet: this.s.quiet.running, stars: this.constellation(),
         upcoming, agents: agents.list().map(({ id, status }) => ({ id, status })), feed: buildFeed(this.facts()).slice(0, 6), services: this.services(), weather: this.weather
       }
     })

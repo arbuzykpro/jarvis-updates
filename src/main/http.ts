@@ -1,5 +1,6 @@
 import type { ServiceName } from '../shared/types'
 import { AppError } from './errors'
+import { limits } from './limits'
 import { report } from './services'
 
 type Service = ServiceName
@@ -30,6 +31,8 @@ export async function request(url: string, init: RequestInit, o: Options): Promi
     let failure: AppError
     try {
       const response = await (o.fetcher ?? fetch)(url, { ...init, signal })
+      const model = modelOf(init.body)
+      if (model) limits.note(o.service, model, response.headers)
       if (response.ok) { report(o.service, null); return response }
       failure = await toError(response, o.service)
       report(o.service, failure.kind)
@@ -46,6 +49,9 @@ export async function request(url: string, init: RequestInit, o: Options): Promi
     await sleep(wait, o.signal)
   }
 }
+
+/** Which model a request is for, because each has limits of its own. */
+const modelOf = (body: unknown): string => typeof body === 'string' ? /"model":\s*"([^"]+)"/.exec(body)?.[1] ?? '' : body instanceof FormData ? String(body.get('model') ?? '') : ''
 
 async function toError(response: Response, service: Service): Promise<AppError> {
   let detail = ''

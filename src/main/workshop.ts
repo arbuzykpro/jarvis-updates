@@ -2,6 +2,7 @@ import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdir
 import { dirname, join, sep } from 'node:path'
 import { Script } from 'node:vm'
 import { z } from 'zod'
+import type { Project } from '../shared/types'
 import { defineTool, type Tool } from './toolbox'
 
 const MAX_FILE = 500_000, MAX_FILES = 200, MAX_PROJECT = 10_000_000
@@ -29,8 +30,8 @@ export interface Work { folder: string; files: string[] }
 export class Workshop {
   constructor(readonly root: string) {}
   /** The newest first. */
-  projects(): string[] {
-    try { return readdirSync(this.root, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => ({ name: d.name, at: statSync(join(this.root, d.name)).mtimeMs })).sort((a, b) => b.at - a.at).map((d) => d.name).slice(0, 15) } catch { return [] }
+  projects(most = 15): string[] {
+    try { return readdirSync(this.root, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => ({ name: d.name, at: statSync(join(this.root, d.name)).mtimeMs })).sort((a, b) => b.at - a.at).map((d) => d.name).slice(0, most) } catch { return [] }
   }
   private files(folder: string): { path: string; size: number }[] {
     const base = join(this.root, folder), out: { path: string; size: number }[] = []
@@ -67,6 +68,51 @@ export class Workshop {
   }
   page(files: string[]): string | null { const pages = files.filter((f) => /\.html?$/i.test(f)); return pages.find((f) => /^index\.html?$/i.test(f)) ?? pages.find((f) => /index\.html?$/i.test(f)) ?? pages[0] ?? null }
 
+  // --- the gallery ---
+  private cover(folder: string): string | null { const base = this.place(folder, false); return base && join(base, OLD, 'cover.jpg') }
+  read(folder: string, full: string): string { const base = this.place(folder, false); return base && realpathSync(full).startsWith(realpathSync(base) + sep) ? readFileSync(full, 'utf8') : '' }
+  setCover(folder: string, jpeg: Buffer): void {
+    const file = this.cover(folder)
+    if (!file || !jpeg.length) return
+    try { mkdirSync(dirname(file), { recursive: true }); if (existsSync(file) && !lstatSync(file).isFile()) return; writeFileSync(file, jpeg) } catch { /* Only a picture. */ }
+  }
+  coverOf(folder: string): Buffer | null { const file = this.cover(folder); try { return file && lstatSync(file).isFile() ? readFileSync(file) : null } catch { return null } }
+  /** Earlier versions of files, the newest first. */
+  private versions(folder: string): string[] {
+    try { return readdirSync(join(this.root, folder, OLD), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort().reverse() } catch { return [] }
+  }
+  gallery(): Project[] {
+    return this.projects(60).flatMap((name) => {
+      try {
+        const files = this.files(name), file = this.cover(name)
+        const at = Math.max(0, ...files.map((f) => statSync(join(this.root, name, f.path)).mtimeMs))
+        return [{ name, files: files.length, page: this.page(files.map((f) => f.path)) !== null, at, cover: file && existsSync(file) ? Math.round(statSync(file).mtimeMs) : 0, undo: this.versions(name).length > 0 }]
+      } catch { return [] }
+    }).sort((a, b) => b.at - a.at)
+  }
+  /** Puts back the files as they were before the last task. The present ones take their place, so doing it twice changes nothing. */
+  undo(folder: string): number {
+    if (!this.place(folder, false)) throw new Error('That project is no longer in its folder.')
+    const version = this.versions(folder)[0]
+    if (!version) throw new Error('There is no earlier version.')
+    const from = join(this.root, folder, OLD, version)
+    let n = 0
+    const walk = (at: string) => {
+      for (const d of readdirSync(join(from, at), { withFileTypes: true })) {
+        const path = at ? `${at}/${d.name}` : d.name
+        if (d.isDirectory()) { walk(path); continue }
+        if (!d.isFile() || !safePath(path)) continue
+        const full = this.inside(folder, path), old = readFileSync(join(from, path))
+        if (existsSync(full)) copyFileSync(full, join(from, path))
+        mkdirSync(dirname(full), { recursive: true })
+        writeFileSync(full, old)
+        n++
+      }
+    }
+    walk('')
+    return n
+  }
+
   /** Mistakes in scripts that keep them from starting at all. They are only read here, not run. */
   mistakes(work: Work): string[] {
     const out: string[] = []
@@ -81,7 +127,7 @@ export class Workshop {
   }
 
   /** The tools for one task. `work` tells afterwards what was built. */
-  tools(work: Work): Tool[] {
+  tools(work: Work, saved: (path: string) => void = () => {}): Tool[] {
     const kept = new Set<string>(), warned = new Set<string>(), stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     const need = () => { if (!work.folder) throw new Error('Call open_project first.'); return work.folder }
     return [
@@ -115,6 +161,7 @@ export class Workshop {
           mkdirSync(dirname(full), { recursive: true })
           if (append) appendFileSync(full, content); else writeFileSync(full, content)
           if (!work.files.includes(name)) work.files.push(name)
+          saved(name)
           return { saved: name, characters: size }
         }
       }),

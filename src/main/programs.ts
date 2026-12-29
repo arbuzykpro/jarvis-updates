@@ -2,7 +2,7 @@ import { isWindows, powershell } from './os'
 import type { Program } from '../shared/types'
 
 /** Parts of Windows and JARVIS himself. Closing them would not help, or would do harm. */
-const OWN = /^(?:memory compression|explorer|csrss|winlogon|wininit|dwm|sihost|svchost|lsass|services|smss|fontdrvhost|ctfmon|taskhostw|conhost|runtimebroker|startmenuexperiencehost|shellexperiencehost|shellhost|searchhost|searchindexer|textinputhost|applicationframehost|system|idle|registry|powershell|jarvis|electron|msmpeng|secure system|vmmem\w*|wmiprvse|audiodg|spoolsv)$/i
+export const OWN = /^(?:memory compression|explorer|csrss|winlogon|wininit|dwm|sihost|svchost|lsass|services|smss|fontdrvhost|ctfmon|taskhostw|conhost|runtimebroker|startmenuexperiencehost|shellexperiencehost|shellhost|searchhost|searchindexer|textinputhost|applicationframehost|system|idle|registry|powershell|jarvis|electron|msmpeng|secure system|vmmem\w*|wmiprvse|audiodg|spoolsv)$/i
 
 export interface Row { p: string; d: string; w: boolean; m: number }
 
@@ -44,4 +44,11 @@ export class Guard {
 export function guardLine(ram: number, top: Program[]): string {
   const two = top.slice(0, 2).map((p) => `${p.name} uses ${sizeText(p.mb)}`)
   return `Memory is ${ram}% full.${two.length ? ` ${two.join(' and ')}.` : ''} Closing something would help.`
+}
+
+/** Names of everything that runs in a window or in the tray. Minecraft runs as Java, so there the title of the window tells more. */
+export async function running(): Promise<string[]> {
+  if (!isWindows) return []
+  const out = await powershell('$s = (Get-Process -Id $PID).SessionId; (Get-Process | Where-Object { $_.SessionId -eq $s } | ForEach-Object { $_.ProcessName; $_.Description; if ($_.ProcessName -like "java*") { $_.MainWindowTitle } }) -join "`n"')
+  return [...new Set(out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean))]
 }

@@ -10,6 +10,8 @@ import { PERSONALITY_NAMES, PRESET_IDS } from './style'
 import { ACCENT_NAMES, MAX_CORRECTIONS, PAUSE_NAMES } from './accent'
 import { HEX, MAX_THEMES, OWN_ID, THEMES } from './theme'
 import { MAX_LIMITS, type UsageLog } from './usage'
+import { ruleSchema, type Rule } from './rules'
+import type { FocusEntry } from './weekly'
 import type { LiveName } from './live'
 
 export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai'] as const
@@ -69,6 +71,8 @@ export const settingsSchema = z.object({
   screenLimits: z.array(z.object({ app: z.string().trim().min(1).max(80), minutes: z.number().int().min(1).max(1440) })).max(MAX_LIMITS),
   /** Whether JARVIS may look at the screen when asked. */
   screen: z.boolean(),
+  /** Which AI may help out while the chosen one has reached its limit. */
+  spare: z.enum(['off', 'free', 'all']),
   /** Tells the user when memory runs short. */
   guard: z.boolean(),
   /** Keeps what the user copies, encrypted and on this computer only. */
@@ -124,6 +128,7 @@ export const defaultSettings: Settings = {
   screenTime: false,
   screenLimits: [],
   screen: false,
+  spare: 'free',
   guard: true,
   clips: false,
   phone: false,
@@ -169,6 +174,16 @@ export interface Agent {
   /** The project it has built or is building, and the files in it. */
   folder: string; files: string[]
 }
+/** Something the agents have built. `cover` changes with its picture and is 0 without one. */
+export interface Project { name: string; files: number; page: boolean; at: number; cover: number; undo: boolean }
+/** How much of its allowance a model has left. Null where the service does not say. */
+export interface LimitRow { service: ServiceName; model: string; left: number | null; most: number | null; /** Percent of what is allowed in a minute. */ minute: number | null; tokens: number; requests: number; /** When it can answer again, or 0. */ back: number }
+export interface FileQuery { words: string; kind?: FileKind; days?: number }
+export const FILE_KINDS = ['pdf', 'document', 'picture', 'video', 'music', 'archive', 'program', 'folder'] as const
+export type FileKind = (typeof FILE_KINDS)[number]
+export interface FileHit { id: string; name: string; folder: string; size: number; at: number }
+/** What the PC doctor has found. `process` can be closed with a button, `link` opens a page of the Windows settings. */
+export interface Finding { level: 'bad' | 'hint' | 'good'; title: string; text: string; process?: string; link?: 'startup' | 'storage' | 'power' | 'update' }
 /** One line of the intelligence feed. `act` is what a click opens. */
 export interface FeedItem { icon: string; title: string; sub: string; tag: 'INFO' | 'WARN' | 'TIP' | 'LIVE' | ''; tone: 'cyan' | 'amber' | 'green' | 'red' | 'blue' | 'purple'; act: string }
 export interface Forecast { place: string; now: { sky: string; celsius: number; feels: number; humidity: number; wind: number }; days: { date: string; sky: string; high: number; low: number; rain: number }[] }
@@ -185,7 +200,9 @@ export interface Snapshot {
   /** The open document, and the languages he is interpreting between. */
   document: { name: string; pages: number; scanned: number } | null
   interpreting: [Lang, Lang] | null
-  agents: Agent[]; feed: FeedItem[]
+  agents: Agent[]; feed: FeedItem[]; projects: Project[]; limits: LimitRow[]; rules: Rule[]; focusLog: FocusEntry[]
+  /** The AI that answers now, if it is not the chosen one. */
+  standIn: string | null
   tools: { name: string; description: string; on: boolean; uses: number }[]
   system: { name: string; value: string }[]
   models: { name: string; model: string }[]
@@ -219,6 +236,9 @@ export const changeSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('usage.clear') }),
   z.object({ do: z.literal('agent.run'), id, task: text }),
   z.object({ do: z.literal('agent.stop'), id }),
+  z.object({ do: z.literal('rule.save'), rule: ruleSchema }),
+  z.object({ do: z.literal('rule.delete'), id }),
+  z.object({ do: z.literal('project.undo'), id: z.string().min(1).max(60) }),
   z.object({ do: z.literal('tool.set'), id, on: z.boolean() })
 ])
 export type Change = z.infer<typeof changeSchema>
@@ -253,7 +273,7 @@ export type AppEvent =
   | { type: 'ignored' }
   /** `voiceOnly` means the reply carries on as text. */
   | { type: 'error'; kind: ErrorKind; message: string; voiceOnly?: boolean }
-  | { type: 'notice'; message: string; action?: 'restart' | 'settings' | 'programs'; snooze?: string }
+  | { type: 'notice'; message: string; action?: 'restart' | 'settings' | 'programs' | 'report'; snooze?: string }
   /** Opens the map with this story, or closes it with null. */
   | { type: 'map'; story: MapStory | null }
   | { type: 'scale'; ids: string[] }
@@ -267,6 +287,8 @@ export type AppEvent =
   /** Opens the clipboard history with this search. */
   | { type: 'clips'; search: string }
   | { type: 'clips-changed' }
+  /** Opens a tab, and hands it something to begin with. */
+  | { type: 'open-view'; view: 'files' | 'doctor' | 'report' | 'projects'; detail: string }
   | { type: 'mini'; on: boolean }
   | { type: 'update'; update: UpdateStatus }
   | { type: 'settings'; settings: Settings }
@@ -337,7 +359,7 @@ export interface JarvisApi {
   snapshot(): Promise<Snapshot>
   change(change: Change): Promise<{ snapshot: Snapshot; error: string | null }>
   /** Speaks a summary made from real data, without using the AI. */
-  tell(what: 'briefing' | 'weather' | 'review'): void
+  tell(what: 'briefing' | 'weather' | 'review' | 'week'): void
   /** Opens a document that was read here, or closes it with null. */
   document(doc: Doc | null): Promise<void>
   askDocument(question: string): void
@@ -370,6 +392,13 @@ export interface JarvisApi {
   /** Shows the pairing code, makes a new one, switches the connection off, or only asks how it is. */
   /** Opens what an agent has built: its folder, or its page in the browser. */
   openProject(agent: string, page: boolean): void
+  /** The picture of a project, or null. */
+  projectCover(name: string): Promise<Uint8Array | null>
+  openFolder(project: string, page: boolean): void
+  findFiles(query: FileQuery): Promise<FileHit[]>
+  file(action: 'open' | 'show' | 'phone', id: string): Promise<string>
+  doctor(): Promise<Finding[]>
+  windowsSettings(page: NonNullable<Finding['link']>): void
   phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy' | 'tailscale' | 'send' | 'folder' | 'unsend' | 'show'): Promise<PhoneAnswer>
   onEvent(listener: (event: AppEvent) => void): void
 }
