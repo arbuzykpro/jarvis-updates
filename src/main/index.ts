@@ -66,7 +66,8 @@ import { capture, captureForPhone, inFront } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
 import { JsonFile } from './store'
 import { health } from './services'
-import { OwnVoice } from './voice'
+import { OwnVoice, UKRAINIAN_FILES } from './voice'
+import { voiceFor } from '../shared/ownvoice'
 import { ToolBox } from './toolbox'
 import { allTools } from './tools'
 import { battery } from './tools/system_status'
@@ -136,6 +137,13 @@ function start(): void {
     start: (threads) => utilityProcess.fork(join(import.meta.dirname, 'voice.js'), [join(dir, 'voice'), join(import.meta.dirname, 'voice-engine').replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked'), String(threads)], { serviceName: 'JARVIS voice' }),
     changed: (status) => { emit({ type: 'own-voice', status }); if (status.state !== 'loading') void hud.tick(false) }
   })
+
+  const ukrainian = new OwnVoice({
+    dir: join(dir, 'voice-uk'), files: UKRAINIAN_FILES,
+    start: (threads) => utilityProcess.fork(join(import.meta.dirname, 'voice.js'), [join(dir, 'voice-uk'), join(import.meta.dirname, 'voice-engine').replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked'), String(threads), 'uk'], { serviceName: 'JARVIS voice, Ukrainian' }),
+    changed: (status) => { emit({ type: 'own-voice', status, ukrainian: true }); if (status.state !== 'loading') void hud.tick(false) }
+  })
+  const currentVoice = () => (settings().language === 'uk' ? ukrainian : own)
 
   const focus = new Focus((minutes, held, finished) => {
     data.focusLog.update((all) => [...all, { at: Date.now(), minutes }].slice(-400))
@@ -374,7 +382,7 @@ function start(): void {
     }
   }
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
-  const assistant = new Assistant({ apps: () => connections.list(), data, keys, tools, settings: working, own, personality: readPersonality, emit, line: (what) => hud.line(what),
+  const assistant = new Assistant({ apps: () => connections.list(), data, keys, tools, settings: working, own, ukrainian, personality: readPersonality, emit, line: (what) => hud.line(what),
     paper: {
       name: () => desk.doc?.name ?? null,
       take: () => { const doc = desk.take(); return doc && ((question, signal) => { const { ai, key } = aiKey(); return askDocument(ai, key, doc, question, signal) }) }
@@ -418,7 +426,7 @@ function start(): void {
     }
   })
 
-  const hud = new HudSource({ apps: () => connections, projects: () => workshop.gallery(), standIn: () => { const now = working().ai; return now === settings().ai ? null : SERVICE_NAMES[now] }, ownVoice: () => own.installed, data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ apps: () => connections, projects: () => workshop.gallery(), standIn: () => { const now = working().ai; return now === settings().ai ? null : SERVICE_NAMES[now] }, ownVoice: () => currentVoice().installed, data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   const received = join(app.getPath('downloads'), 'JARVIS')
   const exchange = new Exchange({
@@ -484,11 +492,12 @@ function start(): void {
   const phone = new Phone({
     desk: shelf, phoneHost: { ...context.host, phone: true, findFiles: (query) => finder.find(query), ...(isWindows ? { doctor: examine } : {}) },
     speak: async (line) => {
-      if (!own.installed) throw new Error('The JARVIS voice is not on the computer yet. Download it there in Settings, under AI and voice.')
-      if (line !== null) return own.speak(line, settings().ownVoice, AbortSignal.any([phoneTalk.signal, AbortSignal.timeout(20_000)]))
+      const voice = line === null ? currentVoice() : voiceFor(line, 'en') === 'uk' ? ukrainian : own
+      if (!voice.installed) throw new Error('The JARVIS voice is not on the computer yet. Download it there in Settings, under AI and voice.')
+      if (line !== null) return voice.speak(line, settings().ownVoice, AbortSignal.any([phoneTalk.signal, AbortSignal.timeout(20_000)]))
       phoneTalk.abort()
       phoneTalk = new AbortController()
-      own.warm()
+      voice.warm()
       return null
     },
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
@@ -628,7 +637,7 @@ function start(): void {
   const fromInstaller = (args: string[]) => args.includes('--from-installer')
   app.on('second-instance', (_e, args) => { show(); if (fromInstaller(args)) void updates.check('installer') })
   app.on('activate', show)
-  app.on('before-quit', () => { quitting = true; own.stop(); remote.stop(); eye.stop(); screenTime.stop(); JsonFile.flush() })
+  app.on('before-quit', () => { quitting = true; own.stop(); ukrainian.stop(); remote.stop(); eye.stop(); screenTime.stop(); JsonFile.flush() })
   app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => app.quit())
 
@@ -652,7 +661,7 @@ function start(): void {
     })
   }
 
-  handle('init', nothing, (): InitData => ({ settings: settings(), keys: keys.status(), platform: process.platform, packaged: app.isPackaged, shortcutError, update: updates.status, listener: listener(), own: own.status(), tour }))
+  handle('init', nothing, (): InitData => ({ settings: settings(), keys: keys.status(), platform: process.platform, packaged: app.isPackaged, shortcutError, update: updates.status, listener: listener(), own: own.status(), ukrainian: ukrainian.status(), tour }))
   /** Once a day, when the user is first here. Never at night. */
   const dailyBriefing = async (opening = ''): Promise<boolean> => {
     const today = new Date().toDateString()
@@ -685,8 +694,8 @@ function start(): void {
   handle('keys:save', keysSchema, (input) => { keys.save(input); return keysChanged() })
   handle('keys:remove', z.array(keyNameSchema).max(8), (names) => { keys.remove(names); return keysChanged() })
   handle('listener', nothing, listener)
-  on('voice:download', nothing, () => own.download())
-  on('voice:try', nothing, () => assistant.say(`This is how I sound, ${settings().address}. I hope it suits you.`))
+  on('voice:download', z.boolean(), (uk) => (uk ? ukrainian : own).download())
+  on('voice:try', nothing, () => assistant.say(settings().language === 'uk' ? 'Ось так я звучу. Сподіваюся, вам подобається.' : `This is how I sound, ${settings().address}. I hope it suits you.`))
   handle('keys:test', z.array(keyNameSchema).max(8), (names): Promise<KeyTest[]> => Promise.all(names.map(async (name): Promise<KeyTest> => {
     const key = keys.get(name)
     if (!key) return { name, ok: false, message: 'Not set' }

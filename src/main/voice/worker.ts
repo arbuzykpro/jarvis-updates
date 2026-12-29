@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import * as ort from 'onnxruntime-web'
 import { phonemize } from 'phonemizer'
 import { portions, pronounce } from './pronounce'
+import { letters, pieces, writtenUkrainian } from './ukrainian'
 import vocabulary from './sounds.json'
 
 // Runs as a process of its own, so that making speech never holds up JARVIS.
@@ -11,9 +12,12 @@ export interface VoiceJob { id: number; text: string; mix: Record<string, number
 export type VoiceReply = { id: number; wav: Uint8Array } | { id: number; error: string } | { ready: true } | { failed: string }
 interface Port { postMessage(message: VoiceReply): void; on(event: 'message', listener: (e: { data: VoiceJob }) => void): void }
 
-const RATE = 24_000
-const [dir, engine, threads] = process.argv.slice(2) as [string, string, string]
+const [dir, engine, threads, language] = process.argv.slice(2) as [string, string, string, string?]
+const RATE = language === 'uk' ? 22_050 : 24_000
 const port = (process as unknown as { parentPort: Port }).parentPort
+
+/** The speaker of the Ukrainian model whom JARVIS uses. */
+const MYKYTA = 1n
 
 function wav(parts: Float32Array[]): Uint8Array {
   const length = parts.reduce((n, p) => n + p.length, 0)
@@ -35,6 +39,16 @@ async function start(): Promise<(job: VoiceJob) => Promise<Uint8Array>> {
   ort.env.wasm.wasmPaths = { mjs: pathToFileURL(join(engine, 'ort-wasm-simd-threaded.mjs')).href, wasm: pathToFileURL(join(engine, 'ort-wasm-simd-threaded.wasm')).href }
   ort.env.wasm.wasmBinary = readFileSync(join(engine, 'ort-wasm-simd-threaded.wasm'))
   const session = await ort.InferenceSession.create(new Uint8Array(readFileSync(join(dir, 'model.onnx'))), { executionProviders: ['wasm'] })
+  if (language === 'uk') return async ({ text, speed }) => {
+    const parts: Float32Array[] = []
+    for (const piece of pieces(writtenUkrainian(text))) {
+      const ids = letters(piece)
+      const result = await session.run({ input: new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]), input_lengths: new ort.Tensor('int64', BigInt64Array.of(BigInt(ids.length)), [1]), scales: new ort.Tensor('float32', Float32Array.of(0.667, 1 / speed, 0.8), [3]), sid: new ort.Tensor('int64', BigInt64Array.of(MYKYTA), [1]) })
+      if (parts.length) parts.push(new Float32Array(RATE * 0.2))
+      parts.push(result.output!.data as Float32Array)
+    }
+    return wav(parts)
+  }
   const voices = new Map<string, Float32Array>()
   const voice = (name: string) => {
     let v = voices.get(name)

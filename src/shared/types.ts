@@ -295,7 +295,7 @@ export type AppEvent =
   | { type: 'update'; update: UpdateStatus }
   | { type: 'settings'; settings: Settings }
   | { type: 'keys'; keys: KeyStatus }
-  | { type: 'own-voice'; status: OwnVoiceStatus }
+  | { type: 'own-voice'; status: OwnVoiceStatus; ukrainian?: boolean }
   | { type: 'push-to-talk' }
   | { type: 'open-settings'; section?: 'phone' }
   | { type: 'phone' }
@@ -310,6 +310,7 @@ export interface InitData {
   update: UpdateStatus
   listener: string | null
   own: OwnVoiceStatus
+  ukrainian: OwnVoiceStatus
   /** Someone new, who gets the welcome tour. */
   tour: boolean
 }
@@ -346,7 +347,7 @@ export interface JarvisApi {
   /** The service that turns speech into text with the current choices, or null. */
   listener(): Promise<string | null>
   /** Downloads the JARVIS voice once. Progress arrives as 'own-voice' events. */
-  downloadVoice(): void
+  downloadVoice(ukrainian: boolean): void
   /** Says one line, to hear how he sounds. */
   tryVoice(): void
   sendText(text: string): void

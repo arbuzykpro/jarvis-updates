@@ -162,6 +162,6 @@ body.dropping::after { content: 'Drop it, and ask me about it'; position: fixed;
 #view .connect .linked { display: grid; gap: 3px; } #view .connect small { color: var(--dim); } #view .connect form { grid-column: 1 / -1; max-width: 620px; } #view .connect label { display: grid; gap: 4px; }
 /* The parts of a main tab, beside its title. */
 #view .parts { position: absolute; right: 108px; top: 16px; display: flex; gap: 6px; }
-#view .parts button { padding: 7px 13px; border: 1px solid transparent; border-radius: 3px 12px; color: var(--dim); font-size: 14px; white-space: nowrap; transition: background 0.2s; }
+#view .parts button { background: none; padding: 7px 13px; border: 1px solid transparent; border-radius: 3px 12px; color: var(--dim); font-size: 14px; white-space: nowrap; transition: background 0.2s; }
 #view .parts button:hover { background: var(--soft); color: var(--ink); }
 #view .parts button[aria-current] { border-color: var(--line); background: color-mix(in srgb, var(--a) 24%, transparent); color: var(--ink); }

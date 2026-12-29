@@ -295,3 +295,10 @@ Delete this project?|Видалити цей проєкт?|Dieses Projekt lösch
 It goes to the Recycle Bin of your computer.|Він потрапить до Кошика вашого комп'ютера.|Es kommt in den Papierkorb deines Computers.|Irá a la Papelera de reciclaje de tu ordenador.
 My day|Мій день|Mein Tag|Mi día
 Apps|Застосунки|Apps|Aplicaciones
+I can read Ukrainian aloud after one download, in Settings, under AI and voice.|Я зможу читати українською вголос після одного завантаження: налаштування, «ШІ та голос».|Ukrainisch kann ich nach einem Download vorlesen: Einstellungen, KI und Stimme.|Podré leer ucraniano en voz alta tras una descarga: Ajustes, IA y voz.
+The JARVIS voice speaks English and Ukrainian, so I show this as text.|Голос JARVIS говорить англійською та українською, тому показую це текстом.|Die JARVIS-Stimme spricht Englisch und Ukrainisch, daher zeige ich das als Text.|La voz de JARVIS habla inglés y ucraniano, así que lo muestro como texto.
+Made on this computer: free, without limit and without a key. He speaks English and Ukrainian.|Створюється на цьому комп'ютері: безплатно, без обмежень і без ключа. Він говорить англійською та українською.|Entsteht auf diesem Computer: kostenlos, ohne Limit und ohne Schlüssel. Er spricht Englisch und Ukrainisch.|Se crea en este ordenador: gratis, sin límite y sin clave. Habla inglés y ucraniano.
+He speaks English and Ukrainian.|Він говорить англійською та українською.|Er spricht Englisch und Ukrainisch.|Habla inglés y ucraniano.
+English voice|Англійський голос|Englische Stimme|Voz inglesa
+Ukrainian voice|Український голос|Ukrainische Stimme|Voz ucraniana
+Download the voice (77 MB)|Завантажити голос (77 МБ)|Stimme laden (77 MB)|Descargar la voz (77 MB)

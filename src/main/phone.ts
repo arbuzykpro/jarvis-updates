@@ -1,3 +1,4 @@
+import { voiceFor } from '../shared/ownvoice'
 import type { Shelf } from './shelf'
 import { randomBytes } from 'node:crypto'
 import { statfsSync } from 'node:fs'
@@ -346,7 +347,7 @@ export class Phone {
     if (input.name === 'speak' && this.o.speak) {
       const { text: line } = z.object({ text: z.string().trim().min(1).max(1000).optional() }).parse(input.input ?? {})
       const wav = await this.o.speak(line ?? null)
-      return { result: wav ? { wav: Buffer.from(wav).toString('base64') } : { ok: true } }
+      return { result: wav ? { wav: Buffer.from(wav).toString('base64'), voice: voiceFor(line ?? '', 'en') ?? 'en' } : { ok: true } }
     }
     if (input.name === 'remote' && this.o.remote) {
       if (!this.o.settings().remote) throw new Error('The remote is switched off. On the computer, open JARVIS, then Settings, iPhone, and switch on "Use my iPhone as a remote".')

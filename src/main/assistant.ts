@@ -16,7 +16,7 @@ import { SentenceSplitter, speakable } from './sentences'
 import type { KeyStore } from './keys'
 import { synthesize, VOICE_ID } from './speak'
 import type { OwnVoice } from './voice'
-import { speaksEnglish } from '../shared/ownvoice'
+import { voiceFor } from '../shared/ownvoice'
 import type { ToolBox } from './toolbox'
 
 const MAX_ROUNDS = 10
@@ -36,6 +36,8 @@ interface Deps {
   emit: (event: AppEvent) => void
   /** The voice that is made on this computer. */
   own?: Pick<OwnVoice, 'installed' | 'speak' | 'warm'>
+  /** The same for Ukrainian. */
+  ukrainian?: Pick<OwnVoice, 'installed' | 'speak' | 'warm'>
   /** Spoken summaries made from real data, without the AI. */
   /** The ids of the connected apps. */
   apps?: () => string[]
@@ -390,10 +392,10 @@ export class Assistant {
 
 const PARALLEL_SPEECH = 3
 
-const warm = ({ settings, own }: Deps) => { const s = settings(); if (s.voice === 'jarvis' && !s.muted) own?.warm() }
+const warm = ({ settings, own, ukrainian }: Deps) => { const s = settings(); if (s.voice === 'jarvis' && !s.muted) (s.language === 'uk' ? ukrainian : own)?.warm() }
 
 /** Said once until the next start. */
-let toldEnglish = false
+let told = ''
 
 /** Requests speech for several sentences at once and hands them over strictly in order. */
 class VoiceQueue {
@@ -418,16 +420,18 @@ class VoiceQueue {
   done(): Promise<void> { return this.chain }
 
   private async speech(text: string): Promise<Uint8Array | null> {
-    const { keys, settings, emit, own } = this.deps
+    const { keys, settings, emit } = this.deps
     const { voice: service, muted, ownVoice, language } = settings()
     if (muted) return null
     let make: () => Promise<Uint8Array>
     if (service === 'jarvis') {
-      if (!own?.installed) return null
-      if (!speaksEnglish(text, language)) {
-        if (!toldEnglish) { toldEnglish = true; emit({ type: 'notice', message: 'The JARVIS voice only speaks English, so I show this as text.' }) }
+      const tongue = voiceFor(text, language), own = tongue === 'uk' ? this.deps.ukrainian : this.deps.own
+      if (!tongue || (tongue === 'uk' && !own?.installed)) {
+        const why = tongue ? 'I can read Ukrainian aloud after one download, in Settings, under AI and voice.' : 'The JARVIS voice speaks English and Ukrainian, so I show this as text.'
+        if (told !== why) { told = why; emit({ type: 'notice', message: why, ...(tongue ? { action: 'settings' as const } : {}) }) }
         return null
       }
+      if (!own?.installed) return null
       make = () => own.speak(text, ownVoice, this.turn.abort.signal)
     } else {
       const key = keys.get(service)

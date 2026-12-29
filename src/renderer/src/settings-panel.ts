@@ -22,7 +22,7 @@ function row(label: string, control: HTMLElement, hint = ''): HTMLElement {
 }
 
 export class SettingsPanel {
-  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus; own: OwnVoiceStatus }, private readonly learn: () => Promise<string | null>, private readonly record: () => Promise<ArrayBuffer | null>) {}
+  constructor(private readonly dialog: HTMLDialogElement, private readonly api: JarvisApi, private readonly state: () => { settings: Settings; keys: KeyStatus; platform: string; packaged: boolean; update: UpdateStatus; own: OwnVoiceStatus; ukrainian: OwnVoiceStatus }, private readonly learn: () => Promise<string | null>, private readonly record: () => Promise<ArrayBuffer | null>) {}
 
   private updateLine = el('p')
 
@@ -160,23 +160,27 @@ export class SettingsPanel {
   }
 
   private ownBox: HTMLElement | null = null
+  private ukBox: HTMLElement | null = null
   /** The voice that is made on this computer: which one, and its download. */
   private ownVoice(): HTMLElement[] {
     const select = el('select', { onchange: () => void this.change({ ownVoice: select.value as OwnVoiceName }).then(() => { if (this.state().own.state === 'ready') this.api.tryVoice() }) }, ...OWN_VOICE_NAMES.map((n) => el('option', { value: n }, OWN_VOICES[n].name)))
     select.value = this.state().settings.ownVoice
     this.ownBox = el('div', { className: 'row' })
+    this.ukBox = el('div', { className: 'row' })
     this.ownChanged()
-    return [row('How he sounds', select, 'Made on this computer: free, without limit and without a key. It speaks English only.'), this.ownBox]
+    return [row('How he sounds', select, 'Made on this computer: free, without limit and without a key. He speaks English and Ukrainian.'), this.ownBox, this.ukBox]
   }
   /** Shows how far the download is, while Settings are open. */
-  ownChanged(): void {
-    if (!this.ownBox) return
-    const { state, percent, error } = this.state().own
-    const get = () => { void this.change({ voice: 'jarvis' }); this.api.downloadVoice() }
-    this.ownBox.replaceChildren(el('label', {}, 'Voice files'),
-      state === 'ready' ? el('div', {}, el('button', { type: 'button', onclick: () => void this.change({ voice: 'jarvis' }).then(() => this.api.tryVoice()) }, 'Hear him'))
+  ownChanged(): void { if (this.ownBox) this.voiceRow(this.ownBox, false); if (this.ukBox) this.voiceRow(this.ukBox, true) }
+  private voiceRow(box: HTMLElement, ukrainian: boolean): void {
+    const { state, percent, error } = ukrainian ? this.state().ukrainian : this.state().own
+    const get = () => { void this.change({ voice: 'jarvis' }); this.api.downloadVoice(ukrainian) }
+    // He is heard in the language of the app.
+    const now = ukrainian === (this.state().settings.language === 'uk')
+    box.replaceChildren(el('label', {}, ukrainian ? 'Ukrainian voice' : 'English voice'),
+      state === 'ready' && !now ? el('span') : state === 'ready' ? el('div', {}, el('button', { type: 'button', onclick: () => void this.change({ voice: 'jarvis' }).then(() => this.api.tryVoice()) }, 'Hear him'))
         : state === 'loading' ? el('span', { role: 'status' }, `Downloading ${percent}%`)
-          : el('div', {}, el('button', { type: 'button', onclick: get }, 'Download the voice (94 MB)')),
+          : el('div', {}, el('button', { type: 'button', onclick: get }, ukrainian ? 'Download the voice (77 MB)' : 'Download the voice (94 MB)')),
       el('small', { className: error ? 'bad' : state === 'ready' ? 'good' : '' }, error ?? (state === 'ready' ? 'Ready. It works without internet.' : 'Once, from huggingface.co. After that he speaks without internet.')))
   }
 

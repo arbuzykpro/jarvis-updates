@@ -18,6 +18,8 @@ export const VOICE_FILES = [
   { name: 'george.bin', from: 'voices/bm_george.bin', size: 522_240, sha256: 'c4b235a4c1f2cd3b939fed08b899ce9385638b763f7b73a59616c4fc9bd6c9bc' },
   { name: 'lewis.bin', from: 'voices/bm_lewis.bin', size: 522_240, sha256: 'b8f671cef828c30e66fdf0b0756a76bba58f6bb3398cbbf27058642acbcedb97' }
 ]
+/** Ukrainian: a Piper voice, public domain, pinned as well. */
+export const UKRAINIAN_FILES = [{ name: 'model.onnx', from: 'https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/uk/uk_UA/ukrainian_tts/medium/uk_UA-ukrainian_tts-medium.onnx', size: 76_735_663, sha256: '7920419ac5f6fd8b6450520f24b52ed5a319cb53dd018fbcd71c9e079cbac84f' }]
 const SERVICE = 'JARVIS voice'
 /** The model needs a few hundred megabytes, so it leaves the memory when he has been silent for a while. */
 const REST_MS = 10 * 60_000
@@ -74,7 +76,7 @@ export class OwnVoice {
         const alive = () => { clearTimeout(idle); idle = setTimeout(() => stop.abort(), 30_000) }
         try {
           alive()
-          const response = await (this.o.fetcher ?? fetch)(SOURCE + f.from, { signal: stop.signal })
+          const response = await (this.o.fetcher ?? fetch)(f.from.startsWith('https:') ? f.from : SOURCE + f.from, { signal: stop.signal })
           if (!response.ok || !response.body) throw new Error(`status ${response.status}`)
           let got = 0
           const count = new Transform({ transform: (chunk: Buffer, _e, next) => {

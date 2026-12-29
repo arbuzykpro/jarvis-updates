@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { phonemize } from 'phonemizer'
-import { OWN_VOICES, speaksEnglish, type OwnVoiceStatus } from '../src/shared/ownvoice'
+import { OWN_VOICES, voiceFor, type OwnVoiceStatus } from '../src/shared/ownvoice'
 import { SentenceSplitter } from '../src/main/sentences'
-import { OwnVoice, VOICE_FILES, type Helper } from '../src/main/voice'
+import { letters, pieces, writtenUkrainian } from '../src/main/voice/ukrainian'
+import { OwnVoice, UKRAINIAN_FILES, VOICE_FILES, type Helper } from '../src/main/voice'
 import { portions, pronounce, written } from '../src/main/voice/pronounce'
 import type { VoiceJob, VoiceReply } from '../src/main/voice/worker'
 
@@ -46,7 +47,7 @@ describe('the JARVIS voice', () => {
     expect(own.status()).toEqual({ state: 'ready', percent: 100, error: null })
     expect(seen[0]).toMatchObject({ state: 'loading', percent: 0 }); expect(seen.at(-1)?.state).toBe('ready')
     expect(readdirSync(dir).toSorted()).toEqual(['f0.bin', 'f1.bin'])
-    expect(VOICE_FILES.every((f) => /^[0-9a-f]{64}$/.test(f.sha256))).toBe(true)
+    expect([...VOICE_FILES, ...UKRAINIAN_FILES].every((f) => /^[0-9a-f]{64}$/.test(f.sha256))).toBe(true)
   })
   it.each([['changed', (b: Uint8Array) => b.map(() => 9)], ['longer', (b: Uint8Array) => bytes(b.length + 1, 1)], ['shorter', (b: Uint8Array) => b.slice(1)]])('refuses a file that is %s', async (_n, change) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -90,8 +91,9 @@ describe('the JARVIS voice', () => {
     for (const v of Object.values(OWN_VOICES)) expect(Object.values(v.mix).reduce((a, b) => a + b, 0)).toBeCloseTo(1)
     expect(existsSync(join(make(undefined, false).dir, 'f0.bin'))).toBe(false)
   })
-  it('only speaks English', () => {
-    expect(speaksEnglish('It is 5° in Kyiv.', 'en')).toBe(true); expect(speaksEnglish('Добрий вечір.', 'en')).toBe(false); expect(speaksEnglish('Guten Abend.', 'de')).toBe(false)
+  it('knows which voice fits a text', () => {
+    expect(voiceFor('It is 5° in Kyiv.', 'en')).toBe('en'); expect(voiceFor('Добрий вечір.', 'en')).toBe('uk'); expect(voiceFor('Відкриваю Spotify.', 'uk')).toBe('uk'); expect(voiceFor('Good evening.', 'uk')).toBe('en')
+    expect(voiceFor('Guten Abend.', 'de')).toBeNull(); expect(voiceFor('Добрый вечер, это я.', 'uk')).toBeNull(); expect(voiceFor('42', 'uk')).toBe('uk'); expect(voiceFor('42', 'es')).toBeNull()
   })
 })
 
@@ -117,5 +119,18 @@ describe('how he reads', () => {
   it('cuts long text into portions the model can take', () => {
     const long = Array.from({ length: 60 }, (_, i) => `sounds number ${i},`).join(' ')
     const p = portions(long); expect(p.every((x) => x.length <= 400)).toBe(true); expect(p.join(' ')).toBe(long); expect(portions('a'.repeat(900))).toHaveLength(3); expect(portions('')).toEqual([])
+  })
+})
+
+describe('how he reads Ukrainian', () => {
+  it.each([
+    ['Зараз 18:30.', 'зараз вісімнадцята тридцять.'], ['О 9:05', "о дев'ята нуль п'ять"], ['Опівдні 12:00', 'опівдні дванадцята нуль нуль'], ['У вас 2 справи й 1 нагадування.', 'у вас дві справи й одне нагадування.'], ['Ще 21 хвилина', 'ще двадцять одна хвилина'], ['Надворі -3°C.', 'надворі мінус три градуси.'],
+    ['Заряд 81%, диск 45%', "заряд вісімдесят один відсоток, диск сорок п'ять відсотків"], ['1 250 000 людей', "мільйон двісті п'ятдесят тисяч людей"], ['У 2026 році', 'у дві тисячі двадцять шість році'], ['Це 2,5 км', "це два кома п'ять кілометра"], ['Відкриваю Spotify та YouTube.', 'відкриваю спотіфай та ютуб.'],
+    ['Коштує $20.', 'коштує двадцять доларів.'], ['«Привіт», — каже JARVIS…', 'привіт, — каже джарвіс.'], ['Wi-Fi 5 ГБ', "вайфай п'ять гігабайтів"], ['Код 007', 'код нуль нуль сім'], ['п’ять об’єктів 🙂', "п'ять об'єктів"], ['11 хв і 3 год', 'одинадцять хвилин і три години']
+  ])('%s', (text, said) => { expect(writtenUkrainian(text)).toBe(said) })
+  it('leaves nothing the model cannot say', () => { expect(writtenUkrainian('Ціна: 100 € + café №5 <b> ёлка 1/2 A&B')).toMatch(/^[а-яіїєґ' ,.:—-]+$/) })
+  it('takes long texts in pieces, and turns letters into numbers', () => {
+    const long = pieces('слово '.repeat(200).trim()); expect(long.length).toBeGreaterThan(3); expect(long.every((p) => p.length <= 260)).toBe(true); expect(long.join(' ')).toBe('слово '.repeat(200).trim())
+    expect(pieces('так. ні! ...')).toEqual(['так.', 'ні!']); expect(letters('а я')).toEqual([1, 0, 12, 0, 3, 0, 44, 0, 2]); expect(letters('й')).toEqual([1, 0, 22, 0, 46, 0, 2])
   })
 })

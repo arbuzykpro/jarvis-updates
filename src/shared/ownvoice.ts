@@ -13,9 +13,12 @@ export const OWN_VOICE_NAMES = Object.keys(OWN_VOICES) as [OwnVoiceName, ...OwnV
 
 export interface OwnVoiceStatus { state: 'missing' | 'loading' | 'ready'; percent: number; error: string | null }
 
-/** These voices only speak English. Anything else is shown as text, because they would read it wrongly. */
-export function speaksEnglish(text: string, language: string): boolean {
-  if (language !== 'en') return false
+/** Which of his voices can read this text aloud. Null means none, because it would sound wrong. */
+export function voiceFor(text: string, language: string): 'en' | 'uk' | null {
   const letters = text.match(/\p{L}/gu) ?? []
-  return letters.filter((c) => !/\p{Script=Latin}/u.test(c)).length <= letters.length * 0.2
+  const cyrillic = letters.filter((c) => /\p{Script=Cyrillic}/u.test(c)).length, latin = letters.filter((c) => /\p{Script=Latin}/u.test(c)).length
+  if (!letters.length) return language === 'uk' ? 'uk' : language === 'en' ? 'en' : null
+  // Russian has letters of its own, and the Ukrainian voice would read them wrongly.
+  if (cyrillic > letters.length * 0.5) return /[ыэъё]/i.test(text) ? null : 'uk'
+  return latin >= letters.length * 0.8 && (language === 'en' || language === 'uk') ? 'en' : null
 }

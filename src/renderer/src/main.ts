@@ -247,10 +247,10 @@ function onEvent(event: AppEvent): void {
       break
     }
     case 'own-voice': {
-      const before = data.own.state
-      data.own = event.status
+      const which = event.ukrainian ? 'ukrainian' : 'own', before = data[which].state
+      data[which] = event.status
       panel.ownChanged()
-      if (event.status.state === 'ready' && before === 'loading') { notice('The JARVIS voice is ready.'); if (data.settings.voice === 'jarvis') api.tryVoice() }
+      if (event.status.state === 'ready' && before === 'loading') { notice('The JARVIS voice is ready.'); if (data.settings.voice === 'jarvis' && event.status === spoken()) api.tryVoice() }
       if (!missingKeys().length) $('notice').hidden = event.status.state !== 'ready'
       break
     }
@@ -318,6 +318,8 @@ function hideSubtitles(delay: number): void {
 }
 let noticeTimer = 0
 interface Action { label: string; run: () => void }
+/** The voice for the chosen language. */
+const spoken = () => (data.settings.language === 'uk' ? data.ukrainian : data.own)
 const ACTIONS = { settings: { label: 'Settings', run: () => void openSettings('keys') }, restart: { label: 'Restart now', run: () => api.installUpdate() }, programs: { label: 'Show', run: () => show('system') }, report: { label: 'Show', run: () => show('report') } } satisfies Record<string, Action>
 let noticeAction: Action = ACTIONS.settings
 function notice(text: string, action: boolean | keyof typeof ACTIONS | Action = false, sticky = false): void {
@@ -405,7 +407,7 @@ function show(view: ViewName, detail = ''): void {
 /** Switches to a service whose key is saved, otherwise opens the place to add it. */
 async function useService(name: AiName | VoiceName): Promise<void> {
   const patch = name === 'jarvis' || name === 'elevenlabs' || name === 'fish' ? { voice: name } : { ai: name }
-  const ready = name === 'jarvis' ? data.own.state === 'ready' : data.keys[name] !== 'missing' && (name !== 'elevenlabs' || data.keys.elevenlabsVoice !== 'missing') && (name !== 'fish' || data.keys.fishModel !== 'missing')
+  const ready = name === 'jarvis' ? spoken().state === 'ready' : data.keys[name] !== 'missing' && (name !== 'elevenlabs' || data.keys.elevenlabsVoice !== 'missing') && (name !== 'fish' || data.keys.fishModel !== 'missing')
   if (!ready) { void openSettings('keys', name); return }
   await api.updateSettings(patch)
   notice(`${SERVICE_NAMES[name]} is now ${'ai' in patch ? 'the AI' : 'the voice'}.`)
@@ -482,7 +484,7 @@ function missingKeys(only?: 'voice'): string[] {
   const { ai, voice } = data.settings
   const names: string[] = []
   if (only !== 'voice' && data.keys[ai] === 'missing') names.push(`${SERVICE_NAMES[ai]} key`)
-  if (voice === 'jarvis') return data.own.state === 'ready' ? names : [...names, 'JARVIS voice download']
+  if (voice === 'jarvis') return spoken().state === 'ready' ? names : [...names, 'JARVIS voice download']
   const id = voice === 'fish' ? 'fishModel' : 'elevenlabsVoice'
   if (data.keys[voice] === 'missing') names.push(`${SERVICE_NAMES[voice]} key`)
   if (data.keys[id] === 'missing') names.push(`${SERVICE_NAMES[voice]} voice ID`)
