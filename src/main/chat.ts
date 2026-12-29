@@ -6,6 +6,7 @@ import { AppError } from './errors'
 import { readWithin, request, sleep } from './http'
 import { baseUrl, report } from './services'
 import type { ToolBox } from './toolbox'
+import { SAVED } from './workshop'
 
 export interface ToolCall { id: string; name: string; arguments: string }
 export type ChatMessage =
@@ -16,7 +17,7 @@ export type ChatMessage =
 export interface ToolSpec { name: string; description: string; parameters: Record<string, unknown> }
 /** `stable` never changes during a conversation, `situation` does. */
 export interface Instructions { stable: string; situation: string }
-export interface ChatRequest { key: string; system: Instructions; messages: ChatMessage[]; tools: ToolSpec[]; mayUseTools: boolean; signal: AbortSignal }
+export interface ChatRequest { key: string; system: Instructions; messages: ChatMessage[]; tools: ToolSpec[]; mayUseTools: boolean; signal: AbortSignal; /** Work in the background that writes long files and may wait longer. */ long?: boolean }
 type Part = { text: string } | { calls: ToolCall[]; native?: unknown }
 
 const STREAMS: Record<AiName, (r: ChatRequest) => AsyncGenerator<Part>> = {
@@ -54,12 +55,27 @@ export const chatModels = (ai: 'groq' | 'gemini'): string[] => [models.chat[ai].
 export const groqThinking = (model: string): Record<string, unknown> => model.startsWith('qwen/') ? { reasoning_effort: 'none', reasoning_format: 'hidden' } : { reasoning_effort: models.chat.groq.effort, include_reasoning: false }
 const GROQ_HISTORY = 2600
 
+/** Groq counts everything that is sent again. What is safely in a file, or was read a while ago, need not go along each time. */
+export function lighten(messages: ChatMessage[]): void {
+  messages.forEach((m, i) => {
+    if (m.role === 'tool' && i < messages.length - 2 && m.content.length > 600) m.content = `${m.content.slice(0, 300)}… (read it again if you need it)`
+    if (m.role !== 'assistant' || !Array.isArray(m.native)) return
+    for (const { function: fn } of m.native as CompatibleCall[]) {
+      let input: Record<string, unknown> | null
+      try { input = JSON.parse(fn.arguments) } catch { input = null }
+      // A call that was cut off would make the service refuse the whole conversation.
+      if (!input || typeof input !== 'object') fn.arguments = '{}'
+      else if (typeof input.content === 'string' && input.content.length > 200) fn.arguments = JSON.stringify({ ...input, content: SAVED })
+    }
+  })
+}
+
 /** Lets the model answer and use tools until it is finished. Text is handed over as it arrives. */
 export async function converse(ai: AiName, r: Omit<ChatRequest, 'mayUseTools' | 'tools'>, box: ToolBox, rounds: number, onText: (text: string) => void, onPause: () => void, onTool: (name: string) => void = () => {}): Promise<void> {
   const all = box.specs()
   const slim = ai === 'groq' ? new Slim(all, r.messages.slice(-3).map((m) => m.content).join('\n')) : null
   if (slim) while (r.messages.length > 1 && r.messages.reduce((n, m) => n + m.content.length, 0) > GROQ_HISTORY) r.messages.shift()
-  let retried = false
+  let retried = 0
   for (let round = 0; round < rounds; round++) {
     let content = ''
     let used: { calls: ToolCall[]; native?: unknown } | null = null
@@ -72,7 +88,7 @@ export async function converse(ai: AiName, r: Omit<ChatRequest, 'mayUseTools' | 
       }
     } catch (error) {
       // Groq rejects a malformed tool call from the model. One more attempt normally succeeds.
-      if (!retried && !content && error instanceof AppError && /tool_use_failed|tool call validation/i.test(error.detail)) { retried = true; slim?.unlock(error.detail); continue }
+      if (retried < (r.long ? 4 : 1) && !content && error instanceof AppError && /tool_use_failed|tool call validation/i.test(error.detail)) { retried++; slim?.unlock(error.detail); if (r.long) r.messages.push({ role: 'user', content: 'Your last call was cut off or malformed. Write shorter parts, with append for the rest.' }); continue }
       throw error
     }
     onPause()
@@ -85,6 +101,7 @@ export async function converse(ai: AiName, r: Omit<ChatRequest, 'mayUseTools' | 
       r.signal.throwIfAborted()
       r.messages.push({ role: 'tool', id: call.id, name: call.name, content: result })
     }
+    if (r.long && ai === 'groq') lighten(r.messages)
   }
 }
 
@@ -105,10 +122,10 @@ async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGe
         : { role: 'assistant', content: m.content || null, ...(m.native ? { tool_calls: m.native } : {}) })],
       ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', function: t })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
       stream: true,
-      max_completion_tokens: config.maxTokens,
+      max_completion_tokens: r.long ? config.longTokens : config.maxTokens,
       ...(ai === 'groq' ? { ...groqThinking(model), temperature: 0.6 } : { reasoning_effort: config.effort })
     })
-  }, { service, timeoutMs: 30_000, signal: r.signal, handOver: true }))
+  }, { service, timeoutMs: 30_000, signal: r.signal, handOver: true }), r.long ? 300 : undefined)
 
   const calls: CompatibleCall[] = []
   for await (const data of sseData(response.body, service)) {
@@ -151,7 +168,7 @@ async function* streamOpenAi(r: ChatRequest): AsyncGenerator<Part> {
         : m.role === 'assistant' && Array.isArray(m.native) ? m.native : [{ role: m.role, content: m.content }]),
       ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', ...t, strict: false })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
       reasoning: { effort: config.effort },
-      max_output_tokens: config.maxTokens,
+      max_output_tokens: r.long ? config.longTokens : config.maxTokens,
       // Nothing is kept at OpenAI, so the reasoning travels with the conversation instead.
       store: false,
       include: ['reasoning.encrypted_content'],
@@ -196,7 +213,7 @@ async function* streamClaude(r: ChatRequest): AsyncGenerator<Part> {
   try {
     const stream = claudeClient(r.key).beta.messages.stream({
       model: config.model,
-      max_tokens: config.maxTokens,
+      max_tokens: r.long ? config.longTokens : config.maxTokens,
       output_config: { effort: config.effort as 'low' },
       // If a safety check declines a harmless request, a suitable other Claude model answers instead.
       betas: ['server-side-fallback-2026-07-01'],

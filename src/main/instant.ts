@@ -12,7 +12,7 @@ import { calculate } from './calc'
 /** What a clear command means: either a tool with its input, or a line JARVIS can say at once. */
 export type Instant =
   | { tool: string; input: Record<string, unknown>; say: (result: any) => string }
-  | { special: 'briefing' | 'review' | 'weather' | 'help' | 'map' | 'close-map' }
+  | { special: 'briefing' | 'review' | 'weather' | 'help' | 'map' | 'close-map' | 'agent-answer' }
   | { line: string }
   /** Starts the interpreter, with these two languages or the last ones. */
   | { interpret: [Lang, Lang] | null }
@@ -131,6 +131,9 @@ const RULES: Rule[] = [
   [/^(?:show|open|mirror)(?: me)? my (?:i ?phone|mobile)(?:['’]?s)?(?: screen)?(?: here| live| on (?:my |the |this )?(?:pc|computer|laptop))?$/i, () => ({ tool: 'iphone', input: { action: 'show' }, say: (r) => r.said })],
   [/^(?:close|hide|stop(?: showing)?) my (?:i ?phone|mobile)(?:['’]?s)?(?: screen| window)?$/i, () => ({ tool: 'iphone', input: { action: 'hide' }, say: (r) => r.said })],
   [/^(?:tell|ask) my (?:i ?phone|mobile) to (.{2,300})$/i, ([, text]) => ({ tool: 'iphone', input: { action: 'ask', text }, say: (r) => r.said })],
+  [/^(?:ask|tell|let|have|get) (?:the |my |your )?(cod(?:e|ing)|research|memory|browser|task|system) agent (?:to )?(.{3,300})$/i, ([, who, task]) => ({ tool: 'start_agent', input: { agent: /^cod/i.test(who!) ? 'coding' : who!.toLowerCase(), task: capital(task!) }, say: (r) => r.said })],
+  [/^(?:build|code|program|develop)(?: me)? (?:an? |some |the |my ).{3,290}$|^(?:make|create)(?: me)? an? (?:[\w-]+ ){0,4}(?:game|website|web ?site|web ?page|web ?app)\b.{0,220}$/i, ([task]) => ({ tool: 'start_agent', input: { agent: 'coding', task: capital(task!) }, say: (r) => r.said })],
+  [/^(?:what did|read(?: me)?(?: out)?|tell me|say)(?: what)? (?:the |your |my )?(?:cod(?:e|ing) |research |memory |browser |task |system )?agent(?:'s)?(?: has)? ?(?:say|said|answer(?:ed)?|result|find|found|build|built|do|did|done)?$/i, () => ({ special: 'agent-answer' })],
   [/^(?:open|show)(?: me)?(?: the| my| your)? (?:world )?map$/i, () => ({ special: 'map' })],
   [/^(?:(?:show|open)(?: me)?|take me to|go to) (?:the |a )?(?:map|world|earth|borders)(?: of the world)? (?:in|of|from|as it was in) (.{1,20}?)(?: on the map)?$|^(?:travel|go) back (?:in time )?to (.{1,20})$/i, ([, a, b]) => pastMap('', a ?? b!)],
   [/^(?:show|find|open)(?: me)? (.{2,60}?) (?:in|from|as it was in) (.{1,20}) on (?:the |a |your )?map$|^(?:show|open)(?: me)? (europe|asia|africa|america|north america|south america|the middle east) (?:in|from|as it was in) (.{1,20})$/i, ([, a, b, c, d]) => /^(?:what|where|how|who|when|why)\b|\bhappen/i.test(a ?? '') ? null : pastMap(a ?? c!, b ?? d!)],

@@ -166,6 +166,8 @@ export interface Agent {
   id: string; name: string; description: string; example: string; tools: string[]
   status: 'standby' | 'working' | 'done' | 'failed'
   task: string; result: string; steps: string[]; at: number
+  /** The project it has built or is building, and the files in it. */
+  folder: string; files: string[]
 }
 /** One line of the intelligence feed. `act` is what a click opens. */
 export interface FeedItem { icon: string; title: string; sub: string; tag: 'INFO' | 'WARN' | 'TIP' | 'LIVE' | ''; tone: 'cyan' | 'amber' | 'green' | 'red' | 'blue' | 'purple'; act: string }
@@ -366,6 +368,8 @@ export interface JarvisApi {
   /** Saves, restores or clears the user's data. Returns what to tell the user. */
   backup(action: 'save' | 'restore' | 'clear'): Promise<string>
   /** Shows the pairing code, makes a new one, switches the connection off, or only asks how it is. */
+  /** Opens what an agent has built: its folder, or its page in the browser. */
+  openProject(agent: string, page: boolean): void
   phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy' | 'tailscale' | 'send' | 'folder' | 'unsend' | 'show'): Promise<PhoneAnswer>
   onEvent(listener: (event: AppEvent) => void): void
 }

@@ -5,7 +5,7 @@ import type { Repeat } from '../shared/repeat'
 import type { Habit } from '../shared/habits'
 import { JsonFile } from './store'
 
-export interface AgentRun { agent: string; task: string; result: string; ok: boolean; steps: string[]; at: number }
+export interface AgentRun { agent: string; task: string; result: string; ok: boolean; steps: string[]; at: number; /** What was built, in the folder for projects. */ folder?: string; files?: string[] }
 
 const HISTORY_LIMIT = 400
 /** Ready to run, and as editable as the user's own. */

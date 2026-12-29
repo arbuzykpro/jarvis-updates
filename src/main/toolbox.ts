@@ -37,6 +37,8 @@ export interface Host {
   sendFile?(): string
   /** The iPhone's screen here, or something for the iPhone. Returns what to say. */
   iphone?(action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string): string
+  /** Starts an agent. Returns what to say. */
+  agent?(id: string, task: string): string
   /** Asks the chosen AI about the open document. */
   document?(question: string, signal: AbortSignal): Promise<unknown>
   /** Flies to these stops between the universe and a quark. */
@@ -86,7 +88,8 @@ export class ToolBox {
     }
     this.cachedSpecs = tools.map((t) => {
       const { $schema: _, ...parameters } = z.toJSONSchema(t.input, { io: 'input' }) as Record<string, unknown>
-      return { name: t.name, description: t.description, parameters }
+      // That a text must not be empty is checked here, so the AI need not read it every time.
+      return { name: t.name, description: t.description, parameters: JSON.parse(JSON.stringify(parameters, (k, v) => k === 'minLength' && typeof v === 'number' ? undefined : v)) }
     })
   }
 

@@ -8,6 +8,8 @@ JARVIS reads this file himself, so write it in plain words. The newest version c
 - From that window, or by voice, you can send texts, links and commands to the iPhone: "Tell my iPhone to set a timer for 10 minutes". A text lands on its clipboard and a link opens. iOS lets this happen only while JARVIS is open there, so otherwise it waits.
 - Tapping and typing on the iPhone from here is not possible, because iOS does not let any app do that.
 - The iPhone app needs version 1.19.0 and its new IPA.
+- The Coding Agent now builds real files: games, websites, scripts and programs. Each project gets its own folder in Documents, JARVIS Projects, and the Agents tab has buttons to open it. Say "Build me a snake game", or give it a task in the Agents tab. It cannot run or test what it builds, and it can only write in that folder.
+- When an agent has finished, JARVIS asks whether to say what it answered. Say yes or no, or ask later: "What did the agent say?"
 
 ## 1.16.0 (2026-12-29)
 

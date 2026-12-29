@@ -6,7 +6,8 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Notification, powerMonitor, safeStorage, shell, systemPreferences, utilityProcess, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import { toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type OnlineVoice } from '../shared/types'
-import { Agents } from './agents'
+import { Agents, aloud, ROLES } from './agents'
+import { Workshop } from './workshop'
 import { Alerts, alertsSchema, type PcAlert } from './alerts'
 import { Assistant } from './assistant'
 import { clearData, makeBackup, readBackup, restoreBackup } from './backup'
@@ -276,6 +277,7 @@ function start(): void {
       repository: () => settings().updateRepo,
       map: showMap,
       sendFile: () => sendFile(),
+      agent: (id: string, task: string): string => { const why = agents.start(id, task); return why ?? `The ${ROLES.find((r) => r.id === id)!.name} is working on it. I will tell you when it is done.` },
       iphone: (action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string) => toIphone(action, text),
       scale: showScale,
       live: (show: LiveName[]) => { showMap({ title: '', stops: [], connect: false }); emit({ type: 'live', show }) },
@@ -318,12 +320,15 @@ function start(): void {
       stop: () => { setInterpreter(null); return `The interpreter is off, ${settings().address}.` },
       translate: (text, signal) => { const { ai, key } = aiKey(); return interpret(ai, key, text, interpreting!, signal) }
     },
-    map: (open) => { if (open) void findPlace(''); else showMap(null); return open ? 'Here is the map.' : 'The map is closed.' }, names: () => toolOn(settings(), 'open_app') ? knownNames() : [] })
+    map: (open) => { if (open) void findPlace(''); else showMap(null); return open ? 'Here is the map.' : 'The map is closed.' }, names: () => toolOn(settings(), 'open_app') ? knownNames() : [],
+    agentAnswer: () => { const last = data.agentRuns.get().findLast((r) => r.ok); return last ? aloud(last.result) : null } })
   void findNames()
   const alerts = new Alerts(new JsonFile<PcAlert[]>(join(dir, 'alerts.json'), [], (raw) => alertsSchema.parse(raw)))
-  const agents = new Agents({
+  const workshop = new Workshop(!app.isPackaged && process.env.JARVIS_TEST_USER_DATA ? join(dir, 'projects') : join(app.getPath('documents'), 'JARVIS Projects'))
+  const agents: Agents = new Agents({
+    workshop,
     data, keys, settings, tools: allTools, context,
-    finished: (agent) => { alerts.add(agent.status === 'done' ? `The ${agent.name} has finished` : `The ${agent.name} could not finish`, agent.task.slice(0, 200)); announce(agent.status === 'done' ? `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.` : `The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`) }
+    finished: (agent) => { alerts.add(agent.status === 'done' ? `The ${agent.name} has finished` : `The ${agent.name} could not finish`, agent.task.slice(0, 200)); if (agent.status === 'done') { const plain = `The ${agent.name} has finished, ${settings().address}. The result is in the Agents tab.`; if (!quiet!.hold(plain) && !focus.hold(plain)) void assistant.say(`The ${agent.name} has finished, ${settings().address}. Would you like me to say what it answered?`, { plain, text: aloud(agent.result) }) } else announce(`The ${agent.name} could not finish, ${settings().address}. The reason is in the Agents tab.`) }
   })
   let readyVersion = ''
   const updates = new Updates(settings, (event) => {
@@ -638,6 +643,10 @@ function start(): void {
   on('tell', z.enum(['briefing', 'weather', 'review']), async (what) => { assistant.cancel(0); void assistant.say(await hud.line(what)) })
   handle('map:find', z.string().trim().max(120), findPlace)
   on('focus', nothing, announceFocus)
+  on('project:open', z.object({ agent: z.string().max(40), page: z.boolean() }), async ({ agent, page }) => {
+    const path = workshop.place(agents.list().find((a) => a.id === agent)?.folder ?? '', page)
+    if (!path || await shell.openPath(path)) emit({ type: 'notice', message: 'That project is no longer in its folder.' })
+  })
   handle('programs', nothing, () => programs().catch(() => []))
   handle('program:close', z.string().min(1).max(200), (process) => closeProcess(process).catch((error: Error) => `${error.message.replace(/[.!?]*$/, '')}.`))
   handle('clips', nothing, () => clips.on ? clips.list() : null)

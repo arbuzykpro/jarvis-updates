@@ -140,11 +140,12 @@ export class Views {
     const run = el('button', { type: 'submit', className: 'main' }, 'Start')
     const stop = button('Stop', () => void this.change({ do: 'agent.stop', id: picked }))
     const result = el('pre')
+    const made = el('div', { className: 'bar' })
     const form = el('form', { className: 'stack', onsubmit: (event) => {
       event.preventDefault()
       if (task.value.trim()) void this.change({ do: 'agent.run', id: picked, task: task.value.trim() }).then((ok) => { if (ok) task.value = '' })
     } }, task, el('div', { className: 'bar' }, run, stop))
-    body.append(el('div', { className: 'columns side' }, list, el('div', {}, title, about, form, result)))
+    body.append(el('div', { className: 'columns side' }, list, el('div', {}, title, about, form, made, result)))
     const draw = (d: Snapshot) => {
       const names = { standby: 'Standby', working: 'Working', done: 'Finished', failed: 'Did not finish' }
       list.replaceChildren(...d.agents.map((a) => el('li', { className: a.id === picked ? 'on' : '' }, button(a.name, () => { picked = a.id; draw(this.data!) }), el('small', {}, names[a.status]))))
@@ -154,8 +155,12 @@ export class Views {
       task.placeholder = `For example: ${a.example}`
       run.disabled = a.status === 'working'
       stop.hidden = a.status !== 'working'
+      const html = a.files.some((f) => /\.html?$/i.test(f))
+      made.hidden = a.status === 'working' || !a.files.length
+      made.replaceChildren(...(html ? [button('Open what it built', () => this.host.api.openProject(a.id, true))] : []), button('Open the folder', () => this.host.api.openProject(a.id, false)))
+      const files = a.files.length ? `Files in ${a.folder}: ${a.files.join(', ')}\n\n` : ''
       const tools = a.steps.length ? `Tools used: ${[...new Set(a.steps)].join(', ').replaceAll('_', ' ')}\n\n` : ''
-      result.textContent = a.task ? `Task: ${a.task}\n${a.at ? `${moment(a.at)}\n` : ''}${tools}${a.status === 'working' ? 'Working on it…' : a.result}` : 'Nothing yet. Give this agent a task and it works in the background.'
+      result.textContent = a.task ? `Task: ${a.task}\n${a.at ? `${moment(a.at)}\n` : ''}${tools}${files}${a.status === 'working' ? 'Working on it…' : a.result}` : 'Nothing yet. Give this agent a task and it works in the background.'
     }
     return draw
   }

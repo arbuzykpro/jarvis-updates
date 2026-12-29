@@ -38,6 +38,7 @@ const api: JarvisApi = {
   stopWatching: () => ipcRenderer.send('watch:stop'),
   quiet: (minutes) => ipcRenderer.send('quiet', minutes),
   backup: (action) => ipcRenderer.invoke('backup', action),
+  openProject: (agent, page) => ipcRenderer.send('project:open', { agent, page }),
   phone: (action) => ipcRenderer.invoke('phone', action),
   onEvent: (listener) => void ipcRenderer.on('event', (_e, event: AppEvent) => listener(event))
 }

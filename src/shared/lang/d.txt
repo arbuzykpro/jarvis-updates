@@ -190,7 +190,7 @@ Noted: {}, {} times today.|Записано: {}, сьогодні {}×.|Notiert:
 That is {} days in a row.|Це вже {} [день/дні/днів] поспіль.|Das sind {} Tage in Folge.|Son {} días seguidos.
 A good start.|Гарний початок.|Ein guter Anfang.|Un buen comienzo.
 Works in the background on longer tasks.|Працює у фоні над довшими завданнями.|Arbeitet im Hintergrund an längeren Aufgaben.|Trabaja en segundo plano en tareas largas.
-Writes and explains code. Can save it as a note.|Пише й пояснює код. Може зберегти як нотатку.|Schreibt und erklärt Code. Kann ihn als Notiz speichern.|Escribe y explica código. Puede guardarlo como nota.
+Builds games, websites, scripts and programs as real files, in Documents, JARVIS Projects.|Створює ігри, сайти, скрипти й програми як справжні файли в «Документи», JARVIS Projects.|Baut Spiele, Webseiten, Skripte und Programme als echte Dateien, unter Dokumente, JARVIS Projects.|Crea juegos, webs, scripts y programas como archivos reales, en Documentos, JARVIS Projects.
 Reads Wikipedia, the news and pages you name, and sums them up.|Читає Вікіпедію, новини й указані сторінки та стисло переказує.|Liest Wikipedia, Nachrichten und genannte Seiten und fasst zusammen.|Lee Wikipedia, noticias y páginas que indique, y las resume.
 Searches and sorts your memories, notes and to-dos.|Шукає й упорядковує спогади, нотатки та справи.|Durchsucht und ordnet Erinnerungen, Notizen und Aufgaben.|Busca y ordena recuerdos, notas y tareas.
 Opens the right websites and searches for a job.|Відкриває потрібні сайти й шукає для завдання.|Öffnet passende Websites und Suchen.|Abre las webs y búsquedas adecuadas.
@@ -272,3 +272,12 @@ The text goes to your iPhone as soon as JARVIS is open there.|Текст пот�
 The page opens on your iPhone as soon as JARVIS is open there.|Сторінка відкриється на iPhone, щойно там відкриється JARVIS.|Die Seite öffnet sich auf Ihrem iPhone, sobald JARVIS dort offen ist.|La página se abrirá en su iPhone en cuanto JARVIS esté abierto allí.
 JARVIS on your iPhone does it as soon as he is open there.|JARVIS на iPhone зробить це, щойно його там відкриють.|JARVIS auf Ihrem iPhone macht es, sobald er dort offen ist.|JARVIS en su iPhone lo hará en cuanto esté abierto allí.
 There is nothing to send.|Немає чого надсилати.|Es gibt nichts zu senden.|No hay nada que enviar.
+The {} has finished, {}. Would you like me to say what it answered?|{} завершив роботу, {}. Сказати, що він відповів?|{} ist fertig, {}. Soll ich sagen, was er geantwortet hat?|{} ha terminado, {}. ¿Quiere que le diga qué ha respondido?
+The {} is working on it. I will tell you when it is done.|{} працює над цим. Я скажу, коли буде готово.|{} arbeitet daran. Ich sage Bescheid, wenn es fertig ist.|{} está en ello. Le avisaré cuando termine.
+Very well. It stays in the Agents tab.|Гаразд. Відповідь лишається у вкладці «Агенти».|Sehr wohl. Es bleibt unter „Agenten“.|Muy bien. Queda en Agentes.
+The answer is mostly code. It is in the Agents tab.|Відповідь — переважно код. Вона у вкладці «Агенти».|Die Antwort besteht vor allem aus Code. Sie steht unter „Agenten“.|La respuesta es casi todo código. Está en Agentes.
+The rest is in the Agents tab.|Решта у вкладці «Агенти».|Der Rest steht unter „Agenten“.|El resto está en Agentes.
+No agent has finished anything yet.|Жоден агент ще нічого не завершив.|Noch kein Agent ist fertig.|Ningún agente ha terminado nada todavía.
+Open what it built|Відкрити створене|Das Ergebnis öffnen|Abrir lo creado
+Open the folder|Відкрити папку|Ordner öffnen|Abrir la carpeta
+That project is no longer in its folder.|Цього проєкту вже немає в папці.|Dieses Projekt ist nicht mehr im Ordner.|Ese proyecto ya no está en su carpeta.

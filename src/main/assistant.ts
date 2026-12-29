@@ -41,9 +41,16 @@ interface Deps {
   paper?: { name(): string | null; take(): ((question: string, signal: AbortSignal) => Promise<string>) | null }
   /** While `pair` gives languages, everything that is said gets translated. */
   interpreter?: { pair(): readonly [Lang, Lang] | null; start(pair: [Lang, Lang] | null): string; stop(): string; translate(text: string, signal: AbortSignal): Promise<string> }
+  /** What the last agent has answered. */
+  agentAnswer?: () => string | null
   /** Opens the map at the user's city, or closes it. */
   map: (open: boolean) => string
 }
+
+/** `text` is said after a yes. `plain` replaces the question while another one is open. */
+export interface Offer { text: string; plain: string }
+const OFFER_MS = 5 * 60_000
+const WANTS = /^\W*(?:yes|yeah|yep|sure|ok|okay|go on|go ahead|tell me|read it|say it|please)\b/i
 
 interface Turn { id: number; abort: AbortController; sentences: string[]; userText: string; saved: boolean }
 
@@ -52,7 +59,9 @@ export class Assistant {
   private turn: Turn | null = null
   /** Questions answered since the app started. */
   answered = 0
-  private announcements: string[] = []
+  private announcements: { line: string; offer?: Offer }[] = []
+  /** Something he has offered to say, until the user answers. */
+  private offered: { text: string; until: number } | null = null
   /** The turn that is still being played after its text and sound are complete. */
   private playing: { id: number; timer: NodeJS.Timeout } | null = null
   constructor(private readonly deps: Deps) {}
@@ -86,8 +95,11 @@ export class Assistant {
   }
 
   /** Speaks a fixed line: the greeting, or a reminder that has come due. */
-  async say(english: string): Promise<void> {
-    if (this.busy) { this.announcements.push(english); return }
+  async say(english: string, offer?: Offer): Promise<void> {
+    if (this.busy) { this.announcements.push({ line: english, offer }); return }
+    // A yes must never be taken as the answer to two questions.
+    if (offer && (this.deps.tools.waiting !== null || this.deps.interpreter?.pair())) { english = offer.plain; offer = undefined }
+    if (offer) this.offered = { text: offer.text, until: Date.now() + OFFER_MS }
     const line = tr(english, this.deps.settings().language)
     const turn = this.begin()
     this.deps.emit({ type: 'turn-start', turn: turn.id, source: 'system', userText: '' })
@@ -98,7 +110,7 @@ export class Assistant {
       if (turn.abort.signal.aborted) return
       this.deps.data.addLines({ role: 'assistant', content: line })
       this.lastReply = [...turn.sentences]
-      this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: false })
+      this.deps.emit({ type: 'turn-end', turn: turn.id, count: turn.sentences.length, expectsReply: !!offer })
       this.startPlaying(turn)
       this.finish(turn)
     } catch (error) {
@@ -150,12 +162,13 @@ export class Assistant {
   forget(): void {
     this.cancel(0)
     this.announcements = []
+    this.offered = null
   }
 
   private announceNext(): void {
     if (this.busy) return
     const next = this.announcements.shift()
-    if (next) void this.say(next)
+    if (next) void this.say(next.line, next.offer)
   }
 
   /** The window reports that it has played a whole turn, so the next announcement cannot cut it off. */
@@ -246,6 +259,7 @@ export class Assistant {
     if ('interpret' in found) return hasKey ? this.deps.interpreter?.start(found.interpret) ?? null : null
     if ('special' in found) {
       if (found.special === 'help') return HELP
+      if (found.special === 'agent-answer') return this.deps.agentAnswer?.() ?? 'No agent has finished anything yet.'
       if (found.special === 'briefing' || found.special === 'weather' || found.special === 'review') return this.deps.line(found.special)
       return toolOn(this.deps.settings(), 'show_map') ? this.deps.map(found.special === 'map') : null
     }
@@ -303,6 +317,14 @@ export class Assistant {
     const routine = given ?? (byUser && !waiting ? findRoutine(userText, this.deps.data.workflows.get()) : null)
     const request = routine ? workflowPrompt(routine) : userText
     this.deps.tools.newUserMessage(request, byUser)
+    const offered = byUser ? this.offered : null
+    if (byUser) this.offered = null
+    if (offered && Date.now() < offered.until && !waiting && !routine) {
+      const reply = understand(userText, { now: Date.now(), city, address, waiting: true, language: this.deps.settings().language })
+      const short = userText.trim().split(/\s+/).length <= 7
+      if ((reply && 'tool' in reply && reply.tool === 'confirm_action') || (short && WANTS.test(userText))) { await this.answer(turn, offered.text, source); return }
+      if (reply && 'line' in reply && /^Very well/.test(reply.line)) { await this.answer(turn, 'Very well. It stays in the Agents tab.', source); return }
+    }
 
     const key = this.deps.keys.get(ai)
     if (byUser && this.deps.interpreter?.pair()) {
