@@ -1,6 +1,7 @@
 import type { HudData, ServiceCard, Todo } from '../../shared/types'
 import { locale } from './lang'
 import { el } from './dom'
+import { GROUPS, groupOf } from './groups'
 import { icon } from './icons'
 import type { Mark, Place, Wall } from './light'
 
@@ -11,11 +12,7 @@ const AGENTS: Record<string, string> = { coding: 'Coding', team: 'Team', researc
 
 /** Clicking a part of the interface sends its data-act to main.ts, for example "view:tasks" or "settings:keys". */
 const button = (act: string, attributes: string, inner: string) => `<button type="button" data-act="${act}" ${attributes}>${inner}</button>`
-const NAV: [string, string, string][] = [
-  ['audio-lines', 'Home', 'view:home'], ['list-checks', 'Tasks', 'view:tasks'], ['calendar', 'Calendar', 'view:calendar'], ['message-square', 'Conversations', 'view:talks'],
-  ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['scan-text', 'Documents', 'view:documents'], ['languages', 'Interpreter', 'view:interpreter'], ['bot', 'Agents', 'view:agents'], ['images', 'Projects', 'view:projects'], ['folder-search', 'Files', 'view:files'], ['workflow', 'Shortcuts', 'view:workflows'], ['wrench', 'Tools', 'view:tools'], ['blocks', 'Connect apps', 'view:apps'],
-  ['map', 'Map', 'view:map'], ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['hourglass', 'Screen time', 'view:time'], ['chart-column', 'Weekly report', 'view:report'], ['clipboard-list', 'Clipboard', 'view:clips'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
-]
+const NAV: [string, string, string][] = [['audio-lines', 'Home', 'view:home'], ...GROUPS.map((g): [string, string, string] => [g.icon, g.label, `view:${g.parts[0]}`]), ['settings', 'Settings', 'settings:']]
 const WINDOW = [['mute', 'mic', 'Mute (Ctrl+M)'], ['window:mini', 'picture-in-picture-2', 'Small orb'], ['window:minimize', 'minus', 'Minimise'], ['fullscreen', 'maximize', 'Full screen (F11)'], ['window:close', 'x', 'Hide to the tray']] as const
 const CHIPS = [['briefing', 'Brief me'], ['focus', 'Start focus'], ['quiet', 'Quiet mode'], ['type', 'Type to me'], ['view:tasks:new', 'New task'], ['view:calendar:new', 'New reminder']] as const
 const METERS = [['cpu', 'Processor'], ['ram', 'Memory'], ['disk', 'Disk']] as const
@@ -153,7 +150,7 @@ export class Hud {
     document.body.classList.toggle('viewing', !this.home)
     this.text.get('view')!.hidden = this.home
     for (const b of this.root.querySelectorAll<HTMLElement>('#menu button')) {
-      if (b.dataset.act === `view:${view}`) b.setAttribute('aria-current', 'page')
+      if (b.dataset.act === `view:${groupOf(view)?.parts[0] ?? view}`) b.setAttribute('aria-current', 'page')
       else b.removeAttribute('aria-current')
     }
     if (this.home) this.layout()

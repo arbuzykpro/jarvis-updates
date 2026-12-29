@@ -1,3 +1,4 @@
+import { groupOf } from './groups'
 import { doneOn, recent, streak, type Habit } from '../../shared/habits'
 import { locale } from './lang'
 import { LANG_CODES, langName, type Lang } from '../../shared/languages'
@@ -79,7 +80,9 @@ export class Views {
     this.leave()
     this.root.dataset.view = name
     const body = el('div', { className: 'body' })
-    this.root.replaceChildren(el('h2', {}, TITLES[name]), button('Home', () => this.host.act('view:home'), 'back'), body)
+    const group = groupOf(name)
+    const parts = group && group.parts.length > 1 ? [el('div', { className: 'parts' }, ...group.parts.map((p) => { const b = button(TITLES[p as Tab], () => this.host.act(`view:${p}`)); if (p === name) b.setAttribute('aria-current', 'page'); return b }))] : []
+    this.root.replaceChildren(el('h2', {}, group?.label ?? TITLES[name]), ...parts, button('Home', () => this.host.act('view:home'), 'back'), body)
     this.root.ariaLabel = TITLES[name]
     this.draw = name === 'search' ? this.found(body) : this[name](body, detail)
     this.draw(this.data)

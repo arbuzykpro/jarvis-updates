@@ -293,3 +293,5 @@ There is no project called {}|Немає проєкту з назвою {}|Es gi
 Move the project “{}” to the Recycle Bin|Перемістити проєкт «{}» до Кошика|Das Projekt „{}“ in den Papierkorb verschieben|Mover el proyecto «{}» a la Papelera de reciclaje
 Delete this project?|Видалити цей проєкт?|Dieses Projekt löschen?|¿Eliminar este proyecto?
 It goes to the Recycle Bin of your computer.|Він потрапить до Кошика вашого комп'ютера.|Es kommt in den Papierkorb deines Computers.|Irá a la Papelera de reciclaje de tu ordenador.
+My day|Мій день|Mein Tag|Mi día
+Apps|Застосунки|Apps|Aplicaciones
