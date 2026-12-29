@@ -16,9 +16,36 @@ export const WATCH_MS = 5 * 60_000
 export const PHONE_MS = 8000
 const HELD_MS = 15_000
 const CALM: View = { fps: 1, width: 960, quality: 0.6 }
-const SHARP: View = { fps: 8, width: 1600, quality: 0.65 }
+/** From sharp to small. The live screen takes the best one that the connection can carry without falling behind. */
+export const LEVELS: View[] = [
+  { fps: 20, width: 1600, quality: 0.6 }, { fps: 20, width: 1280, quality: 0.55 }, { fps: 18, width: 1080, quality: 0.5 },
+  { fps: 15, width: 900, quality: 0.45 }, { fps: 12, width: 720, quality: 0.42 }, { fps: 10, width: 560, quality: 0.4 }
+]
+const START = 1
 /** For a phone that is away from home and may pay for its data. */
-const LIGHT: View = { fps: 3, width: 960, quality: 0.5 }
+const START_LIGHT = 3
+
+/** Decides from how long pictures are on their way whether the connection can carry more. */
+export class Pace {
+  level: number
+  private shortest = Infinity
+  private lag = 0
+  private since = 0
+  private calm = 0
+  constructor(light: boolean) { this.level = light ? START_LIGHT : START }
+  /** A picture has arrived after `took` milliseconds. Returns the new level when it changes. */
+  arrived(took: number, now = Date.now()): number | null {
+    this.shortest = Math.min(this.shortest, took)
+    this.lag = this.lag ? this.lag * 0.7 + took * 0.3 : took
+    this.since ||= now
+    // Only what comes on top of the way itself says that too much is being sent.
+    const over = this.lag - this.shortest
+    if (over > 250 || this.lag > 900) { this.calm = 0; return now - this.since > 700 && this.level < LEVELS.length - 1 ? this.go(1, now, 12_000) : null }
+    if (over > 110) { this.calm = Math.max(this.calm, now); return null }
+    return now - this.since > 3000 && now > this.calm && this.level > 0 ? this.go(-1, now, 0) : null
+  }
+  private go(by: number, now: number, rest: number): number { this.since = now; this.lag = 0; this.calm = now + rest; return (this.level += by) }
+}
 
 /** Watches the screen live, for JARVIS himself and for the paired iPhone. */
 export class Eye {
@@ -69,10 +96,12 @@ export class Eye {
   /** The phone opens the live screen. Only this lets it look, so it cannot come back after it was stopped here. */
   show(light: boolean): void {
     const first = !this.phone
-    this.phone = { view: light ? LIGHT : SHARP }
+    this.phone = { view: LEVELS[light ? START_LIGHT : START]! }
     this.awake()
     this.film(first)
   }
+  /** Sends sharper or smaller pictures. */
+  tune(level: number): void { if (this.phone) { this.phone = { view: LEVELS[level]! }; this.film(false) } }
   hide(): void {
     clearTimeout(this.gone)
     if (!this.phone) return
@@ -118,6 +147,8 @@ export class Eye {
 }
 
 export const LOOKOUT_MS = 20_000
+/** Groq's free plan allows 100 pictures a day. */
+export const LOOKOUT_SLOW_MS = 60_000
 const LOOKOUT_MAX = 60 * 60_000
 export const lookoutQuestion = (what: string): string => `The user wants to be told when this happens on the screen: "${what}". Can you see on the screen now that it has happened? Start your answer with the single word YES or NO. After YES, tell the user in one short sentence what you see. When you are not sure, the answer is NO.`
 
@@ -129,6 +160,8 @@ export class Lookout {
     /** Grows whenever the screen has changed. */
     seq: () => number
     ask: (question: string, signal: AbortSignal) => Promise<string>
+    /** How long to wait between two looks. */
+    every?: () => number
     /** `line` is what to tell the user. */
     done: (line: string) => void
   }) {}
@@ -156,7 +189,7 @@ export class Lookout {
           if (lasting || ++failed >= 3) { finish(`I had to stop watching for this: ${what}. My AI did not answer.`); return }
         }
       }
-      if (this.stopper === stopper) this.timer = setTimeout(() => void look(), LOOKOUT_MS)
+      if (this.stopper === stopper) this.timer = setTimeout(() => void look(), this.o.every?.() ?? LOOKOUT_MS)
     }
     // The first look comes soon, but not before the film has started.
     this.timer = setTimeout(() => void look(), 3000)

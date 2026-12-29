@@ -11,7 +11,7 @@ import { Alerts, alertsSchema, type PcAlert } from './alerts'
 import { Assistant } from './assistant'
 import { clearData, makeBackup, readBackup, restoreBackup } from './backup'
 import { applyChange } from './changes'
-import { checkAi } from './chat'
+import { patience, checkAi } from './chat'
 import { DataStore } from './data'
 import { AppError, spokenError } from './errors'
 import { Exchange, MAX_FILE, type Outgoing } from './exchange'
@@ -45,7 +45,7 @@ import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
 import { startReminders } from './reminders'
 import { mouse, ScreenCamera } from './camera'
-import { Eye, Lookout } from './eye'
+import { Eye, Lookout, LOOKOUT_MS, LOOKOUT_SLOW_MS } from './eye'
 import { capture, captureForPhone, inFront } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
 import { JsonFile } from './store'
@@ -193,8 +193,9 @@ function start(): void {
     signal.throwIfAborted()
     return look(ai, key, picture, question, signal, earlier)
   }
+  patience.tell = (service, seconds) => emit({ type: 'notice', message: `${service} needs a short break. I'll go on by myself in ${seconds} seconds.` })
   const lookout = new Lookout({
-    seq: () => eye.latest?.seq ?? 0, ask: lookNow,
+    seq: () => eye.latest?.seq ?? 0, ask: lookNow, every: () => settings().ai === 'groq' ? LOOKOUT_SLOW_MS : LOOKOUT_MS,
     done: (line) => { eye.watch(null); emit({ type: 'alert' }); notify('JARVIS', line); announce(line) }
   })
   const watchScreen = (on: boolean, until?: string): string => {
@@ -385,7 +386,7 @@ function start(): void {
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
     live: {
       open: (light) => { const first = !eye.state.phone; eye.show(light); if (first) tellHere('Your iPhone is showing this screen live now.') },
-      next: (after) => eye.next(after), close: () => eye.hide(), mouse,
+      next: (after, wait) => eye.next(after, wait), tune: (level) => eye.tune(level), close: () => eye.hide(), mouse,
       watch: () => { const earlier = eye.earlier(); if (eye.watch()) tellHere('JARVIS on your iPhone is watching this screen live.', 800); return earlier }
     },
     screen: async (quietly) => {

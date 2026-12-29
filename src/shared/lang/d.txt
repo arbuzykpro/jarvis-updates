@@ -251,3 +251,4 @@ JARVIS on your iPhone is watching this screen live.|JARVIS на вашому iPh
 Stop the live screen|Зупинити показ екрана|Live-Bildschirm beenden|Detener la pantalla en directo
 Live screen|Екран наживо|Live-Bildschirm|Pantalla en directo
 Live picture of your screen|Зображення вашого екрана наживо|Live-Bild Ihres Bildschirms|Imagen en directo de su pantalla
+{} needs a short break. I'll go on by myself in {} seconds.|{} потребує короткої перерви. Я сам продовжу за {} с.|{} braucht eine kurze Pause. Ich mache in {} Sekunden von selbst weiter.|{} necesita una pausa corta. Seguiré solo en {} segundos.

@@ -6,7 +6,8 @@ import QRCode from 'qrcode'
 import { z } from 'zod'
 import { LOG_KEY, mergeHabit } from '../shared/habits'
 import { nextDue } from '../shared/repeat'
-import { keyBytes, keyText, pairingCode, seal, unseal, type Pairing } from '../shared/seal'
+import { keyBytes, keyText, pairingCode, seal, sealBytes, unseal, type Pairing } from '../shared/seal'
+import { Pace } from './eye'
 import { applyOps, LISTS, type Lists, type Op } from '../shared/sync'
 import type { PhoneCode, PhoneStatus, Reminder, Settings } from '../shared/types'
 import type { Alerts } from './alerts'
@@ -17,6 +18,8 @@ import { NeedsConfirmation, type Tool, type ToolContext } from './toolbox'
 
 export const PORT = 47821
 const FRESH_MS = 5 * 60_000
+/** So many pictures may be on their way to the phone at once. */
+const AWAY = 4
 /** Everything a phone may do here. Closing apps and power still need a yes on the phone. */
 const ALLOWED = ['open_app', 'close_app', 'volume', 'media', 'power', 'system_status', 'copy_text', 'open_website', 'minimize', 'screen_time']
 
@@ -50,7 +53,7 @@ export interface PhoneOptions {
   /** One picture of the screen, as a JPEG. Throws when the user has not allowed that. */
   screen: (quiet?: boolean) => Promise<Buffer>
   /** The screen as a live film. */
-  live?: { open(light: boolean): void; next(after: number): Promise<{ seq: number; jpeg: Buffer } | null>; close(): void; mouse(): { x: number; y: number }; /** Goes on watching for the JARVIS on the phone, and gives what was there before. */ watch(): Buffer[] }
+  live?: { open(light: boolean): void; next(after: number, patience?: number): Promise<{ seq: number; jpeg: Buffer } | null>; tune?(level: number): void; close(): void; mouse(): { x: number; y: number }; /** Goes on watching for the JARVIS on the phone, and gives what was there before. */ watch(): Buffer[] }
   /** Makes speech with the JARVIS voice. Null only wakes it up and drops what the phone no longer needs. */
   speak?: (text: string | null) => Promise<Uint8Array | null>
   /** Files between here and the phone. */
@@ -143,8 +146,73 @@ export class Phone {
     const first = !this.lastSeen
     this.lastSeen = now
     if (first) this.o.connected()
-    try { reply({ ok: true, result: await this.run(message.op, message.input) }) } catch (error) {
+    try {
+      const wish = message.op === 'tool' && message.input.name === 'live_screen' ? message.input.input as { action?: unknown; light?: unknown } | undefined : undefined
+      if (wish?.action === 'stream' && this.o.live) { this.mayLook(); await this.stream(key, message.id, wish.light === true, r); return }
+      reply({ ok: true, result: await this.run(message.op, message.input) })
+    } catch (error) {
       reply({ ok: false, error: error instanceof z.ZodError ? 'The computer did not understand that request.' : error instanceof Error ? error.message : 'That did not work.' })
+    }
+  }
+
+  private mayLook(): void { if (!this.o.enabled('see_screen')) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".') }
+
+  /** The live screen that is being sent now. */
+  private film: { arrived(seq: number): void; end(): void } | null = null
+  /**
+   * The live screen as one answer that goes on until somebody ends it, so no time is lost with asking.
+   * Only a few pictures are ever on their way: the phone confirms each, and until then newer ones replace those not yet sent.
+   */
+  private async stream(key: Uint8Array, id: string, light: boolean, r: http.ServerResponse): Promise<void> {
+    const live = this.o.live!
+    const pace = new Pace(light)
+    const away = new Map<number, number>()
+    let gone = false
+    let wake = () => {}
+    const mine = {
+      arrived: (seq: number) => {
+        const at = away.get(seq)
+        for (const one of away.keys()) if (one <= seq) away.delete(one)
+        const level = at === undefined ? null : pace.arrived(Date.now() - at)
+        if (level !== null) live.tune?.(level)
+        wake()
+      },
+      end: () => { gone = true; wake() }
+    }
+    this.film?.end()
+    this.film = mine
+    live.open(light)
+    r.on('close', mine.end)
+    r.on('error', mine.end)
+    r.socket?.setNoDelay(true)
+    r.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' })
+    const send = (type: number, seq: number, body: Uint8Array) => {
+      const { x, y } = live.mouse()
+      const plain = Buffer.alloc(9 + body.length)
+      plain.writeUInt8(type, 0); plain.writeUInt32BE(seq, 1); plain.writeUInt16BE(Math.round(x * 65535), 5); plain.writeUInt16BE(Math.round(y * 65535), 7)
+      plain.set(body, 9)
+      const sealed = sealBytes(key, id, plain)
+      const head = Buffer.alloc(4)
+      head.writeUInt32BE(sealed.length)
+      r.write(Buffer.concat([head, sealed]))
+    }
+    let after = 0
+    try {
+      while (!gone) {
+        if (away.size >= AWAY) {
+          const full = await new Promise<boolean>((done) => { const late = setTimeout(() => done(true), 7000); wake = () => { clearTimeout(late); done(false) } })
+          if (full) break
+          continue
+        }
+        const frame = await live.next(after, 800)
+        if (gone) break
+        if (frame) { after = frame.seq; away.set(frame.seq, Date.now()); send(1, frame.seq, frame.jpeg) } else send(2, 0, new Uint8Array())
+        this.lastSeen = Date.now()
+      }
+    } catch (error) { if (!gone) send(3, 0, new TextEncoder().encode(error instanceof Error ? error.message : 'The live screen has ended.')) }
+    finally {
+      r.end()
+      if (this.film === mine) { this.film = null; live.close() }
     }
   }
 
@@ -170,8 +238,9 @@ export class Phone {
       return { result: { jpeg: (await this.o.screen(live)).toString('base64'), ...(live ? { earlier: earlier.map((b) => b.toString('base64')) } : {}) } }
     }
     if (input.name === 'live_screen' && this.o.live) {
-      if (!this.o.enabled('see_screen')) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".')
-      const { action, after, light } = z.object({ action: z.enum(['open', 'next', 'close']), after: z.number().int().min(0).default(0), light: z.boolean().default(false) }).parse(input.input ?? {})
+      this.mayLook()
+      const { action, after, light } = z.object({ action: z.enum(['open', 'next', 'close', 'arrived']), after: z.number().int().min(0).default(0), light: z.boolean().default(false) }).parse(input.input ?? {})
+      if (action === 'arrived') { this.film?.arrived(after); return { result: { ok: true } } }
       if (action === 'close') { this.o.live.close(); return { result: { ok: true } } }
       if (action === 'open') this.o.live.open(light)
       const frame = await this.o.live.next(after)

@@ -10,6 +10,10 @@ export const seal = (key: Uint8Array, side: 'phone' | 'pc', value: unknown): str
 /** Throws when the message was not made with this key, or was changed on the way. */
 export const unseal = (key: Uint8Array, side: 'phone' | 'pc', text: string): unknown => JSON.parse(new TextDecoder().decode(cipher(key, side).decrypt(from64(text))))
 
+/** The same for bytes, for the live screen. `stream` names the one answer they belong to. */
+export const sealBytes = (key: Uint8Array, stream: string, value: Uint8Array): Uint8Array => cipher(key, `live:${stream}`).encrypt(value)
+export const unsealBytes = (key: Uint8Array, stream: string, value: Uint8Array): Uint8Array => cipher(key, `live:${stream}`).decrypt(value)
+
 export interface Pairing { name: string; hosts: string[]; port: number; key: string }
 export const pairingCode = (p: Pairing): string => `JARVIS1:${to64(new TextEncoder().encode(JSON.stringify([p.name, p.hosts, p.port, p.key]))).replace(/=+$/, '')}`
 export function readPairing(code: string): Pairing {

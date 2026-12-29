@@ -3,9 +3,9 @@ import { AppError } from './errors'
 import { report } from './services'
 
 type Service = ServiceName
-interface Options { service: Service; timeoutMs: number; retries?: number; signal?: AbortSignal; fetcher?: typeof fetch }
+interface Options { service: Service; timeoutMs: number; retries?: number; /** Another model may take over, so a limit is reported at once. */ handOver?: boolean; signal?: AbortSignal; fetcher?: typeof fetch }
 
-const sleep = (ms: number, signal?: AbortSignal) =>
+export const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     signal?.throwIfAborted()
     const abort = () => { clearTimeout(timer); reject(signal!.reason) }
@@ -40,7 +40,7 @@ export async function request(url: string, init: RequestInit, o: Options): Promi
     } finally {
       clearTimeout(timeout)
     }
-    const temporary = ['offline', 'timeout', 'server', 'rate'].includes(failure.kind) && failure.retryAfter <= MAX_WAIT_S
+    const temporary = ['offline', 'timeout', 'server', 'rate'].includes(failure.kind) && !(o.handOver && failure.kind === 'rate') && failure.retryAfter <= MAX_WAIT_S
     if (!temporary || attempt >= retries) throw failure
     const wait = failure.retryAfter > 0 ? failure.retryAfter * 1000 : 400 * 2 ** attempt + Math.random() * 200
     await sleep(wait, o.signal)

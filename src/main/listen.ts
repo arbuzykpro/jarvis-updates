@@ -1,6 +1,7 @@
 import models from '../../config/models.json'
 import { ACCENTS, type AccentName } from '../shared/accent'
 import { SERVICE_NAMES, type AiName, type Settings, type SpeechLanguage, type VoiceName } from '../shared/types'
+import { inTurn } from './chat'
 import { AppError } from './errors'
 import { readWithin, request } from './http'
 import type { KeyStore } from './keys'
@@ -33,7 +34,7 @@ const upload = async (service: Listener, url: string, headers: Record<string, st
     else if (typeof value === 'string') { if (value) form.append(name, value) }
     else form.append(name, value, 'speech.wav')
   }
-  const response = await request(url, { method: 'POST', headers, body: form }, { service: SERVICE_NAMES[service], timeoutMs: 20_000, retries: 1, signal })
+  const response = await request(url, { method: 'POST', headers, body: form }, { service: SERVICE_NAMES[service], timeoutMs: 20_000, retries: 1, signal, handOver: service === 'groq' })
   return await readWithin(response.json(), 10_000, SERVICE_NAMES[service]) as Transcript
 }
 const sound = (wav: Wav) => new Blob([wav], { type: 'audio/wav' })
@@ -47,7 +48,7 @@ const context = ({ language, names, accent = 'none' }: Hints): string =>
 const TRANSCRIBE: Record<Listener, (key: string, wav: Wav, signal: AbortSignal, hints: Hints) => Promise<string>> = {
   groq: async (key, wav, signal, hints) => {
     const prompt = whisperPrompt(hints)
-    return cleanTranscript(await upload('groq', `${baseUrl('groq')}/audio/transcriptions`, { Authorization: `Bearer ${key}` }, { file: sound(wav), model: models.listen.groq, response_format: 'verbose_json', temperature: '0', language: code(hints), prompt }, signal), prompt)
+    return cleanTranscript(await inTurn('Groq', [models.listen.groq, models.listen.groqOther], signal, (model) => upload('groq', `${baseUrl('groq')}/audio/transcriptions`, { Authorization: `Bearer ${key}` }, { file: sound(wav), model, response_format: 'verbose_json', temperature: '0', language: code(hints), prompt }, signal), 8), prompt)
   },
   openai: async (key, wav, signal, hints) => cleanTranscript(await upload('openai', `${baseUrl('openai')}/audio/transcriptions`, { Authorization: `Bearer ${key}` }, { file: sound(wav), model: models.listen.openai, 'languages[]': code(hints), 'keywords[]': ['JARVIS', ...hints.names.slice(0, 60)] }, signal)),
   // Names are not sent here, because this service charges extra for them.

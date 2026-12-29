@@ -1,8 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk'
 import models from '../../config/models.json'
+import { MORE, Slim } from '../shared/slim'
 import { SERVICE_NAMES, type AiName } from '../shared/types'
 import { AppError } from './errors'
-import { readWithin, request } from './http'
+import { readWithin, request, sleep } from './http'
 import { baseUrl, report } from './services'
 import type { ToolBox } from './toolbox'
 
@@ -26,29 +27,59 @@ const STREAMS: Record<AiName, (r: ChatRequest) => AsyncGenerator<Part>> = {
 }
 export const streamChat = (ai: AiName, r: ChatRequest): AsyncGenerator<Part> => STREAMS[ai](r)
 
+/** Models that have reached their limit, and until when. */
+const tired = new Map<string, number>()
+/** Called when he has to wait for a service, so that the user knows why. */
+export const patience = { tell: (_service: string, _seconds: number): void => {}, forget: (): void => tired.clear() }
+/** Every model has a limit of its own. When one has reached it the next takes over, and when all have, he waits up to `most` seconds. */
+export async function inTurn<T>(service: AppError['service'], list: string[], signal: AbortSignal, send: (model: string) => Promise<T>, most = 40): Promise<T> {
+  const end = Date.now() + most * 1000
+  for (;;) {
+    for (const model of list) {
+      if ((tired.get(model) ?? 0) > Date.now()) continue
+      try { return await send(model) } catch (error) {
+        if (!(error instanceof AppError) || error.kind !== 'rate') throw error
+        tired.set(model, Date.now() + (error.retryAfter || 15) * 1000)
+      }
+    }
+    const next = Math.min(...list.map((m) => tired.get(m) ?? 0)), wait = next - Date.now()
+    if (next > end) throw new AppError('rate', service, '', Math.ceil(wait / 1000))
+    if (wait > 3000) patience.tell(service, Math.ceil(wait / 1000))
+    await sleep(Math.max(0, wait) + 250, signal)
+  }
+}
+/** The chat models of a service, the best first. */
+export const chatModels = (ai: 'groq' | 'gemini'): string[] => [models.chat[ai].model, ...(ai === 'groq' ? models.chat.groq.others : [])]
+/** The models think in different ways, and each refuses the settings of the other. */
+export const groqThinking = (model: string): Record<string, unknown> => model.startsWith('qwen/') ? { reasoning_effort: 'none', reasoning_format: 'hidden' } : { reasoning_effort: models.chat.groq.effort, include_reasoning: false }
+const GROQ_HISTORY = 2600
+
 /** Lets the model answer and use tools until it is finished. Text is handed over as it arrives. */
 export async function converse(ai: AiName, r: Omit<ChatRequest, 'mayUseTools' | 'tools'>, box: ToolBox, rounds: number, onText: (text: string) => void, onPause: () => void, onTool: (name: string) => void = () => {}): Promise<void> {
-  const tools = box.specs()
+  const all = box.specs()
+  const slim = ai === 'groq' ? new Slim(all, r.messages.slice(-3).map((m) => m.content).join('\n')) : null
+  if (slim) while (r.messages.length > 1 && r.messages.reduce((n, m) => n + m.content.length, 0) > GROQ_HISTORY) r.messages.shift()
   let retried = false
   for (let round = 0; round < rounds; round++) {
     let content = ''
     let used: { calls: ToolCall[]; native?: unknown } | null = null
     try {
       // In the last round tools are not allowed, so the model has to answer.
-      for await (const part of streamChat(ai, { ...r, tools, mayUseTools: round < rounds - 1 })) {
+      for await (const part of streamChat(ai, { ...r, ...(slim ? { system: { ...r.system, stable: slim.instructions(r.system.stable) } } : {}), tools: slim?.tools ?? all, mayUseTools: round < rounds - 1 })) {
         if ('calls' in part) { used = part; continue }
         content += part.text
         onText(part.text)
       }
     } catch (error) {
       // Groq rejects a malformed tool call from the model. One more attempt normally succeeds.
-      if (!retried && !content && error instanceof AppError && /tool_use_failed|tool call validation/i.test(error.detail)) { retried = true; continue }
+      if (!retried && !content && error instanceof AppError && /tool_use_failed|tool call validation/i.test(error.detail)) { retried = true; slim?.unlock(error.detail); continue }
       throw error
     }
     onPause()
     if (!used) return
     r.messages.push({ role: 'assistant', content, calls: used.calls, native: used.native })
     for (const call of used.calls) {
+      if (slim && call.name === MORE) { r.messages.push({ role: 'tool', id: call.id, name: call.name, content: slim.unlock(call.arguments) }); continue }
       onTool(call.name)
       const result = await box.run(call.name, call.arguments, r.signal)
       r.signal.throwIfAborted()
@@ -64,21 +95,20 @@ interface CompatibleCall { id: string; type: 'function'; function: { name: strin
 async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGenerator<Part> {
   const config = models.chat[ai]
   const service = SERVICE_NAMES[ai]
-  const response = await request(`${baseUrl(ai)}/chat/completions`, {
+  const response = await inTurn(service, chatModels(ai), r.signal, (model) => request(`${baseUrl(ai)}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${r.key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: config.model,
+      model,
       messages: [{ role: 'system', content: `${r.system.stable}\n\n${r.system.situation}` }, ...r.messages.map((m) => m.role === 'user' ? m
         : m.role === 'tool' ? { role: 'tool', tool_call_id: m.id, name: m.name, content: m.content }
         : { role: 'assistant', content: m.content || null, ...(m.native ? { tool_calls: m.native } : {}) })],
       ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', function: t })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
       stream: true,
       max_completion_tokens: config.maxTokens,
-      reasoning_effort: config.effort,
-      ...(ai === 'groq' ? { include_reasoning: false, temperature: 0.6 } : {})
+      ...(ai === 'groq' ? { ...groqThinking(model), temperature: 0.6 } : { reasoning_effort: config.effort })
     })
-  }, { service, timeoutMs: 30_000, signal: r.signal })
+  }, { service, timeoutMs: 30_000, signal: r.signal, handOver: true }))
 
   const calls: CompatibleCall[] = []
   for await (const data of sseData(response.body, service)) {

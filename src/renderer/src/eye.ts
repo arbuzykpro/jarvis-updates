@@ -3,8 +3,9 @@ import type { View } from '../../shared/watch'
 
 /** The hidden page that films the screen. It keeps nothing and shows nothing. */
 const { eye } = window as unknown as { eye: EyeApi }
-const video = document.createElement('video')
-video.muted = true
+/** The newest picture of the film. It comes only when something on the screen has changed. */
+let newest: VideoFrame | null = null
+let changed = false
 const canvas = document.createElement('canvas')
 const pen = canvas.getContext('2d', { alpha: false })!
 let view: View = { fps: 1, width: 960, quality: 0.6 }
@@ -17,32 +18,45 @@ async function film(source: string, maxWidth: number, maxHeight: number): Promis
   for (const track of stream?.getTracks() ?? []) track.stop()
   stream = null
   try {
-    const next = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: source, maxWidth, maxHeight, maxFrameRate: 10 } } as MediaTrackConstraints })
+    const next = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: source, maxWidth, maxHeight, maxFrameRate: 30 } } as MediaTrackConstraints })
     if (mine !== turn) { for (const track of next.getTracks()) track.stop(); return }
     stream = next
     next.getVideoTracks()[0]!.addEventListener('ended', () => { if (stream === next) { stream = null; eye.lost() } })
-    video.srcObject = next
-    await video.play()
+    void read(next.getVideoTracks()[0]!, mine)
   } catch (error) {
     console.error(String(error))
     if (mine === turn) eye.lost()
   }
 }
+/** Takes the pictures straight from the film, so nothing has to be drawn in a window nobody sees. */
+async function read(track: MediaStreamTrack, mine: number): Promise<void> {
+  const reader = new MediaStreamTrackProcessor({ track }).readable.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    if (mine !== turn) { value.close(); void reader.cancel(); return }
+    newest?.close()
+    newest = value
+    changed = true
+  }
+}
 async function shoot(): Promise<void> {
   const began = performance.now()
-  if (stream && video.videoWidth) {
-    const scale = Math.min(1, view.width / video.videoWidth)
-    const width = Math.round(video.videoWidth * scale), height = Math.round(video.videoHeight * scale)
+  if (stream && newest && changed) {
+    changed = false
+    const scale = Math.min(1, view.width / newest.displayWidth)
+    const width = Math.round(newest.displayWidth * scale), height = Math.round(newest.displayHeight * scale)
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; pen.imageSmoothingQuality = 'high' }
-    pen.drawImage(video, 0, 0, width, height)
+    pen.drawImage(newest, 0, 0, width, height)
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', view.quality))
     if (blob) eye.frame(new Uint8Array(await blob.arrayBuffer()))
   }
   clearTimeout(timer)
-  timer = window.setTimeout(() => void shoot(), Math.max(20, 1000 / view.fps - (performance.now() - began)))
+  timer = window.setTimeout(() => void shoot(), Math.max(4, 1000 / view.fps - (performance.now() - began)))
 }
 eye.onOrder((order) => {
   const faster = order.view.fps > view.fps
+  if (order.view.width !== view.width) changed = true
   view = order.view
   if ('source' in order) void film(order.source, order.width, order.height)
   if (faster && timer) { clearTimeout(timer); timer = window.setTimeout(() => void shoot(), 0) }

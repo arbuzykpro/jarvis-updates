@@ -2,6 +2,12 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.15.0 (2026-12-29)
+
+- The live screen on your iPhone is much faster: it comes as one stream instead of single pictures, and fits its sharpness to the connection. The iPhone app needs version 1.17.0 or newer.
+- "Groq is asking us to slow down" appears far less. Each question sends much less, other Groq models take over when one has reached its limit, and otherwise he waits up to 40 seconds and goes on by himself.
+- With Groq he looks at one picture of the screen instead of three, because Groq's free plan allows little per minute.
+
 ## 1.14.0 (2026-12-28)
 
 - Live screen: when you ask about your screen, he watches it live instead of taking one picture. He goes on for 5 minutes after your last question, so he also sees what changes. A small live panel shows it, with a Stop button.

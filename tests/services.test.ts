@@ -80,7 +80,7 @@ describe.each(AI_NAMES)('%s', (ai: AiName) => {
     expect(first.headers.authorization).toBe('Bearer KEY')
     expect(first.raw).toMatch(/STABLE/)
     expect(first.raw).toMatch(/NOW/)
-    expect(first.body.tools.length).toBeGreaterThan(20)
+    expect(first.body.tools.length).toBeGreaterThan(ai === 'groq' ? 5 : 20)
     expect(second.raw).toMatch(/Asia\/Karachi/)
     // What the service signed or sealed has to come back unchanged.
     if (ai !== 'groq') expect(second.raw).toMatch(/SIGNED|SEALED/)

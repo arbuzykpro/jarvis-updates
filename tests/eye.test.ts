@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Eye, Lookout, LOOKOUT_MS, PHONE_MS, WATCH_MS, type Camera } from '../src/main/eye'
+import { Eye, LEVELS, Lookout, Pace, LOOKOUT_MS, PHONE_MS, WATCH_MS, type Camera } from '../src/main/eye'
 import { understand } from '../src/main/instant'
 import { toEnglish } from '../src/shared/speech'
 
@@ -56,10 +56,10 @@ test('the phone gets each new picture once, and waits when nothing changes', asy
   expect(await second).toBeNull()
   // JARVIS looking as well must not slow the phone down.
   eye.watch(); eye.unwatch()
-  expect(log).toEqual(['start 8'])
+  expect(log).toEqual(['start 20'])
   await vi.advanceTimersByTimeAsync(PHONE_MS)
   expect(eye.state.phone).toBe(false)
-  expect(log).toEqual(['start 8', 'stop'])
+  expect(log).toEqual(['start 20', 'stop'])
 })
 test('after Stop on the computer the phone cannot go on by itself', async () => {
   const { eye } = setup()
@@ -111,4 +111,18 @@ test('understands the commands', () => {
   expect(say("what's on my screen")).toMatchObject({ tool: 'see_screen' })
   for (const [t, l] of [['покажи мій екран', 'uk'], ['zeig mir meinen Bildschirm', 'de'], ['muéstrame mi pantalla', 'es']] as const) expect(say(toEnglish(t, l) ?? ''), t).toMatchObject({ tool: 'watch_screen', input: { action: 'start' } })
   for (const [t, l] of [['перестань дивитися', 'uk'], ['hör auf zuzuschauen', 'de'], ['deja de mirar', 'es']] as const) expect(say(toEnglish(t, l) ?? ''), t).toMatchObject({ tool: 'watch_screen', input: { action: 'stop' } })
+})
+
+test('the live screen gets smaller when the connection falls behind, and sharper again when it can', () => {
+  const pace = new Pace(false)
+  let now = 1000, level = pace.level
+  const run = (seconds: number, took: () => number) => { for (let i = 0; i < seconds * 10; i++) { now += 100; pace.arrived(took(), now) } return pace.level }
+  expect(run(3, () => 60)).toBe(level)
+  expect(run(10, () => 60)).toBe(0)
+  level = run(3, () => 700); expect(level).toBeGreaterThan(1)
+  expect(run(60, () => 700)).toBe(LEVELS.length - 1)
+  expect(run(60, () => 80)).toBe(0)
+  // A long way alone is no reason for a worse picture.
+  const far = new Pace(true); now = 1000; for (let i = 0; i < 200; i++) { now += 100; far.arrived(260 + (i % 3) * 10, now) }
+  expect(far.level).toBe(0)
 })

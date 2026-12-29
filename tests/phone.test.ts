@@ -7,7 +7,7 @@ import { DataStore } from '../src/main/data'
 import { isPrivate, Phone } from '../src/main/phone'
 import { readStatus } from '../src/main/tailscale'
 import { defineTool, NeedsConfirmation } from '../src/main/toolbox'
-import { keyBytes, readPairing, seal, unseal } from '../src/shared/seal'
+import { keyBytes, readPairing, seal, unseal, unsealBytes } from '../src/shared/seal'
 import { defaultSettings } from '../src/shared/types'
 
 const PORT = 47829
@@ -19,10 +19,11 @@ let screenOn = false
 let remoteOn = false
 let voiceOn = false
 let filming = false
+let flood = false
 const steered: unknown[] = []
 const tool = (name: string, run: (i: any) => unknown) => defineTool({ name, description: '', input: z.object({ action: z.string().optional() }), run: async (i) => { ran.push(name); return run(i) } })
 const phone = new Phone({
-  data, version: '9', port: PORT, settings: () => ({ ...defaultSettings, remote: remoteOn }), remote: { handle: async (i: unknown) => { steered.push(i); return { ok: true } } } as any, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, live: { open: () => { filming = true }, close: () => { filming = false }, next: async (after) => { if (!filming) throw new Error('The live screen was stopped on the computer.'); return after < 7 ? { seq: 7, jpeg: Buffer.from('film') } : null }, mouse: () => ({ x: 0.5, y: 0.25 }), watch: () => [Buffer.from('before')] }, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
+  data, version: '9', port: PORT, settings: () => ({ ...defaultSettings, remote: remoteOn }), remote: { handle: async (i: unknown) => { steered.push(i); return { ok: true } } } as any, enabled: () => mediaOn, screen: async () => { if (!screenOn) throw new Error('Switched off.'); return Buffer.from('picture') }, changed: () => {}, live: { open: () => { filming = true }, close: () => { filming = false }, next: async (after) => { if (!filming) throw new Error('The live screen was stopped on the computer.'); if (flood) return { seq: after + 1, jpeg: Buffer.from('film') }; return after < 7 ? { seq: 7, jpeg: Buffer.from('film') } : null }, mouse: () => ({ x: 0.5, y: 0.25 }), watch: () => [Buffer.from('before')] }, connected: () => { ran.push('connected') }, context: { data, openExternal: async () => {} },
   tools: [tool('media', () => ({ sent: 1 })), tool('see_screen', () => ({})), tool('power', () => new NeedsConfirmation('sleep', async () => { ran.push('REALLY'); return {} }))],
   speak: async (t) => { if (!voiceOn) throw new Error('Not here yet.'); return t === null ? null : new TextEncoder().encode(t) },
   secret: { load: () => secret, save: (key) => { secret = key } }
@@ -63,6 +64,21 @@ test('the phone sees the screen live, only while it is allowed and open', async 
   screenOn = true
   expect((await call('tool', { name: 'see_screen', input: { live: true } })).result.result).toEqual({ jpeg: btoa('picture'), earlier: [btoa('before')] })
   screenOn = false
+})
+test('the live screen comes as one stream, and only a few pictures are on their way', async () => {
+  const id = crypto.randomUUID(), stop = new AbortController()
+  const open = (action = 'stream') => post(seal(key, 'phone', { id, at: Date.now(), op: 'tool', input: { name: 'live_screen', input: { action } } }))
+  mediaOn = false; const refused = await open(); expect(refused.headers.get('content-type')).toBe('text/plain'); expect(unseal(key, 'pc', await refused.text())).toMatchObject({ ok: false }); mediaOn = true
+  flood = true
+  const id2 = crypto.randomUUID()
+  const r = await fetch(`http://127.0.0.1:${PORT}/jarvis`, { method: 'POST', signal: stop.signal, body: seal(key, 'phone', { id: id2, at: Date.now(), op: 'tool', input: { name: 'live_screen', input: { action: 'stream' } } }) })
+  expect(r.headers.get('content-type')).toBe('application/octet-stream')
+  const reader = r.body!.getReader(); let held = Buffer.alloc(0); const got: number[] = []
+  const pump = (async () => { for (;;) { const { done, value } = await reader.read(); if (done) return; held = Buffer.concat([held, value]); while (held.length > 4 && held.length >= 4 + held.readUInt32BE()) { const n = held.readUInt32BE(), p = Buffer.from(unsealBytes(key, id2, held.subarray(4, 4 + n))); held = held.subarray(4 + n); if (p[0] === 1) { expect(p.subarray(9).toString()).toBe('film'); expect(p.readUInt16BE(5)).toBe(32768); got.push(p.readUInt32BE(1)) } } } })().catch(() => {})
+  await new Promise((d) => setTimeout(d, 200)); expect(got).toHaveLength(4)
+  await call('tool', { name: 'live_screen', input: { action: 'arrived', after: got[1] } }); await new Promise((d) => setTimeout(d, 100)); expect(got).toHaveLength(6)
+  stop.abort(); await pump; await new Promise((d) => setTimeout(d, 100)); flood = false
+  expect((await call('tool', { name: 'live_screen', input: { action: 'next' } })).ok).toBe(false)
 })
 test('the phone gets speech from the JARVIS voice', async () => {
   const say = (input: object) => call('tool', { name: 'speak', input })
