@@ -1,7 +1,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { z } from 'zod'
 import { DataStore } from '../src/main/data'
 import { isPrivate, Phone } from '../src/main/phone'
@@ -104,9 +104,9 @@ test('the live screen as video', async () => {
   films[0]!('delta', Buffer.from('f')); films[0]!('delta', Buffer.from('g')); await arrived(v.last())
   expect(v.got.slice(before)).toEqual(['4c', '5k']); expect(films).toHaveLength(2)
   // Stopped on the computer.
-  filming = false; await new Promise((d) => setTimeout(d, 400)); expect(v.got.at(-1)).toMatch(/^3.*stopped on the computer/)
+  filming = false; await vi.waitFor(() => expect(v.got.at(-1)).toMatch(/^3/), 5000); expect(v.got.at(-1)).toMatch(/^3.*stopped on the computer/)
   await v.end(); expect(stopped).toBeGreaterThan(0); videoOn = false
-})
+}, 20_000)
 test('the phone gets speech from the JARVIS voice', async () => {
   const say = (input: object) => call('tool', { name: 'speak', input })
   expect(await say({ text: 'Hello.' })).toMatchObject({ ok: false, error: 'Not here yet.' })
