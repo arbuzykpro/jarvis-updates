@@ -173,7 +173,7 @@ const RULES: Rule[] = [
   [/^why is (?:my|the|this) (?:computer|pc|laptop) (?:so |being |running |getting )*(?:slow|laggy|lagging|hot|loud|freezing)(?: right now| today)?$|^(?:check|examine|speed up|clean up|fix) (?:my |the |this )?(?:slow )?(?:computer|pc|laptop)$|^(?:open |start |run |ask )?(?:the )?(?:pc|computer) doctor$|^(?:my|the|this) (?:computer|pc|laptop) is (?:so |very |really )?(?:slow|lagging|laggy)$/i, () => ({ tool: 'pc_doctor', input: {}, say: (r) => r.said })],
   [/^(?:(?:give me|read me|show me|read|show) )?(?:my |the |a )?weekly (?:report|review|summary)$|^how (?:was|did) my week(?: go)?$|^review my week$/i, () => ({ special: 'week' })],
   [/^(?:what are|list|show(?: me)?|tell me) (?:all )?my (?:automatic )?rules$/i, () => ({ tool: 'automatic_rule', input: { action: 'list' }, say: (r) => r.said })],
-  [/^(?:delete|remove|forget) (?:the |my )?(?:automatic )?rule (?:about |for |with )?(.{2,80})$/i, ([, name]) => ({ tool: 'automatic_rule', input: { action: 'delete', name }, say: (r) => r.said })],
+  [/^(?:delete|remove|forget) (?:the |my )?(?:automatic )?rule (?:about |for |with )?(.{2,80})$/i, ([, name]) => ({ tool: 'automatic_rule', input: { action: 'delete', rule: name }, say: (r) => r.said })],
   [/^(?:show|open)(?: me)? (?:my |the |your )?(?:projects|project gallery|gallery)$|^(?:show(?: me)?|what are) (?:the )?(?:things|projects) (?:you|the agents?)(?:'ve| have)? (?:built|made)$/i, () => ({ tool: 'show_projects', input: {}, say: (r) => r.said })],
   [/^(?:show|open|what(?:'s| is) (?:in|on))(?: me)? (?:my |the )?(?:clipboard(?: history)?|copied (?:texts?|things))$|^what did i copy(?: earlier| before| today)?$/i, () => ({ tool: 'show_clipboard', input: {}, say: (r) => r.said })],
   [/^(?:what was|where(?:'s| is)|find|show me|get back) (?:that|the) (.{2,60}?) (?:that )?i(?: have|'ve)? copied(?: earlier| before| today| yesterday)?$|^(?:find|search(?: for)?) (.{2,60}?) in my clipboard(?: history)?$/i, ([, a, b]) => ({ tool: 'show_clipboard', input: { search: a ?? b }, say: (r) => r.said })],
@@ -272,7 +272,7 @@ function inEnglish(text: string, s: Situation): Instant | null {
   const routine = spokenRoutine(clean, (step) => understand(step, s) !== null)
   if (routine) return { tool: 'save_routine', input: routine, say: (r) => `Understood. When you say "${r.say[0]}", I will do ${r.steps.length === 1 ? 'that' : `these ${r.steps.length} things`}: ${r.steps.join('; ')}.` }
   const own = readRule(clean)
-  if (own) return { tool: 'automatic_rule', input: { action: 'add', ...own }, say: (r) => r.said }
+  if (own) return { tool: 'automatic_rule', input: { action: 'add', rule: clean }, say: (r) => r.said }
   const files = readFind(clean)
   if (files) return { tool: 'find_files', input: { ...files }, say: (r) => r.said }
   const talk = interpretRequest(clean)

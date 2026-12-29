@@ -147,3 +147,14 @@ body.dropping::after { content: 'Drop it, and ask me about it'; position: fixed;
 #view .off { margin-bottom: 22px; } #view form input[type='number'] { flex: 0 0 142px; }
 #view .ideas { flex-wrap: wrap; }
 #view [hidden] { display: none; }
+#view .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+#view .gallery > li { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; align-content: start; } #view .gallery > li.now { border-color: var(--a); }
+#view .gallery .empty { grid-column: 1 / -1; border: 0; }
+#view .gallery .shot { aspect-ratio: 800 / 545; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--a) 8%, transparent); } #view .gallery canvas { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; } #view .gallery canvas[hidden] { display: none; }
+#view .gallery form { margin: 4px 0 0; } #view .gallery form[hidden] { display: none; }
+#view .live-build { width: 100%; max-width: 620px; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; } #view .live-build[hidden] { display: none; }
+#view .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 14px 0; } #view .tiles > div { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; } #view .tiles strong { font-size: 25px; font-weight: 500; } #view .tiles small { color: var(--dim); }
+#view .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; } #view .week > div { display: grid; gap: 2px; justify-items: center; text-align: center; } #view .week span { height: 120px; width: 100%; max-width: 46px; display: flex; align-items: flex-end; } #view .week i { width: 100%; border-radius: 5px 5px 0 0; background: var(--a); opacity: .75; } #view .week small { color: var(--dim); }
+#view .doctor li { border-left: 3px solid var(--line); padding-left: 14px; } #view .doctor li.bad { border-color: #ff6b6b; } #view .doctor li.hint { border-color: #ffc35c; } #view .doctor li.good { border-color: #5fe3a1; } #view .examine { margin-bottom: 22px; }
+#view form.rule { flex-wrap: wrap; } #view form.rule [hidden] { display: none; } #view form.rule span { align-self: center; }
+#view .limits li { flex-wrap: wrap; } #view .limits i { flex-basis: 100%; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--a) calc(var(--part) * 100%), var(--line) 0); } #view .limits i.low { --a: #ff6b6b; }

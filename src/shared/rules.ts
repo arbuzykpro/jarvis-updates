@@ -36,6 +36,13 @@ export function sayWhen(w: Rule['when']): string {
 export const sayThen = (t: Rule['then']): string => t.kind === 'do' ? small(t.text) : t.kind === 'say' ? `say “${t.text}”` : `send “${t.text}” to your iPhone`
 export const sayRule = (r: Pick<Rule, 'when' | 'then'>): string => `${sayWhen(r.when)}, ${sayThen(r.then)}`
 
+/** "Every weekday at 21:00, pause the music". */
+function readTime(text: string): RuleInput | null {
+  const m = /^(?:every ?day|daily|(every weekday|on weekdays|weekdays)) at (\d{1,2})(?::(\d{2}))? ?(am|pm)?,? (?:then |please )?(.{3,250})$/i.exec(text)
+  if (!m) return null
+  const h = m[4] ? (Number(m[2]) % 12) + (/pm/i.test(m[4]) ? 12 : 0) : Number(m[2]), min = m[3] ?? '00'
+  return h > 23 || Number(min) > 59 || (!m[3] && !m[4]) ? null : { when: { kind: 'time', at: `${String(h).padStart(2, '0')}:${min}`, weekdays: !!m[1] }, then: readThen(m[5]!) }
+}
 function readWhen(text: string): Rule['when'] | null {
   const t = text.trim()
   let m = /^(?:my |the )?(?:laptop(?:'s)? |computer(?:'s)? |pc(?:'s)? )?battery (?:is|gets|falls|drops|goes)(?: to)? (?:below|under|less than|lower than) (\d{1,2}) ?(?:%|percent)$/i.exec(t)
@@ -57,6 +64,8 @@ function readThen(text: string): Rule['then'] {
 }
 /** Understands "When I open Minecraft, turn on quiet mode". Null when it is something else, such as "when I say". */
 export function readRule(text: string): RuleInput | null {
+  const daily = readTime(text.trim().replace(/[.!]+$/, ''))
+  if (daily) return daily
   const m = /^(?:every time|always when|whenever|when|if|as soon as) (.{3,120}?),? (?:then |please )?((?:turn|switch|start|stop|open|close|launch|set|mute|unmute|pause|play|show|say|tell|notify|warn|alert|remind|send|minimi[sz]e|run|read|lock|begin|end|quiet|focus|give|use)\b.{1,250})$/i.exec(text.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().replace(/[.!]+$/, ''))
   const comma = m && /^(.{3,120}), (.+)$/.exec(text.replace(/^(?:every time|always when|whenever|when|if|as soon as) /i, '').replace(/[.!]+$/, ''))
   const [first, second] = comma ? [comma[1]!, comma[2]!.replace(/^(?:then|please) /i, '')] : [m?.[1], m?.[2]]

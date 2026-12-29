@@ -7,17 +7,21 @@ import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
 import { type Change, type Clip, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Settings, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
+import { FILE_KINDS, type FileQuery, type Finding, type Project } from '../../shared/types'
+import { readFind } from '../../shared/finder'
+import { sayThen, sayWhen, type Rule } from '../../shared/rules'
+import { compared, week } from '../../shared/weekly'
 import type { World } from './world'
 import type { LiveName } from '../../shared/live'
 import { dayKey, findApp, ranked, setLimit, short, together, total, type UsageLog } from '../../shared/usage'
 import { MemoryMap } from './map'
 import { READABLE, readFile } from './reader'
 
-export const VIEWS = ['home', 'core', 'agents', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'time', 'clips', 'weather', 'map', 'search'] as const
+export const VIEWS = ['home', 'core', 'agents', 'projects', 'files', 'report', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'time', 'clips', 'weather', 'map', 'search'] as const
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Shortcuts', alerts: 'Alerts', system: 'This computer', time: 'Screen time', clips: 'Clipboard', weather: 'Weather', map: 'Map', search: 'Search' }
+const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', projects: 'Projects', files: 'Files', report: 'Weekly report', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Shortcuts', alerts: 'Alerts', system: 'This computer', time: 'Screen time', clips: 'Clipboard', weather: 'Weather', map: 'Map', search: 'Search' }
 
 interface Host {
   api: JarvisApi
@@ -42,7 +46,7 @@ const item = (main: Node | string, small: string, ...actions: Node[]) => el('li'
 const fixed = (main: string, small: string, ...actions: Node[]) => { const row = item(main, small, ...actions); row.querySelector('b')!.translate = true; return row }
 const choose = (label: string, options: Record<string, string>) => el('select', { ariaLabel: label }, ...Object.entries(options).map(([value, text]) => el('option', { value }, text)))
 const COMMANDS: [string, string, string][] = [
-  ['Start or stop a focus session', 'Command', 'focus'], ['Quiet mode', 'Command', 'quiet'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'], ['Evening review', 'Command', 'review'], ['Change his personality', 'Command', 'view:memory'], ['Ask about a document', 'Command', 'view:documents'], ['Interpret between two languages', 'Command', 'view:interpreter'],
+  ['Start or stop a focus session', 'Command', 'focus'], ['Quiet mode', 'Command', 'quiet'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'], ['Evening review', 'Command', 'review'], ['Read my weekly report', 'Command', 'week'], ['Why is my computer slow?', 'Command', 'view:system:look'], ['Find a file', 'Command', 'view:files'], ['Change his personality', 'Command', 'view:memory'], ['Ask about a document', 'Command', 'view:documents'], ['Interpret between two languages', 'Command', 'view:interpreter'],
   ['Hear the weather', 'Command', 'weather'], ['Change the colour theme', 'Command', 'settings:general'], ['Back up, restore or clear my data', 'Command', 'settings:data'], ['Full screen', 'Command', 'fullscreen']
 ]
 const skyIcon = (sky: string) => /thunder/.test(sky) ? 'cloud-lightning' : /snow/.test(sky) ? 'cloud-snow' : /rain|drizzle|shower/.test(sky) ? 'cloud-rain' : /fog/.test(sky) ? 'cloud-fog' : /partly/.test(sky) ? 'cloud-sun' : /overcast/.test(sky) ? 'cloud' : 'sun'
@@ -120,8 +124,16 @@ export class Views {
     const services = el('ul')
     const counts = el('ul')
     const others = el('ul')
-    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'In use now'), services, el('div', { className: 'bar' }, button('Choose AI and voice', () => this.host.act('settings:keys'), 'main'), button('Edit personality', () => this.host.api.editPersonality())), el('h3', {}, 'What he can draw on'), counts), el('div', {}, el('h3', {}, 'Switch with one click'), others)))
+    const meter = el('ul', { className: 'limits' }), stand = el('p')
+    body.append(el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'In use now'), services, el('h3', {}, 'Limits today'), stand, meter, el('div', { className: 'bar' }, button('Choose AI and voice', () => this.host.act('settings:keys'), 'main'), button('Edit personality', () => this.host.api.editPersonality())), el('h3', {}, 'What he can draw on'), counts), el('div', {}, el('h3', {}, 'Switch with one click'), others)))
     return (d) => {
+      const time = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+      stand.textContent = d.standIn ? `${d.standIn} is standing in until the limit is over.` : ''
+      stand.hidden = !d.standIn
+      meter.replaceChildren(...(d.limits.length ? d.limits.map((l) => {
+        const row = item(`${l.service}, ${l.model}`, l.back ? `Limit reached until ${time(l.back)}` : l.left !== null && l.most ? `${l.left} of ${l.most} requests left` : l.requests ? `${l.requests} requests today, no limit reported` : 'Not used today'), part = l.back ? 0 : l.left !== null && l.most ? l.left / l.most : 1
+        const bar = el('i', { className: part < 0.15 ? 'low' : '' }); bar.style.setProperty('--part', String(part)); row.append(bar, el('small', {}, `${l.tokens >= 1000 ? `${Math.round(l.tokens / 1000)}k` : l.tokens} tokens`)); return row
+      }) : [empty('Ask him something, and the services say how much is left.')]))
       services.replaceChildren(...d.models.map((m) => item(m.name, m.model)))
       others.replaceChildren(...this.host.services().slice(0, 7).map((s) => { const row = item(s.name, s.state, button(s.on ? 'Use' : s.id === 'jarvis' ? 'Download' : 'Add key', () => this.host.act(`service:${s.id}`))); row.className = s.on ? 'green' : ''; row.prepend(el('i', { className: 'dot' })); if (s.on) (row.firstChild as HTMLElement).dataset.state = 'done'; return row }))
       counts.replaceChildren(
@@ -141,11 +153,13 @@ export class Views {
     const stop = button('Stop', () => void this.change({ do: 'agent.stop', id: picked }))
     const result = el('pre')
     const made = el('div', { className: 'bar' })
+    const live = el('canvas', { className: 'live-build', ariaLabel: 'What it is building', hidden: true })
+    let drawn = ''
     const form = el('form', { className: 'stack', onsubmit: (event) => {
       event.preventDefault()
       if (task.value.trim()) void this.change({ do: 'agent.run', id: picked, task: task.value.trim() }).then((ok) => { if (ok) task.value = '' })
     } }, task, el('div', { className: 'bar' }, run, stop))
-    body.append(el('div', { className: 'columns side' }, list, el('div', {}, title, about, form, made, result)))
+    body.append(el('div', { className: 'columns side' }, list, el('div', {}, title, about, form, live, made, result)))
     const draw = (d: Snapshot) => {
       const names = { standby: 'Standby', working: 'Working', done: 'Finished', failed: 'Did not finish' }
       list.replaceChildren(...d.agents.map((a) => el('li', { className: a.id === picked ? 'on' : '' }, button(a.name, () => { picked = a.id; draw(this.data!) }), el('small', {}, names[a.status]))))
@@ -153,7 +167,13 @@ export class Views {
       title.textContent = a.name
       about.textContent = a.description
       task.placeholder = `For example: ${a.example}`
-      run.disabled = a.status === 'working'
+      const builds = a.id === 'coding' || a.id === 'team', busy = a.status === 'working'
+      run.disabled = busy && !builds
+      run.textContent = busy && builds ? 'Tell it' : 'Start'
+      if (busy && builds) task.placeholder = 'Tell it something while it works, for example: make it blue'
+      const p = builds ? d.projects.find((x) => x.name === a.folder) : undefined
+      live.hidden = !p?.cover
+      if (p && drawn !== `${p.name} ${p.cover}`) { drawn = `${p.name} ${p.cover}`; void this.cover(p, live) }
       stop.hidden = a.status !== 'working'
       const html = a.files.some((f) => /\.html?$/i.test(f))
       made.hidden = a.status === 'working' || !a.files.length
@@ -163,6 +183,89 @@ export class Views {
       result.textContent = a.task ? `Task: ${a.task}\n${a.at ? `${moment(a.at)}\n` : ''}${tools}${files}${a.status === 'working' ? 'Working on it…' : a.result}` : 'Nothing yet. Give this agent a task and it works in the background.'
     }
     return draw
+  }
+
+  private readonly covers = new Map<string, { cover: number; picture: ImageBitmap }>()
+  /** Draws the picture of a project. False when it has none. */
+  private async cover(p: Project, on: HTMLCanvasElement): Promise<boolean> {
+    const old = this.covers.get(p.name)
+    let picture = old?.picture
+    if (!old || old.cover !== p.cover) {
+      const jpeg = await this.host.api.projectCover(p.name)
+      if (jpeg) { picture = await createImageBitmap(new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' })); this.covers.set(p.name, { cover: p.cover, picture }) }
+    }
+    if (!picture) return false
+    on.width = picture.width
+    on.height = picture.height
+    on.getContext('2d')!.drawImage(picture, 0, 0)
+    return true
+  }
+
+  /** Everything the agents have built. */
+  private projects(body: HTMLElement): (d: Snapshot) => void {
+    const grid = el('ul', { className: 'gallery' })
+    let changing = ''
+    body.append(el('p', {}, 'Everything the Coding Agent and the Agent Team have built. It lies in Documents, in the folder JARVIS Projects.'), grid)
+    const cards = new Map<string, { key: string; card: HTMLElement }>()
+    const draw = (d: Snapshot) => {
+      const building = d.agents.filter((a) => a.status === 'working').map((a) => a.folder)
+      const busy = d.agents.find((a) => (a.id === 'coding' || a.id === 'team') && a.status === 'working')
+      grid.replaceChildren(...(d.projects.length ? d.projects.map((p) => {
+        const now = building.includes(p.name), key = [p.at, p.cover, p.files, p.undo, now, !!busy, changing === p.name].join()
+        const old = cards.get(p.name)
+        if (old?.key === key) return old.card
+        const picture = el('canvas', { hidden: true })
+        if (p.page) void this.cover(p, picture).then((there) => { picture.hidden = !there })
+        const wish = el('input', { type: 'text', maxLength: 1000, placeholder: 'What should be different?', ariaLabel: `Change ${p.name}` })
+        const form = el('form', { hidden: changing !== p.name, onsubmit: (event) => { event.preventDefault(); if (!wish.value.trim()) return; void this.change({ do: 'agent.run', id: now ? busy!.id : 'coding', task: now ? wish.value.trim() : `Change the existing project "${p.name}": ${wish.value.trim()}` }).then((ok) => { if (ok) { changing = ''; this.host.act(`agent:${now ? busy!.id : 'coding'}`) } }) } }, wish, el('button', { type: 'submit', className: 'main' }, now ? 'Tell it' : 'Change it'))
+        const card = el('li', { className: now ? 'now' : '' }, el('div', { className: 'shot' }, picture), el('b', { translate: false }, p.name), el('small', {}, now ? 'Being built right now' : `${p.files} ${p.files === 1 ? 'file' : 'files'}, ${moment(p.at)}`),
+          el('div', { className: 'bar' }, ...(p.page ? [button('Open', () => this.host.api.openFolder(p.name, true), 'main')] : []), button('Change', () => { changing = changing === p.name ? '' : p.name; draw(this.data!); grid.querySelector<HTMLInputElement>('form:not([hidden]) input')?.focus() }), ...(p.undo && !now ? [twice('Undo', () => void this.change({ do: 'project.undo', id: p.name }).then((ok) => { if (ok) this.host.notice('It is as it was before the last change. Press Undo again to go back.') }), `Undo the last change of ${p.name}`)] : []), button('Folder', () => this.host.api.openFolder(p.name, false))), form)
+        cards.set(p.name, { key, card })
+        return card
+      }) : [empty('Nothing here yet. Say “Build me a snake game”, and it appears here.')]))
+    }
+    return draw
+  }
+
+  /** Finds the user's own files by name, kind and age. */
+  private files(body: HTMLElement, detail: string): (d: Snapshot) => void {
+    const words = this.input('Words from the name, or “the PDF I downloaded yesterday”', 'text', 100)
+    const kind = choose('Kind', { '': 'Any kind', pdf: 'PDF', document: 'Document', picture: 'Picture', video: 'Video', music: 'Music', archive: 'Zip archive', program: 'Program', folder: 'Folder' })
+    const days = choose('Age', { '': 'Any time', 1: 'Today', 2: 'Since yesterday', 7: 'The last 7 days', 31: 'The last 31 days', 365: 'The last year' })
+    const said = el('p', { role: 'status' }), list = el('ul')
+    let asked = 0
+    const size = (n: number) => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`
+    const act = (what: 'open' | 'show' | 'phone', id: string) => void this.host.api.file(what, id).then((text) => { if (text) this.host.notice(text) })
+    const look = async (query: FileQuery) => {
+      const turn = ++asked
+      said.textContent = 'Looking…'
+      const found = await this.host.api.findFiles(query).catch(() => [])
+      if (turn !== asked) return
+      said.textContent = found.length ? `${found.length}${found.length === 40 ? ' or more' : ''} found` : 'Nothing found. Try fewer words, or another age.'
+      list.replaceChildren(...found.map((f) => item(f.name, `${f.folder}, ${moment(f.at)}${f.size ? `, ${size(f.size)}` : ''}`, button('Open', () => act('open', f.id), 'main'), button('Show', () => act('show', f.id)), ...(f.size ? [button('To iPhone', () => act('phone', f.id))] : []))))
+    }
+    const go = () => {
+      const typed = words.value.trim(), read = readFind(typed) ?? readFind(`find ${typed}`)
+      void look({ words: typed, ...(kind.value ? { kind: kind.value as (typeof FILE_KINDS)[number] } : {}), ...(days.value ? { days: Number(days.value) } : {}), ...(read && !kind.value && !days.value ? read : {}) })
+    }
+    body.append(el('form', { onsubmit: (event) => { event.preventDefault(); go() } }, words, kind, days, el('button', { type: 'submit', className: 'main' }, 'Find')), said, list, el('p', {}, 'He looks in Desktop, Documents, Downloads, Pictures, Videos and Music. Only names, sizes and dates, never what is inside.'))
+    if (detail) { try { const q = JSON.parse(detail) as FileQuery; words.value = q.words; kind.value = q.kind ?? ''; days.value = String(q.days ?? ''); void look(q) } catch { /* Then the user types. */ } } else words.focus()
+    return () => {}
+  }
+
+  /** The last seven days beside the seven before. */
+  private report(body: HTMLElement): (d: Snapshot) => void {
+    const tiles = el('div', { className: 'tiles' }), days = el('div', { className: 'week' }), apps = el('ul'), done = el('ul')
+    body.append(el('div', { className: 'bar' }, button('Read it to me', () => this.host.act('week'), 'main')), tiles, el('h3', {}, 'Day by day'), days, el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'Most used'), apps), el('div', {}, el('h3', {}, 'Finished tasks'), done)))
+    return (d) => {
+      const w = week({ now: Date.now(), todos: d.todos, habits: d.habits, focus: d.focusLog, usage: d.usage })
+      const tile = (label: string, value: string, small: string) => el('div', {}, el('small', {}, label), el('strong', {}, value), el('small', {}, small || 'The first week'))
+      tiles.replaceChildren(tile('Screen time', w.screen[0] >= 60 ? short(w.screen[0]) : 'Not counted', w.screen[0] >= 60 ? compared(w.screen) : 'Switch it on in the Screen time tab'), tile('Finished tasks', String(w.tasks[0]), compared(w.tasks)), tile('Habits kept', w.habits[0] === null ? 'None yet' : `${w.habits[0]}%`, w.habits[0] === null ? 'Add one in the Tasks tab' : w.habits[1] === null ? '' : `${w.habits[1]}% the week before`), tile('Focus', short(w.focus[0] * 60), compared(w.focus)))
+      const most = Math.max(3600, ...w.days.map((x) => x.screen))
+      days.replaceChildren(...w.days.map((x) => { const name = new Date(`${x.key}T12:00:00`).toLocaleDateString(document.documentElement.lang || 'en', { weekday: 'short' }), bar = el('i'); bar.style.height = `${Math.max(2, 100 * x.screen / most)}%`; return el('div', { title: `${name}: ${short(x.screen)}` }, el('span', {}, bar), el('b', { translate: false }, name), el('small', { translate: false }, x.screen >= 60 ? short(x.screen) : '–'), el('small', {}, `${x.tasks} ${x.tasks === 1 ? 'task' : 'tasks'}`)) }))
+      apps.replaceChildren(...(w.top.length ? w.top.map((a) => item(a.app, short(a.seconds))) : [empty('Nothing counted yet.')]))
+      done.replaceChildren(...(w.finished.length ? w.finished.toReversed().map((t) => item(t, '')) : [empty('No finished tasks this week.')]))
+    }
   }
 
   private tasks(body: HTMLElement, detail: string): (d: Snapshot) => void {
@@ -410,9 +513,44 @@ export class Views {
       if (!called || !lines.length) { this.host.notice('A shortcut needs a phrase or a name, and at least one step.'); return }
       void this.change({ do: 'workflow.save', name: called, steps: lines, say: phrases, ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
     } }, el('div', { className: 'bar ideas' }, ...IDEAS.map((i) => button(i.name, () => { edit(undefined, i.name, i.steps, undefined, [i.name.toLowerCase()]); steps.focus() }))), say, name, steps, pick, el('div', { className: 'bar' }, when, time), el('p', {}, 'Or just tell him: “When I say good night, set the volume to 10 and pause the music.” Clear commands work without a key. Anything else uses your AI key each time.'), el('div', { className: 'bar' }, save, cancel))))
-    return (d) => list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.say?.length ? `When you say ${w.say.map((p) => `“${p}”`).join(' or ')}. ` : ''}${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
+    const rules = this.rules()
+    body.append(rules.box)
+    return (d) => { rules.draw(d); list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.say?.length ? `When you say ${w.say.map((p) => `“${p}”`).join(' or ')}. ` : ''}${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
       button('Run', () => this.host.ask(`Run ${w.name}`), 'main'),
-      button('Edit', () => edit(w.id, w.name, w.steps, w.schedule, w.say)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No shortcuts yet.')]))
+      button('Edit', () => edit(w.id, w.name, w.steps, w.schedule, w.say)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No shortcuts yet.')])) }
+  }
+
+  /** Says why this computer is slow, with a button for everything that can be done about it. */
+  private doctor(detail: string): HTMLElement | null {
+    const list = el('ul', { className: 'doctor' }), said = el('p', { role: 'status' })
+    const show = (found: Finding[]) => list.replaceChildren(...(found.length ? found.map((f) => {
+      const row = fixed(f.title, f.text, ...(f.process ? [twice('Close', () => { said.textContent = 'Closing…'; void this.host.api.closeProgram(f.process!).then((text) => { said.textContent = text; window.setTimeout(() => void look(), 2500) }) }, f.title)] : []), ...(f.link ? [button('Open Windows settings', () => this.host.api.windowsSettings(f.link!))] : []))
+      row.className = f.level
+      return row
+    }) : [empty('That could not be measured.')]))
+    const look = async () => { go.disabled = true; list.replaceChildren(empty('Examining this computer…')); show(await this.host.api.doctor()); go.disabled = false }
+    const go = button('Why is it slow?', () => void look(), 'main')
+    if (detail === 'look') void look()
+    else if (detail) { try { show(JSON.parse(detail) as Finding[]) } catch { /* The button is there. */ } }
+    return el('div', { className: 'examine' }, el('div', { className: 'bar' }, go, el('small', {}, 'Measures for a few seconds what keeps this computer busy.')), list, said)
+  }
+
+  /** Rules that run by themselves. */
+  private rules(): { box: HTMLElement; draw: (d: Snapshot) => void } {
+    const when = choose('When', { open: 'I open', close: 'I close', battery: 'the battery falls below', plug: 'I plug in the charger', unplug: 'I unplug the charger', time: 'it is, every day', weekdays: 'it is, on weekdays' })
+    const app = el('input', { type: 'text', maxLength: 80, placeholder: 'Minecraft', ariaLabel: 'Program' }), below = el('input', { type: 'number', min: '5', max: '95', value: '20', ariaLabel: 'Percent', hidden: true }), at = el('input', { type: 'time', value: '21:00', ariaLabel: 'Time', hidden: true })
+    when.onchange = () => { app.hidden = !/open|close/.test(when.value); below.hidden = when.value !== 'battery'; at.hidden = !/time|weekdays/.test(when.value) }
+    const then = choose('Then', { do: 'do this', say: 'say this', phone: 'tell me on my iPhone' })
+    const text = el('input', { type: 'text', maxLength: 300, placeholder: 'turn on quiet mode for 1 hour', ariaLabel: 'What to do' })
+    const list = el('ul')
+    const form = el('form', { className: 'rule', onsubmit: (event) => {
+      event.preventDefault()
+      const w = when.value, what: Rule['when'] = w === 'open' || w === 'close' ? { kind: w, app: app.value.trim() } : w === 'battery' ? { kind: 'battery', below: Number(below.value) } : w === 'plug' || w === 'unplug' ? { kind: 'power', plugged: w === 'plug' } : { kind: 'time', at: at.value, weekdays: w === 'weekdays' }
+      if (('app' in what && what.app.length < 2) || text.value.trim().length < 2) { this.host.notice('Fill in the program and what should happen.'); return }
+      void this.change({ do: 'rule.save', rule: { when: what, then: { kind: then.value as 'do', text: text.value.trim() } } }).then((ok) => { if (ok) { text.value = ''; app.value = '' } })
+    } }, el('span', {}, 'When'), when, app, below, at, then, text, el('button', { type: 'submit', className: 'main' }, 'Add rule'))
+    const box = el('div', {}, el('h3', {}, 'Automatic rules'), el('p', {}, 'They run by themselves. Or just say it: “When I open Minecraft, turn on quiet mode for 1 hour”.'), form, list)
+    return { box, draw: (d) => list.replaceChildren(...(d.rules.length ? d.rules.map((r) => { const row = item(sayWhen(r.when), sayThen(r.then), button(r.off ? 'Switch on' : 'Switch off', () => { const { off, ...rest } = r; void this.change({ do: 'rule.save', rule: off ? rest : { ...rest, off: true } }) }), twice('Delete', () => void this.change({ do: 'rule.delete', id: r.id }), `Delete ${sayWhen(r.when)}`)); row.className = r.off ? 'done' : ''; return row }) : [empty('No rules yet.')])) }
   }
 
   /** What the user copied. It never leaves this computer, and no AI sees it. */
@@ -449,7 +587,9 @@ export class Views {
     return (d) => list.replaceChildren(...d.feed.map((f) => { const row = fixed(f.title, f.sub, button('Open', () => this.host.act(f.act))); row.className = f.tone; row.prepend(svg(icon(f.icon))); return row }))
   }
 
-  private system(body: HTMLElement): (d: Snapshot) => void {
+  private system(body: HTMLElement, detail: string): (d: Snapshot) => void {
+    const doctor = this.doctor(detail)
+    if (doctor) body.append(doctor)
     const list = el('ul')
     const state = el('p')
     const graphs = el('div', { className: 'graphs' })

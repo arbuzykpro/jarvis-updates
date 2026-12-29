@@ -204,6 +204,7 @@ function onEvent(event: AppEvent): void {
       break
     case 'alert': chime('alert'); break
     case 'clips': show('clips', event.search); break
+    case 'open-view': show(event.view === 'doctor' ? 'system' : event.view, event.detail); break
     case 'clips-changed': if (views.current === 'clips') void views.refresh(); break
     case 'watching': watch.update(event.state); break
     case 'watched': void watch.draw(event.jpeg); break
@@ -317,7 +318,7 @@ function hideSubtitles(delay: number): void {
 }
 let noticeTimer = 0
 interface Action { label: string; run: () => void }
-const ACTIONS = { settings: { label: 'Settings', run: () => void openSettings('keys') }, restart: { label: 'Restart now', run: () => api.installUpdate() }, programs: { label: 'Show', run: () => show('system') } } satisfies Record<string, Action>
+const ACTIONS = { settings: { label: 'Settings', run: () => void openSettings('keys') }, restart: { label: 'Restart now', run: () => api.installUpdate() }, programs: { label: 'Show', run: () => show('system') }, report: { label: 'Show', run: () => show('report') } } satisfies Record<string, Action>
 let noticeAction: Action = ACTIONS.settings
 function notice(text: string, action: boolean | keyof typeof ACTIONS | Action = false, sticky = false): void {
   const box = $('notice')
@@ -385,7 +386,7 @@ function onHud(act: string): void {
   else if (kind === 'focus') api.focus()
   else if (kind === 'quiet') { if (hud.quiet) api.quiet(null); else askQuiet((minutes) => api.quiet(minutes)) }
   else if (kind === 'mute') void api.updateSettings({ muted: !data.settings.muted }).then(({ settings }) => notice(settings.muted ? `I'm muted, ${settings.address}. Reminders still appear on the screen.` : `I'm listening again, ${settings.address}.`))
-  else if (kind === 'briefing' || kind === 'weather' || kind === 'review') { player.stop(); void setMic('off', true); setMood('thinking'); api.tell(kind) }
+  else if (kind === 'briefing' || kind === 'weather' || kind === 'review' || kind === 'week') { player.stop(); void setMic('off', true); setMood('thinking'); api.tell(kind) }
 }
 
 /** Settings need the full window. */

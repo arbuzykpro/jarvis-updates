@@ -77,6 +77,12 @@ export class SettingsPanel {
     input.dataset.check = key
     return row(label, input, hint)
   }
+  /** Who answers while the chosen AI has reached its limit. */
+  private spare(): HTMLElement {
+    const select = el('select', { onchange: () => void this.change({ spare: select.value as 'off' | 'free' | 'all' }) }, el('option', { value: 'free' }, 'A free one (Gemini or Groq)'), el('option', { value: 'all' }, 'Any AI with a key'), el('option', { value: 'off' }, 'Nobody, just wait'))
+    select.value = this.state().settings.spare
+    return row('When the AI reaches its limit, who helps out?', select, 'Your question then goes to that service instead. Claude and OpenAI may cost money.')
+  }
   private language(): HTMLElement {
     const select = el('select', { translate: false, onchange: () => void this.change({ language: select.value as UiLanguage }) }, ...UI_LANGUAGES.map((l) => el('option', { value: l }, UI_NAMES[l])))
     select.dataset.pick = 'language'
@@ -391,6 +397,7 @@ export class SettingsPanel {
       this.check('dailyBriefing', 'Daily briefing', 'Spoken once a day, when you first start JARVIS or unlock the computer. It needs no AI key.'),
       this.check('screen', 'May look at the screen', 'When you ask about your screen, he watches it live for a few minutes. Your chosen AI gets pictures only when you ask, or while he waits for something you named. Nothing is stored. Your paired iPhone can show this screen live too.'),
       ...(this.state().platform === 'win32' ? [this.check('control', 'May control the computer', 'He can use the windows of other programs for you: click, type and press keys. What such a window shows then goes to your chosen AI. He asks before he sends, deletes or presses Enter, and never types into a terminal.')] : []),
+      this.spare(),
       ...(this.state().platform === 'win32' ? [this.check('guard', 'Warn me when memory runs short', 'He says which programs use the most, and you can close them there.')] : []),
       this.check('clips', 'Remember what I copy', 'Kept for 7 days, encrypted, on this computer only. No AI sees it. Passwords and codes are left out when he recognises them. Switching this off deletes the list.'),
       this.check('subtitles', 'Subtitles'), this.slide('animationIntensity', 'Animation intensity', 1.5),

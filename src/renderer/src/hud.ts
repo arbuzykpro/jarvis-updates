@@ -7,14 +7,14 @@ import type { Mark, Place, Wall } from './light'
 /** The window size at which everything has its natural size. Larger and smaller windows scale it. */
 const WIDTH = 1240
 const HEIGHT = 700
-const AGENTS: Record<string, string> = { coding: 'Coding', research: 'Research', memory: 'Memory', browser: 'Browser', task: 'Tasks', system: 'System' }
+const AGENTS: Record<string, string> = { coding: 'Coding', team: 'Team', research: 'Research', memory: 'Memory', browser: 'Browser', task: 'Tasks', system: 'System' }
 
 /** Clicking a part of the interface sends its data-act to main.ts, for example "view:tasks" or "settings:keys". */
 const button = (act: string, attributes: string, inner: string) => `<button type="button" data-act="${act}" ${attributes}>${inner}</button>`
 const NAV: [string, string, string][] = [
   ['audio-lines', 'Home', 'view:home'], ['list-checks', 'Tasks', 'view:tasks'], ['calendar', 'Calendar', 'view:calendar'], ['message-square', 'Conversations', 'view:talks'],
-  ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['scan-text', 'Documents', 'view:documents'], ['languages', 'Interpreter', 'view:interpreter'], ['bot', 'Agents', 'view:agents'], ['workflow', 'Shortcuts', 'view:workflows'], ['wrench', 'Tools', 'view:tools'],
-  ['map', 'Map', 'view:map'], ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['hourglass', 'Screen time', 'view:time'], ['clipboard-list', 'Clipboard', 'view:clips'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
+  ['brain', 'Memory', 'view:memory'], ['file-text', 'Notes', 'view:notes'], ['scan-text', 'Documents', 'view:documents'], ['languages', 'Interpreter', 'view:interpreter'], ['bot', 'Agents', 'view:agents'], ['images', 'Projects', 'view:projects'], ['folder-search', 'Files', 'view:files'], ['workflow', 'Shortcuts', 'view:workflows'], ['wrench', 'Tools', 'view:tools'],
+  ['map', 'Map', 'view:map'], ['cloud-sun', 'Weather', 'view:weather'], ['bell', 'Alerts', 'view:alerts'], ['hourglass', 'Screen time', 'view:time'], ['chart-column', 'Weekly report', 'view:report'], ['clipboard-list', 'Clipboard', 'view:clips'], ['cpu', 'This computer', 'view:system'], ['sparkle', 'AI and voice', 'view:core'], ['settings', 'Settings', 'settings:']
 ]
 const WINDOW = [['mute', 'mic', 'Mute (Ctrl+M)'], ['window:mini', 'picture-in-picture-2', 'Small orb'], ['window:minimize', 'minus', 'Minimise'], ['fullscreen', 'maximize', 'Full screen (F11)'], ['window:close', 'x', 'Hide to the tray']] as const
 const CHIPS = [['briefing', 'Brief me'], ['focus', 'Start focus'], ['quiet', 'Quiet mode'], ['type', 'Type to me'], ['view:tasks:new', 'New task'], ['view:calendar:new', 'New reminder']] as const

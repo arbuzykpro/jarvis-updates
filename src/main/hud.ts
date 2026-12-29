@@ -22,7 +22,7 @@ import type { ToolBox } from './toolbox'
 import { fetchWeather } from './tools/get_weather'
 import type { Updates } from './updates'
 
-interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; quiet: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; settings: () => Settings; ownVoice: () => boolean; visible: () => boolean; emit: (event: AppEvent) => void }
+interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; quiet: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; projects: () => Snapshot['projects']; standIn: () => string | null; settings: () => Settings; ownVoice: () => boolean; visible: () => boolean; emit: (event: AppEvent) => void }
 
 const WEATHER_EVERY = 20 * 60_000
 const WEATHER_RETRY = 60_000

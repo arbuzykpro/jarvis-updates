@@ -3,7 +3,7 @@ import { defineTool } from '../toolbox'
 
 export default defineTool({
   name: 'web_search',
-  description: 'Search the whole internet, for anything current: shops, prices, products, reviews, opening hours. read_page can open what it finds.',
+  description: 'Search the internet: shops, prices, reviews, anything current. read_page opens what it finds.',
   input: z.object({ query: z.string().min(2).max(300) }),
   limit: 7000,
   async run({ query }, { host, signal, pages }) {

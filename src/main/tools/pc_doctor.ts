@@ -4,7 +4,7 @@ import { defineTool } from '../toolbox'
 
 export default defineTool({
   name: 'pc_doctor',
-  description: 'Find out why the computer is slow, and offer to fix it with buttons on the screen.',
+  description: 'Find out why the computer is slow, and show what helps.',
   input: z.object({}),
   async run(_input, { host }) {
     if (!host?.doctor) throw new Error('That works on Windows only.')
