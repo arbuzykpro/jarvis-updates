@@ -47,6 +47,8 @@ export interface Host {
   findFiles?(query: FileQuery): Promise<FileHit[]>
   rules?: { all(): Rule[]; add(rule: Omit<Rule, 'id'>): string; remove(name: string): string }
   doctor?(): Promise<Finding[]>
+  /** The request came from the iPhone. */
+  phone?: true
   /** The apps the user has connected. */
   apps?: { list(): string[]; asks(app: string, action: AppAction): boolean; run(app: string, action: AppAction, ask: { text: string; to?: string; signal: AbortSignal }): Promise<{ said: string; items?: unknown; open?: string }> }
   /** Opens the gallery. Returns how many projects there are. */

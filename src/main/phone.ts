@@ -1,3 +1,4 @@
+import type { Shelf } from './shelf'
 import { randomBytes } from 'node:crypto'
 import { statfsSync } from 'node:fs'
 import http from 'node:http'
@@ -22,7 +23,7 @@ import { NeedsConfirmation, type Tool, type ToolContext } from './toolbox'
 export const PORT = 47821
 const FRESH_MS = 5 * 60_000
 /** Everything a phone may do here. Closing apps and power still need a yes on the phone. */
-const ALLOWED = ['open_app', 'close_app', 'volume', 'media', 'power', 'system_status', 'copy_text', 'open_website', 'minimize', 'screen_time']
+const ALLOWED = ['open_app', 'close_app', 'volume', 'media', 'power', 'system_status', 'copy_text', 'open_website', 'minimize', 'screen_time', 'find_files', 'automatic_rule', 'pc_doctor', 'connected_app', 'start_agent']
 
 const text = z.string().min(1).max(4000)
 const base = { id: z.string().regex(/^[\w-]{1,60}$/), text }
@@ -67,6 +68,10 @@ export interface PhoneOptions {
   mirror?: Pick<Mirror, 'accept' | 'drop'>
   /** What the user sends from here. */
   post?: Pick<PostBox, 'list' | 'done' | 'clear'>
+  /** Projects, agents, files, rules and connected apps. */
+  desk?: Shelf
+  /** What the tools find is shown on the iPhone, not in a window here. */
+  phoneHost?: ToolContext['host']
   /** News about this computer for the phone. */
   alerts?: Alerts
   /** Another port, for tests beside a running JARVIS. */
@@ -113,6 +118,7 @@ export class Phone {
     return this.status()
   }
   stop(): void {
+    this.o.desk?.close()
     this.server?.close()
     this.server?.closeAllConnections()
     this.o.mirror?.drop()
@@ -144,6 +150,7 @@ export class Phone {
   private async answer(q: http.IncomingMessage, r: http.ServerResponse): Promise<void> {
     const end = (code: number, body = '') => { r.writeHead(code, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); r.end(body) }
     // Web pages always name their origin, the app never does. Neither may anything outside the home or a private network ask.
+    if (this.key && this.o.desk && q.method === 'GET' && q.url?.startsWith('/play/') && isPrivate(q.socket.remoteAddress ?? '')) { this.o.desk.serve(q, r); return }
     if (!this.key || q.method !== 'POST' || q.url !== '/jarvis' || q.headers.origin || !isPrivate(q.socket.remoteAddress ?? '')) { end(404); return }
     const parts: Buffer[] = []
     let size = 0
@@ -345,6 +352,7 @@ export class Phone {
       if (!this.o.settings().remote) throw new Error('The remote is switched off. On the computer, open JARVIS, then Settings, iPhone, and switch on "Use my iPhone as a remote".')
       return { result: await this.o.remote.handle(input.input) }
     }
+    if (input.name === 'desk' && this.o.desk) return { result: await this.o.desk.handle(input.input) }
     if (/^file_(?:put|get|done)$/.test(String(input.name)) && this.o.files) {
       if (!this.o.enabled('send_file')) throw new Error('Sending files is switched off in JARVIS on the computer, under Tools.')
       return { result: await this.o.files.handle(String(input.name), input.input) }
@@ -364,7 +372,7 @@ export class Phone {
   }
   /** Things that belong to a conversation here, such as pages the user named, are not offered to the phone. */
   private context(): ToolContext {
-    return { ...this.o.context, signal: AbortSignal.timeout(20_000), pending: { take: () => null, drop: () => false }, pages: { allow: () => {}, has: () => false } }
+    return { ...this.o.context, ...(this.o.phoneHost ? { host: this.o.phoneHost } : {}), signal: AbortSignal.timeout(20_000), pending: { take: () => null, drop: () => false }, pages: { allow: () => {}, has: () => false } }
   }
 
   /** Both sides now have the same memories, notes, tasks, reminders and routines. */

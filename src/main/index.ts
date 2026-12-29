@@ -9,6 +9,7 @@ import { FILE_KINDS, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSett
 import { Agents, aloud, ROLES } from './agents'
 import { APP_IDS, appOf } from '../shared/apps'
 import { Connections } from './connect'
+import { Shelf } from './shelf'
 import { diagnose, vitals } from './doctor'
 import { Finder, RUNS } from './finder'
 import { limits, pickAi, type LimitLog } from './limits'
@@ -281,6 +282,21 @@ function start(): void {
   const finder = new Finder(() => !app.isPackaged && process.env.JARVIS_TEST_USER_DATA ? [join(dir, 'files')] : folders())
   const power = async () => { const b = await battery(); return typeof b === 'object' && b.percent > 0 ? b : null }
   const examine = async () => diagnose(await vitals(await hud.health(), powerMonitor.isOnBatteryPower() ? (await power())?.percent ?? null : null))
+  const undoProject = (project: string): string | null => {
+    if (agents.list().some((a) => a.status === 'working' && a.folder === project)) return 'The agent is still working on that project.'
+    try {
+      workshop.undo(project)
+      const page = workshop.place(project, true), folder = workshop.place(project, false)
+      if (page && folder) void tryPage(page, folder, new AbortController().signal, true).then(({ pictures }) => { if (pictures[0]) { workshop.setCover(project, pictures[0]); data.revision++; void hud.tick(false) } })
+      return null
+    } catch (error) { return (error as Error).message }
+  }
+  const tryApp = async (id: string): Promise<string> => { const app = appOf(id)!; if (!app.actions.includes('read')) return `Try it: “${app.example}”.`; try { return (await connections.run(id, 'read', { text: '', signal: AbortSignal.timeout(20_000) })).said } catch (error) { return `${(error as Error).message}.` } }
+  const toPhone = async (id: string): Promise<string> => {
+    const path = finder.path(id)
+    if (!path || !existsSync(path)) return 'That file is no longer there.'
+    try { const [file] = await exchange.offer([path]); emit({ type: 'phone' }); return `${file!.name} will go to your iPhone as soon as JARVIS is open there.` } catch (error) { return (error as Error).message }
+  }
   const openView = (view: 'files' | 'doctor' | 'report' | 'projects', detail = '') => { show(); emit({ type: 'open-view', view, detail }) }
   // The tests send every request to their own computer.
   const testing = process.env.JARVIS_TEST_API_URL
@@ -445,7 +461,17 @@ function start(): void {
   })
   const phoneFile = new JsonFile<{ key?: string }>(join(dir, 'phone.json'), {})
   let phoneTalk = new AbortController()
+  const shelf = new Shelf({
+    enabled: (tool) => toolOn(settings(), tool),
+    all: () => ({ projects: workshop.gallery(), agents: agents.list(), rules: data.rules.get(), apps: connections.list(), limits: limits.rows(), focus: data.focusLog.get(), usage: settings().screenTime ? screenTime.usage : null }),
+    cover: (name) => workshop.coverOf(name), folder: (name) => workshop.place(name, false), page: (name) => workshop.place(name, true), undo: (name) => undoProject(name),
+    build: (agent, task) => context.host.agent(agent, task),
+    files: (query) => finder.find(query), file: (id) => toPhone(id),
+    saveRule: (rule) => data.saveRule(rule), deleteRule: (id) => data.rules.update((all) => all.filter((r) => r.id !== id)), doctor: examine,
+    connect: (id, fields) => connections.connect(id, fields), disconnect: (id) => connections.disconnect(id), tryApp
+  })
   const phone = new Phone({
+    desk: shelf, phoneHost: { ...context.host, phone: true, findFiles: (query) => finder.find(query), ...(isWindows ? { doctor: examine } : {}) },
     speak: async (line) => {
       if (!own.installed) throw new Error('The JARVIS voice is not on the computer yet. Download it there in Settings, under AI and voice.')
       if (line !== null) return own.speak(line, settings().ownVoice, AbortSignal.any([phoneTalk.signal, AbortSignal.timeout(20_000)]))
@@ -685,15 +711,7 @@ function start(): void {
       if (name === 'see_screen' || name === 'watch_screen') update({ screen: on })
       else if (CONTROL_TOOLS.includes(name)) update({ control: on })
       else if (name !== 'confirm_action' && allTools.some((t) => t.name === name)) update({ disabledTools: [...settings().disabledTools.filter((n) => n !== name), ...(on ? [] : [name])] })
-    }, () => screenTime.clear(), (project) => {
-      if (agents.list().some((a) => a.status === 'working' && a.folder === project)) return 'The agent is still working on that project.'
-      try {
-        workshop.undo(project)
-        const page = workshop.place(project, true), folder = workshop.place(project, false)
-        if (page && folder) void tryPage(page, folder, new AbortController().signal, true).then(({ pictures }) => { if (pictures[0]) { workshop.setCover(project, pictures[0]); data.revision++; void hud.tick(false) } })
-        return null
-      } catch (error) { return (error as Error).message }
-    })
+    }, () => screenTime.clear(), undoProject)
     void hud.tick(false)
     return { snapshot: hud.snapshot(), error }
   })
@@ -724,7 +742,7 @@ function start(): void {
     if (!path || !existsSync(path)) return 'That file is no longer there.'
     if (action === 'phone') {
       if (!phone.status().on) return 'No iPhone is paired yet. You can do that in Settings, under iPhone.'
-      try { const [file] = await exchange.offer([path]); emit({ type: 'phone' }); return `${file!.name} will go to your iPhone as soon as JARVIS is open there.` } catch (error) { return (error as Error).message }
+      return toPhone(id)
     }
     // A program is never started from a list of search results.
     if (action === 'show' || RUNS.test(path)) { shell.showItemInFolder(path); return '' }
@@ -815,7 +833,7 @@ function start(): void {
   handle('app:connect', z.object({ id: appId, fields: z.record(z.string().max(30), z.string().max(2000)) }), async ({ id, fields }) => { const wrong = await connections.connect(id, fields); void hud.tick(false); return wrong })
   handle('app:disconnect', appId, (id) => { connections.disconnect(id); void hud.tick(false) })
   on('app:help', appId, (id) => shell.openExternal(appOf(id)!.help))
-  handle('app:try', appId, async (id) => { const app = appOf(id)!; if (!app.actions.includes('read')) return `Try it: “${app.example}”.`; try { return (await connections.run(id, 'read', { text: '', signal: AbortSignal.timeout(25_000) })).said } catch (error) { return `${(error as Error).message}.` } })
+  handle('app:try', appId, tryApp)
   on('link:open', z.enum(Object.keys(LINKS) as [keyof typeof LINKS]), (link) => shell.openExternal(LINKS[link]))
   on('watch:stop', nothing, () => eye.stop())
   on('window:action', z.enum(['minimize', 'close', 'fullscreen', 'mini']), (action) => {
