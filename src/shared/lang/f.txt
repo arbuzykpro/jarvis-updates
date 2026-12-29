@@ -284,3 +284,12 @@ The notice is sent.|Сповіщення надіслано.|Der Hinweis ist ges
 {} is on.|{} увімкнено.|{} ist an.|{} está encendido.
 {} is off.|{} вимкнено.|{} ist aus.|{} está apagado.
 Everything is off.|Усе вимкнено.|Alles ist aus.|Todo está apagado.
+It is in the Recycle Bin.|Це в Кошику.|Es ist im Papierkorb.|Está en la Papelera de reciclaje.
+You can still get it back there.|Звідти його ще можна повернути.|Dort kannst du es noch zurückholen.|Allí todavía puedes recuperarlo.
+Windows could not move it to the Recycle Bin.|Windows не вдалося перемістити це в Кошик.|Windows konnte es nicht in den Papierkorb verschieben.|Windows no pudo moverlo a la Papelera de reciclaje.
+A file in it may still be open.|Можливо, якийсь файл із нього ще відкритий.|Vielleicht ist eine Datei darin noch offen.|Puede que algún archivo siga abierto.
+{} is in the Recycle Bin.|{} у Кошику.|{} ist im Papierkorb.|{} está en la Papelera de reciclaje.
+There is no project called {}|Немає проєкту з назвою {}|Es gibt kein Projekt namens {}|No hay ningún proyecto llamado {}
+Move the project “{}” to the Recycle Bin|Перемістити проєкт «{}» до Кошика|Das Projekt „{}“ in den Papierkorb verschieben|Mover el proyecto «{}» a la Papelera de reciclaje
+Delete this project?|Видалити цей проєкт?|Dieses Projekt löschen?|¿Eliminar este proyecto?
+It goes to the Recycle Bin of your computer.|Він потрапить до Кошика вашого комп'ютера.|Es kommt in den Papierkorb deines Computers.|Irá a la Papelera de reciclaje de tu ordenador.

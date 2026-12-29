@@ -2,6 +2,10 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.18.1 (2026-12-29)
+
+- You can delete projects: press Delete twice under a project, or say "Delete the project Snake". It goes to the Recycle Bin, so you can still get it back. This works from the iPhone too.
+
 ## 1.18.0 (2026-12-29)
 
 - **Connect apps:** a new tab links 24 apps, such as Gmail, calendars, YouTube, Spotify, Todoist, Notion, Discord, Telegram, Steam and Home Assistant. Each one shows the steps to get its key. I ask before I send anything.

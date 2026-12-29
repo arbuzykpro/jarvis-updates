@@ -33,6 +33,8 @@ export class Workshop {
   projects(most = 15): string[] {
     try { return readdirSync(this.root, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => ({ name: d.name, at: statSync(join(this.root, d.name)).mtimeMs })).sort((a, b) => b.at - a.at).map((d) => d.name).slice(0, most) } catch { return [] }
   }
+  /** The real name of a project, however it was said. */
+  called(name: string): string | null { const q = name.trim().toLowerCase(), all = this.projects(500); return all.find((p) => p.toLowerCase() === q) ?? null }
   private files(folder: string): { path: string; size: number }[] {
     const base = join(this.root, folder), out: { path: string; size: number }[] = []
     const walk = (at: string, depth: number) => {

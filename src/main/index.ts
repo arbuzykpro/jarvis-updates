@@ -282,6 +282,16 @@ function start(): void {
   const finder = new Finder(() => !app.isPackaged && process.env.JARVIS_TEST_USER_DATA ? [join(dir, 'files')] : folders())
   const power = async () => { const b = await battery(); return typeof b === 'object' && b.percent > 0 ? b : null }
   const examine = async () => diagnose(await vitals(await hud.health(), powerMonitor.isOnBatteryPower() ? (await power())?.percent ?? null : null))
+  /** Into the Recycle Bin, so that it can still be brought back. */
+  const deleteProject = async (project: string): Promise<string | null> => {
+    if (agents.list().some((a) => a.status === 'working' && a.folder === project)) return 'The agent is still working on that project.'
+    const folder = workshop.place(project, false)
+    if (!folder) return 'That project is no longer in its folder.'
+    try { await shell.trashItem(folder) } catch { return 'Windows could not move it to the Recycle Bin. A file in it may still be open.' }
+    data.revision++
+    void hud.tick(false)
+    return null
+  }
   const undoProject = (project: string): string | null => {
     if (agents.list().some((a) => a.status === 'working' && a.folder === project)) return 'The agent is still working on that project.'
     try {
@@ -321,6 +331,7 @@ function start(): void {
       search: (query: string, signal: AbortSignal) => { const { ai, key } = aiKey(); return searchWeb(ai, key, query, signal) },
       findFiles: async (query: FileQuery) => { const found = await finder.find(query); openView('files', JSON.stringify(query)); return found },
       apps: connections,
+      bin: { find: (name: string) => workshop.called(name), remove: (project: string) => deleteProject(project) },
       projects: () => { openView('projects'); return workshop.gallery().length },
       rules: {
         all: () => data.rules.get(),
@@ -464,7 +475,7 @@ function start(): void {
   const shelf = new Shelf({
     enabled: (tool) => toolOn(settings(), tool),
     all: () => ({ projects: workshop.gallery(), agents: agents.list(), rules: data.rules.get(), apps: connections.list(), limits: limits.rows(), focus: data.focusLog.get(), usage: settings().screenTime ? screenTime.usage : null }),
-    cover: (name) => workshop.coverOf(name), folder: (name) => workshop.place(name, false), page: (name) => workshop.place(name, true), undo: (name) => undoProject(name),
+    cover: (name) => workshop.coverOf(name), folder: (name) => workshop.place(name, false), page: (name) => workshop.place(name, true), undo: (name) => undoProject(name), remove: deleteProject,
     build: (agent, task) => context.host.agent(agent, task),
     files: (query) => finder.find(query), file: (id) => toPhone(id),
     saveRule: (rule) => data.saveRule(rule), deleteRule: (id) => data.rules.update((all) => all.filter((r) => r.id !== id)), doctor: examine,
@@ -705,8 +716,8 @@ function start(): void {
     return process.platform !== 'win32' || systemPreferences.getMediaAccessStatus('microphone') !== 'denied'
   })
   handle('snapshot', nothing, () => hud.snapshot())
-  handle('change', changeSchema, (change) => {
-    const error = applyChange(change, data, agents, (name, on) => {
+  handle('change', changeSchema, async (change) => {
+    const error = change.do === 'project.delete' ? await deleteProject(change.id) : applyChange(change, data, agents, (name, on) => {
       // Confirming is part of the safety of the other tools, so it stays.
       if (name === 'see_screen' || name === 'watch_screen') update({ screen: on })
       else if (CONTROL_TOOLS.includes(name)) update({ control: on })

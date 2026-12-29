@@ -53,6 +53,8 @@ export interface Host {
   apps?: { list(): string[]; asks(app: string, action: AppAction): boolean; run(app: string, action: AppAction, ask: { text: string; to?: string; signal: AbortSignal }): Promise<{ said: string; items?: unknown; open?: string }> }
   /** Opens the gallery. Returns how many projects there are. */
   projects?(): number
+  /** Projects that go to the Recycle Bin. Remove says why it did not work. */
+  bin?: { find(name: string): string | null; remove(project: string): Promise<string | null> }
   /** Asks the chosen AI about the open document. */
   document?(question: string, signal: AbortSignal): Promise<unknown>
   /** Flies to these stops between the universe and a quark. */

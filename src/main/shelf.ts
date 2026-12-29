@@ -13,7 +13,7 @@ import type { UsageLog } from '../shared/usage'
 const name = z.string().min(1).max(60)
 const ask = z.discriminatedUnion('do', [
   z.object({ do: z.literal('all') }),
-  z.object({ do: z.literal('cover'), name }), z.object({ do: z.literal('play'), name }), z.object({ do: z.literal('undo'), name }),
+  z.object({ do: z.literal('cover'), name }), z.object({ do: z.literal('play'), name }), z.object({ do: z.literal('undo'), name }), z.object({ do: z.literal('delete'), name }),
   z.object({ do: z.literal('build'), agent: z.enum(['coding', 'team', 'research']), task: z.string().trim().min(1).max(4000) }),
   z.object({ do: z.literal('files'), query: z.object({ words: z.string().max(100), kind: z.enum(FILE_KINDS).optional(), days: z.number().int().min(1).max(3650).optional() }) }),
   z.object({ do: z.literal('file'), id: z.string().max(60) }),
@@ -28,6 +28,7 @@ export interface ShelfParts {
   folder: (name: string) => string | null
   page: (name: string) => string | null
   undo: (name: string) => string | null
+  remove: (name: string) => Promise<string | null>
   build: (agent: string, task: string) => string
   files: (query: FileQuery) => Promise<FileHit[]>
   file: (id: string) => Promise<string>
@@ -63,6 +64,7 @@ export class Shelf {
         return { path: `/play/${token}/${page}` }
       }
       case 'undo': return this.fail(this.o.undo(a.name))
+      case 'delete': return this.fail(await this.o.remove(a.name))
       case 'build': this.may('start_agent'); return { said: this.o.build(a.agent, a.task) }
       case 'files': this.may('find_files'); return this.o.files(a.query)
       case 'file': this.may('find_files'); this.may('send_file'); return { said: await this.o.file(a.id) }

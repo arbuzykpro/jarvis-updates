@@ -240,7 +240,7 @@ export const changeSchema = z.discriminatedUnion('do', [
   z.object({ do: z.literal('agent.stop'), id }),
   z.object({ do: z.literal('rule.save'), rule: ruleSchema }),
   z.object({ do: z.literal('rule.delete'), id }),
-  z.object({ do: z.literal('project.undo'), id: z.string().min(1).max(60) }),
+  z.object({ do: z.literal('project.undo'), id: z.string().min(1).max(60) }), z.object({ do: z.literal('project.delete'), id: z.string().min(1).max(60) }),
   z.object({ do: z.literal('tool.set'), id, on: z.boolean() })
 ])
 export type Change = z.infer<typeof changeSchema>

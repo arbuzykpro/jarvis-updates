@@ -47,6 +47,8 @@ export function applyChange(c: Change, data: DataStore, agents: Pick<Agents, 'st
     case 'rule.save': return data.saveRule(c.rule)
     case 'rule.delete': data.rules.update(without(c.id)); break
     case 'project.undo': return undo(c.id)
+    // Carried out before it gets here, because Windows takes a moment.
+    case 'project.delete': break
     case 'tool.set': setTool(c.id, c.on); break
   }
   return null

@@ -45,7 +45,7 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Find my files:** "Find the PDF I downloaded yesterday". He looks at names, sizes and dates in Desktop, Documents, Downloads, Pictures, Videos and Music, never inside the files. Programs are only shown in their folder, not started.
 - **Weekly report:** the Weekly report tab, or "Weekly report". It compares screen time, tasks, habits and focus with the week before. On Sunday evening he says when it is ready.
 - **PC doctor** (Windows): "Why is my laptop slow?" measures for a few seconds and shows the causes with buttons that help.
-- **Projects:** the gallery of everything the agents built, with pictures. Open, Change, Undo and Folder are under each one. While an agent builds, the picture changes live, and you can tell it more, such as "make it blue".
+- **Projects:** the gallery of everything the agents built, with pictures. Open, Change, Undo, Folder and Delete are under each one. Delete asks first and moves the project to the Recycle Bin. You can also say "Delete the project Snake". While an agent builds, the picture changes live, and you can tell it more, such as "make it blue".
 - **Agent Team:** "Ask the agent team to make a page about electric bikes". One researches, one builds and one checks.
 - **Limits:** AI and voice shows how much of today's limits is left. When one is used up, another AI with a key helps out. Settings > General decides which: only free ones, any, or none.
 - **Voice shortcuts (routines):** say "When I say good night, set the volume to 10 and pause the music", or write one in the Shortcuts tab, where you find ready ideas and a list of steps. Say "what are my shortcuts" or "delete the shortcut good night". Clear steps run without a key.
