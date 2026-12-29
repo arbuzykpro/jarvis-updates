@@ -15,7 +15,7 @@ import { patience, checkAi } from './chat'
 import { DataStore } from './data'
 import { AppError, spokenError } from './errors'
 import { Exchange, MAX_FILE, type Outgoing } from './exchange'
-import { iconPath, personalityPath, readPersonality, registerScheme, serveFiles } from './files'
+import { iconPath, personalityPath, readPersonality, registerScheme, serveFiles, ffmpegPath } from './files'
 import { Focus } from './focus'
 import { greeting } from './greeting'
 import { HudSource } from './hud'
@@ -44,7 +44,8 @@ import { readYear } from '../shared/year'
 import { away, tailscaleApp } from './tailscale'
 import { plan } from './places'
 import { startReminders } from './reminders'
-import { mouse, ScreenCamera } from './camera'
+import { mouse, ScreenCamera, filmed } from './camera'
+import { ScreenVideo } from './video'
 import { Eye, Lookout, LOOKOUT_MS, LOOKOUT_SLOW_MS } from './eye'
 import { capture, captureForPhone, inFront } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
@@ -384,8 +385,9 @@ function start(): void {
       return null
     },
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
+    video: new ScreenVideo(ffmpegPath(), filmed),
     live: {
-      open: (light) => { const first = !eye.state.phone; eye.show(light); if (first) tellHere('Your iPhone is showing this screen live now.') },
+      alive: () => eye.alive(), open: (light, pictures) => { const first = !eye.state.phone; eye.show(light, pictures); if (first) tellHere('Your iPhone is showing this screen live now.') },
       next: (after, wait) => eye.next(after, wait), tune: (level) => eye.tune(level), close: () => eye.hide(), mouse,
       watch: () => { const earlier = eye.earlier(); if (eye.watch()) tellHere('JARVIS on your iPhone is watching this screen live.', 800); return earlier }
     },

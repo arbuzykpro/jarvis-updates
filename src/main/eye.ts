@@ -71,7 +71,7 @@ export class Eye {
   private held: Frame[] = []
   private seq = 0
   private view: View | null = null
-  private phone: { view: View } | null = null
+  private phone: { view: View | null } | null = null
   private jarvis = false
   private until: string | null = null
   private rest: NodeJS.Timeout | undefined
@@ -112,14 +112,17 @@ export class Eye {
   }
 
   /** The phone opens the live screen. Only this lets it look, so it cannot come back after it was stopped here. */
-  show(light: boolean): void {
+  show(light: boolean, pictures = true): void {
     const first = !this.phone
-    this.phone = { view: LEVELS[light ? START_LIGHT : START]! }
+    // Real video is filmed elsewhere.
+    this.phone = { view: pictures ? LEVELS[light ? START_LIGHT : START]! : null }
     this.awake()
     this.film(first)
   }
   /** Sends sharper or smaller pictures. */
   tune(level: number): void { if (this.phone) { this.phone = { view: LEVELS[level]! }; this.film(false) } }
+  /** The phone is still looking. False when that was stopped here. */
+  alive(): boolean { if (this.phone) this.awake(); return this.phone !== null }
   hide(): void {
     clearTimeout(this.gone)
     if (!this.phone) return

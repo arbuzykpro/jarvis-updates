@@ -7,6 +7,9 @@ import { mapFile } from './tiles'
 const root = () => (app.isPackaged ? process.resourcesPath : app.getAppPath())
 export const iconPath = () => (app.isPackaged ? join(root(), 'icon.png') : join(root(), 'build', 'icon.png'))
 
+/** The video tool. It is there only when it was put into `vendor/ffmpeg` before building. */
+export const ffmpegPath = () => join(root(), app.isPackaged ? 'ffmpeg' : join('vendor', 'ffmpeg'), 'ffmpeg.exe')
+
 /** The packaged app keeps an editable copy, because its own folder may be read-only. */
 export function personalityPath(): string {
   const original = join(root(), 'prompts', 'jarvis.md')

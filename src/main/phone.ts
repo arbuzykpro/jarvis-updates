@@ -8,6 +8,7 @@ import { LOG_KEY, mergeHabit } from '../shared/habits'
 import { nextDue } from '../shared/repeat'
 import { keyBytes, keyText, pairingCode, seal, sealBytes, unseal, type Pairing } from '../shared/seal'
 import { Pace } from './eye'
+import { TIERS, VideoPace, type Film, type ScreenVideo } from './video'
 import { applyOps, LISTS, type Lists, type Op } from '../shared/sync'
 import type { PhoneCode, PhoneStatus, Reminder, Settings } from '../shared/types'
 import type { Alerts } from './alerts'
@@ -51,7 +52,9 @@ export interface PhoneOptions {
   /** One picture of the screen, as a JPEG. Throws when the user has not allowed that. */
   screen: (quiet?: boolean) => Promise<Buffer>
   /** The screen as a live film. */
-  live?: { open(light: boolean): void; next(after: number, patience?: number): Promise<{ seq: number; jpeg: Buffer } | null>; tune?(level: number): void; close(): void; mouse(): { x: number; y: number }; /** Goes on watching for the JARVIS on the phone, and gives what was there before. */ watch(): Buffer[] }
+  live?: { open(light: boolean, pictures?: boolean): void; alive?(): boolean; next(after: number, patience?: number): Promise<{ seq: number; jpeg: Buffer } | null>; tune?(level: number): void; close(): void; mouse(): { x: number; y: number }; /** Goes on watching for the JARVIS on the phone, and gives what was there before. */ watch(): Buffer[] }
+  /** Films the live screen as real video, where this computer can. */
+  video?: Pick<ScreenVideo, 'ready' | 'start' | 'where'>
   /** Makes speech with the JARVIS voice. Null only wakes it up and drops what the phone no longer needs. */
   speak?: (text: string | null) => Promise<Uint8Array | null>
   /** Files between here and the phone. */
@@ -145,8 +148,8 @@ export class Phone {
     this.lastSeen = now
     if (first) this.o.connected()
     try {
-      const wish = message.op === 'tool' && message.input.name === 'live_screen' ? message.input.input as { action?: unknown; light?: unknown } | undefined : undefined
-      if (wish?.action === 'stream' && this.o.live) { this.mayLook(); await this.stream(key, message.id, wish.light === true, r); return }
+      const wish = message.op === 'tool' && message.input.name === 'live_screen' ? message.input.input as { action?: unknown; light?: unknown; video?: unknown } | undefined : undefined
+      if (wish?.action === 'stream' && this.o.live) { this.mayLook(); await this.stream(key, message.id, wish.light === true, wish.video === true, r); return }
       reply({ ok: true, result: await this.run(message.op, message.input) })
     } catch (error) {
       reply({ ok: false, error: error instanceof z.ZodError ? 'The computer did not understand that request.' : error instanceof Error ? error.message : 'That did not work.' })
@@ -161,14 +164,17 @@ export class Phone {
    * The live screen as one answer that goes on until somebody ends it, so no time is lost with asking.
    * Only a few pictures are ever on their way: the phone confirms each, and until then newer ones replace those not yet sent.
    */
-  private async stream(key: Uint8Array, id: string, light: boolean, r: http.ServerResponse): Promise<void> {
+  private async stream(key: Uint8Array, id: string, light: boolean, video: boolean, r: http.ServerResponse): Promise<void> {
     const live = this.o.live!
     const pace = new Pace(light)
     const away = new Map<number, number>()
     let gone = false
     let wake = () => {}
+    /** Takes over the confirmations while real video is sent. */
+    let confirmed: ((seq: number, sharp: boolean) => void) | null = null
     const mine = {
       arrived: (seq: number, sharp: boolean) => {
+        if (confirmed) { confirmed(seq, sharp); return }
         pace.sharp = sharp
         const at = away.get(seq)
         for (const one of away.keys()) if (one <= seq) away.delete(one)
@@ -180,7 +186,8 @@ export class Phone {
     }
     this.film?.end()
     this.film = mine
-    live.open(light)
+    const moving = video && this.o.video?.ready && live.alive ? this.o.video : null
+    live.open(light, !moving)
     r.on('close', mine.end)
     r.on('error', mine.end)
     r.socket?.setNoDelay(true)
@@ -197,6 +204,13 @@ export class Phone {
     }
     let after = 0
     try {
+      if (moving) {
+        const shown = await this.moving(moving, light, send, r, () => gone, (take) => { confirmed = take })
+        confirmed = null
+        if (gone) return
+        if (shown) throw new Error('The live screen was stopped on the computer.')
+        live.open(light)
+      }
       while (!gone) {
         if (away.size >= pace.room) {
           pace.blocked()
@@ -214,6 +228,66 @@ export class Phone {
       r.end()
       if (this.film === mine) { this.film = null; live.close() }
     }
+  }
+
+  /** Sends real video until somebody ends it. False when this computer cannot make any. */
+  private async moving(video: NonNullable<PhoneOptions['video']>, light: boolean, send: (type: number, seq: number, body: Uint8Array) => void, r: http.ServerResponse, gone: () => boolean, listen: (take: (seq: number, sharp: boolean) => void) => void): Promise<boolean> {
+    const pace = new VideoPace(light)
+    const away = new Map<number, number>()
+    let seq = 0
+    let film: Film | null = null
+    let busy = false
+    let lost = false
+    let over = false
+    /** After a picture was left out, the next ones make sense only from a whole one on. */
+    let whole = false
+    let where = await video.where()
+    /** The new film replaces the old one with its first picture, so there is no gap. */
+    const change = async (): Promise<boolean> => {
+      if (busy) return true
+      busy = true
+      const before = film
+      let mine = true
+      const next = await video.start(TIERS[pace.tier]!, where, (kind, data) => {
+        if (!mine) return
+        if (kind === 'config') { before?.stop(); away.clear(); send(4, 0, data); whole = true; return }
+        if (gone() || (!whole && kind !== 'key')) return
+        const oldest = away.values().next().value
+        if (r.writableLength > 1_500_000 || (oldest !== undefined && Date.now() - oldest > 1500)) { if (whole) { whole = false; pace.stuck() } return }
+        whole = true
+        away.set(++seq, Date.now())
+        send(kind === 'key' ? 5 : 6, seq, data)
+      }, () => { mine = false; lost = true })
+      busy = false
+      if (over || gone()) { next?.stop(); return true }
+      if (!next) return film !== null
+      film = next
+      lost = false
+      return true
+    }
+    listen((one, sharp) => {
+      pace.sharp = sharp
+      const at = away.get(one)
+      for (const n of away.keys()) if (n <= one) away.delete(n)
+      if (busy) return
+      // The line is clear again. Only a new film begins with a whole picture.
+      if (!whole) { if (!away.size) void change(); return }
+      if (at !== undefined && pace.arrived(Date.now() - at) !== null) void change()
+    })
+    if (!(await change())) return false
+    try {
+      for (let turn = 0; !gone(); turn++) {
+        await new Promise((done) => setTimeout(done, 250))
+        if (!this.o.live!.alive!()) return true
+        this.lastSeen = Date.now()
+        const oldest = away.values().next().value
+        if (oldest !== undefined && Date.now() - oldest > 7000) return true
+        if (turn % 2) send(2, 0, new Uint8Array())
+        // The mouse went to another screen, or the film broke off, for example because the resolution changed.
+        if (turn % 4 === 3 || lost) { const now = await video.where(); if ((now.id !== where.id || lost) && !busy) { where = now; if (!(await change())) return true } }
+      }
+      return true
+    } finally { over = true; (film as Film | null)?.stop() }
   }
 
   private async run(op: string, input: Record<string, unknown>): Promise<unknown> {

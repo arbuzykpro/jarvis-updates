@@ -3,6 +3,8 @@ import { BrowserWindow, desktopCapturer, ipcMain, screen, type IpcMainEvent } fr
 import type { EyeOrder, View } from '../shared/watch'
 import type { Camera } from './eye'
 import { APP_ORIGIN, DEV_URL } from './files'
+import { powershell } from './os'
+import type { Where } from './video'
 import { filming } from './window'
 
 const PAGE = `${DEV_URL ?? APP_ORIGIN}/eye.html`
@@ -68,6 +70,19 @@ export class ScreenCamera implements Camera {
   }
 }
 const here = () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+
+let handle = { display: 0, source: '' }
+/** The screen the mouse is on, for filming it as video. */
+export async function filmed(): Promise<Where> {
+  const display = here()
+  const px = (n: number) => Math.round(n * display.scaleFactor)
+  const id = `${display.id} ${display.size.width} ${display.size.height} ${display.scaleFactor}`
+  // With several screens only Windows can say for certain which one it is.
+  if (screen.getAllDisplays().length === 1) handle = { display: display.id, source: 'monitor_idx=0' }
+  else if (handle.display !== display.id || handle.source === 'monitor_idx=0') handle = { display: display.id, source: `hmonitor=${(await powershell(MONITOR)).replace(/\D/g, '') || '0'}` }
+  return { id, width: px(display.size.width), height: px(display.size.height), source: handle.source }
+}
+const MONITOR = `Add-Type -Namespace J -Name M -MemberDefinition '[DllImport("user32.dll")] public static extern bool GetCursorPos(out long p); [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(long p, uint f);'; $p = 0L; [void][J.M]::GetCursorPos([ref]$p); [J.M]::MonitorFromPoint($p, 2).ToInt64()`
 
 /** Where the mouse is on its screen, from 0 to 1. */
 export function mouse(): { x: number; y: number } {

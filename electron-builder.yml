@@ -13,6 +13,9 @@ extraResources:
   - { from: prompts, to: prompts }
   - { from: build/icon.png, to: icon.png }
 win:
+  # The video tool for the live screen, see README. Without it the phone gets pictures instead.
+  extraResources:
+    - { from: vendor/ffmpeg, to: ffmpeg }
   target: nsis
   icon: build/icon.png
 nsis:

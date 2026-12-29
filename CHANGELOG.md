@@ -2,6 +2,11 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.16.0 (2026-12-29)
+
+- The live screen on your iPhone is real video now: about 50 pictures a second instead of 30 when measured on a laptop, with about a tenth of the data, so it also stays smooth away from home. The iPhone app needs version 1.18.0 or newer. A computer or iPhone that cannot do it goes on with pictures as before.
+- The installer is larger, because the free video tool ffmpeg comes with it.
+
 ## 1.15.1 (2026-12-29)
 
 - The live screen on your iPhone is faster again: up to 30 pictures a second at home, and it finds the right size for a slower connection sooner. The iPhone app needs version 1.17.1 or newer.
