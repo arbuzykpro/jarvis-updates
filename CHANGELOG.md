@@ -2,6 +2,19 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.18.0 (2026-12-29)
+
+- **Connect apps:** a new tab links 24 apps, such as Gmail, calendars, YouTube, Spotify, Todoist, Notion, Discord, Telegram, Steam and Home Assistant. Each one shows the steps to get its key. I ask before I send anything.
+- **Automatic rules:** "When I open Minecraft, turn on quiet mode for 1 hour". Programs, the battery, the charger or the time can start one.
+- **Find my files:** "Find the PDF I downloaded yesterday".
+- **Projects:** a gallery with a picture of everything the agents built. Open, change or undo each one.
+- **Watch it build:** you see the page while the Coding Agent works, and can tell it "make it blue" in the middle.
+- **Agent Team:** one researches, one builds, one checks. Say "Ask the agent team to…".
+- **Smarter Research Agent:** it searches the real web, with shops and prices, and names its sources.
+- **Limit meter:** AI and voice shows what is left today. When Groq is used up, another AI you have a key for helps out.
+- **Weekly report:** screen time, tasks, habits and focus beside the week before.
+- **PC doctor:** "Why is my laptop slow?" finds the cause and shows what helps.
+
 ## 1.17.1 (2026-12-29)
 
 - The Coding Agent checks its work now. I open the page it built in a hidden window that is cut off from the internet and your files, look at it, and send it back up to three times when something is wrong. A cube that is really a flat square no longer gets through. The AI you picked gets two pictures of that page, nothing else from your screen.

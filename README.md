@@ -41,6 +41,13 @@ Clear English commands are carried out on this computer at once, for free: "set 
 - **Reminders** can repeat daily, on weekdays or weekly, and offer a 10-minute snooze.
 - **Focus Mode** counts down (25 minutes by default) and keeps reminders and finished agents for afterwards. Timers still ring.
 - **Quiet mode** is for a lesson, a meeting or sleep: press the button on the home screen and choose how long, or say "quiet mode for 45 minutes" or "quiet mode until 10:30". He is silent and shows no pop-ups, not even for timers, and afterwards tells you what you missed.
+- **Automatic rules:** say "When I open Minecraft, turn on quiet mode for 1 hour", "When the battery is under 20%, tell me on my iPhone" or "Every weekday at 21:00, pause the music". You find them in the Shortcuts tab.
+- **Find my files:** "Find the PDF I downloaded yesterday". He looks at names, sizes and dates in Desktop, Documents, Downloads, Pictures, Videos and Music, never inside the files. Programs are only shown in their folder, not started.
+- **Weekly report:** the Weekly report tab, or "Weekly report". It compares screen time, tasks, habits and focus with the week before. On Sunday evening he says when it is ready.
+- **PC doctor** (Windows): "Why is my laptop slow?" measures for a few seconds and shows the causes with buttons that help.
+- **Projects:** the gallery of everything the agents built, with pictures. Open, Change, Undo and Folder are under each one. While an agent builds, the picture changes live, and you can tell it more, such as "make it blue".
+- **Agent Team:** "Ask the agent team to make a page about electric bikes". One researches, one builds and one checks.
+- **Limits:** AI and voice shows how much of today's limits is left. When one is used up, another AI with a key helps out. Settings > General decides which: only free ones, any, or none.
 - **Voice shortcuts (routines):** say "When I say good night, set the volume to 10 and pause the music", or write one in the Shortcuts tab, where you find ready ideas and a list of steps. Say "what are my shortcuts" or "delete the shortcut good night". Clear steps run without a key.
 - **Personality:** in the Memory tab, choose the classic butler, dry humour or a strict coach, and ready-made wishes such as "Short and friendly" or "Step by step". They shape answers from the AI, not fixed lines.
 - **Habits:** "Track a habit called drink water", then simply say "I drank water". The Tasks tab shows streaks and the last two weeks. No key needed.
@@ -105,9 +112,15 @@ JARVIS checks at the start, every six hours, when you press **Check for updates*
 
 Closing the window hides it in the tray. Quit from the tray menu.
 
+## Connected apps
+
+The Connect apps tab links 24 apps: Gmail, iCloud Mail, Yahoo Mail, Google, Outlook and Apple calendars, YouTube, Spotify, Last.fm, Todoist, Notion, Trello, GitHub, Discord, Telegram, Slack, Bluesky, Steam, Chess.com, Lichess, Home Assistant, news feeds, ntfy, and webhooks for Zapier, Make and IFTTT. Press Connect, follow the steps there, and paste the key the app gives you. Then say for example "Read my Gmail", "Play lofi on YouTube" or "Add buy milk to Todoist".
+
+Keys are encrypted and stay on this computer. JARVIS asks for a yes before he sends mail or messages, posts, or adds a page to Notion. Mail is opened for reading only, so nothing gets marked as read. Discord and Slack can only send, because they do not let apps like this read your chats.
+
 ## Agents
 
-Each agent is the chosen AI with its own instructions and a few of JARVIS's tools, working in the background. The Research Agent reads Wikipedia, not the whole web. The Coding Agent builds real files in `Documents\JARVIS Projects`, one folder for each project. It can only write and read there, keeps the old version of a file it changes in `.old`, and has no way to run programs. JARVIS opens a finished web page in a hidden window without internet or access to other files, looks at it, and sends it back up to three times if something is wrong. Try other programs yourself. When an agent has finished, JARVIS asks whether to say its answer. No agent can delete anything, close programs or shut down. The AI service charges for their work as for any other question.
+Each agent is the chosen AI with its own instructions and a few of JARVIS's tools, working in the background. The Research Agent searches the web through your AI service and names its sources. The Coding Agent builds real files in `Documents\JARVIS Projects`, one folder for each project. It can only write and read there, keeps the old version of a file it changes in `.old`, and has no way to run programs. JARVIS opens a finished web page in a hidden window without internet or access to other files, looks at it, and sends it back up to three times if something is wrong. Try other programs yourself. When an agent has finished, JARVIS asks whether to say its answer. No agent can delete anything, close programs or shut down. The AI service charges for their work as for any other question.
 
 ## Working on JARVIS with Claude
 

@@ -249,9 +249,9 @@ export class Views {
       if (!force && key === shown) return
       shown = key
       const words = look.value.trim().toLowerCase(), fit = APPS.filter((a) => !words || `${a.name} ${a.about} ${a.words?.join(' ') ?? ''}`.toLowerCase().includes(words))
-      all.replaceChildren(...APP_GROUPS.flatMap((g) => { const some = fit.filter((a) => a.group === g); return some.length ? [el('h3', {}, g), el('ul', { className: 'apps' }, ...some.map((a) => {
+      all.replaceChildren(...APP_GROUPS.flatMap((g) => { const some = fit.filter((a) => a.group === g); return some.length ? [el('h3', {}, g), el('ul', { className: 'connect' }, ...some.map((a) => {
         const on = d.apps.includes(a.id)
-        return el('li', { className: open === a.id ? 'open' : on ? 'on' : '' }, el('div', { className: 'app' }, el('b', { translate: false }, a.name), el('small', {}, a.about), ...(on ? [el('small', { className: 'try' }, el('span', {}, 'Say:'), ' ', el('q', { translate: false }, a.example))] : [])),
+        return el('li', { className: open === a.id ? 'open' : on ? 'on' : '' }, el('div', { className: 'linked' }, el('b', { translate: false }, a.name), el('small', {}, a.about), ...(on ? [el('small', { className: 'try' }, el('span', {}, 'Say:'), ' ', el('q', { translate: false }, a.example))] : [])),
           el('div', { className: 'bar' }, ...(on ? [button('Try it', () => { said.textContent = 'One moment…'; void this.host.api.tryApp(a.id).then((t) => { said.textContent = ''; this.host.notice(t) }) }, 'main'), twice('Disconnect', () => void this.host.api.disconnectApp(a.id), `Disconnect ${a.name}`)] : open === a.id ? [] : [button('Connect', () => { open = a.id; draw(this.data!, true); all.querySelector<HTMLInputElement>('form input')?.focus() }, 'main')])), ...(open === a.id && !on ? [form(a)] : []))
       }))] : [] }))
       if (!all.children.length) all.append(empty('No app fits. The webhook reaches thousands of others.'))
@@ -516,6 +516,7 @@ export class Views {
   }
 
   private workflows(body: HTMLElement): (d: Snapshot) => void {
+    const rules = this.rules()
     let editing: string | undefined
     const name = this.input('Name (optional)', 'text', 80)
     const steps = el('textarea', { rows: 5, maxLength: 4000, placeholder: 'One step per line, in your own words', ariaLabel: 'Steps' })
@@ -539,7 +540,7 @@ export class Views {
     }
     const list = el('ul')
     edit()
-    body.append(el('div', { className: 'columns' }, list, el('form', { className: 'stack', onsubmit: (event) => {
+    body.append(el('div', { className: 'columns' }, el('div', {}, list, rules.box), el('form', { className: 'stack', onsubmit: (event) => {
       event.preventDefault()
       const lines = steps.value.split('\n').map((s) => s.trim()).filter(Boolean)
       const phrases = say.value.split(',').map((p) => p.trim()).filter(Boolean).slice(0, 5)
@@ -547,8 +548,6 @@ export class Views {
       if (!called || !lines.length) { this.host.notice('A shortcut needs a phrase or a name, and at least one step.'); return }
       void this.change({ do: 'workflow.save', name: called, steps: lines, say: phrases, ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
     } }, el('div', { className: 'bar ideas' }, ...IDEAS.map((i) => button(i.name, () => { edit(undefined, i.name, i.steps, undefined, [i.name.toLowerCase()]); steps.focus() }))), say, name, steps, pick, el('div', { className: 'bar' }, when, time), el('p', {}, 'Or just tell him: “When I say good night, set the volume to 10 and pause the music.” Clear commands work without a key. Anything else uses your AI key each time.'), el('div', { className: 'bar' }, save, cancel))))
-    const rules = this.rules()
-    list.after(rules.box)
     return (d) => { rules.draw(d); list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.say?.length ? `When you say ${w.say.map((p) => `“${p}”`).join(' or ')}. ` : ''}${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
       button('Run', () => this.host.ask(`Run ${w.name}`), 'main'),
       button('Edit', () => edit(w.id, w.name, w.steps, w.schedule, w.say)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No shortcuts yet.')])) }

@@ -2,6 +2,7 @@ import a from './lang/a.txt?raw'
 import b from './lang/b.txt?raw'
 import c from './lang/c.txt?raw'
 import d from './lang/d.txt?raw'
+import f from './lang/f.txt?raw'
 
 /** The languages of the buttons and of his fixed lines. Everything else he says comes from the AI, in any language. */
 export const UI_LANGUAGES = ['en', 'uk', 'de', 'es'] as const
@@ -13,7 +14,7 @@ interface Pattern { test: RegExp; to: string; holes: number; weight: number }
 interface Book { exact: Map<string, string>; patterns: Pattern[]; known: Map<string, string | null> }
 
 /** One text per line: English, Ukrainian, German, Spanish. {} is a changing part, [one/few/many] follows the first number. */
-export const rows = (source = [a, b, c, d].join('\n')): string[][] => source.split(/\r?\n/).filter((l) => l.includes('|')).map((l) => l.split('|'))
+export const rows = (source = [a, b, c, d, f].join('\n')): string[][] => source.split(/\r?\n/).filter((l) => l.includes('|')).map((l) => l.split('|'))
 
 const books = new Map<UiLanguage, Book>()
 function book(lang: UiLanguage): Book {

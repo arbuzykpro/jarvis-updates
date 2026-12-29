@@ -47,10 +47,13 @@ export function namedRelease(question: string): Release[] {
 
 export function lookUpSelf(question: string): { version: string; guide: string[]; changelog: Release[]; newest: string; oldest: string } {
   const named = namedRelease(question)
-  const found = named.length ? named : [...new Set([...RELEASES.slice(0, 2), ...best(RELEASES, (r) => r.changes.join(' '), question, 3)])]
+  const found = named.length ? named : [...new Set([...RELEASES.slice(0, 2), ...best(RELEASES, (r) => r.changes.join(' '), question, 2)])]
+  const guide = best(GUIDE, (g) => g.text, question, 5, (g) => g.heading).map((g) => `${g.heading}: ${g.text}`)
+  // The least fitting release goes first, so that the answer stays whole.
+  while (found.length > 1 && JSON.stringify([guide, found]).length > 6500) found.pop()
   return {
     version: VERSION,
-    guide: best(GUIDE, (g) => g.text, question, 6, (g) => g.heading).map((g) => `${g.heading}: ${g.text}`),
+    guide,
     changelog: found.toSorted((a, b) => RELEASES.indexOf(a) - RELEASES.indexOf(b)),
     newest: RELEASES[0]!.version, oldest: RELEASES.at(-1)!.version
   }

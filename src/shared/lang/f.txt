@@ -1,0 +1,286 @@
+Team|Команда|Team|Equipo
+Projects|Проєкти|Projekte|Proyectos
+Connect apps|Підключити застосунки|Apps verbinden|Conectar apps
+Weekly report|Звіт за тиждень|Wochenbericht|Informe semanal
+A free one (Gemini or Groq)|Безкоштовний (Gemini або Groq)|Eine kostenlose (Gemini oder Groq)|Una gratuita (Gemini o Groq)
+Any AI with a key|Будь-який ШІ з ключем|Jede KI mit Schlüssel|Cualquier IA con clave
+Nobody, just wait|Ніхто, просто чекати|Niemand, einfach warten|Nadie, solo esperar
+When the AI reaches its limit, who helps out?|Хто допоможе, коли ШІ вичерпає ліміт?|Wer hilft aus, wenn die KI ihr Limit erreicht?|¿Quién ayuda cuando la IA llega a su límite?
+Your question then goes to that service instead. Claude and OpenAI may cost money.|Тоді ваше запитання піде до цієї служби. Claude та OpenAI можуть коштувати грошей.|Ihre Frage geht dann an diesen Dienst. Claude und OpenAI können Geld kosten.|Tu pregunta va entonces a ese servicio. Claude y OpenAI pueden costar dinero.
+Read my weekly report|Прочитати звіт за тиждень|Wochenbericht vorlesen|Leer mi informe semanal
+Why is my computer slow?|Чому мій комп'ютер повільний?|Warum ist mein Computer langsam?|¿Por qué va lento mi ordenador?
+Find a file|Знайти файл|Eine Datei finden|Buscar un archivo
+Connect an app|Підключити застосунок|Eine App verbinden|Conectar una app
+Limits today|Ліміти на сьогодні|Limits heute|Límites de hoy
+{} is standing in until the limit is over.|{} замінює, доки ліміт не відновиться.|{} springt ein, bis das Limit vorbei ist.|{} sustituye hasta que pase el límite.
+Limit reached until {}|Ліміт вичерпано до {}|Limit erreicht bis {}|Límite alcanzado hasta las {}
+{} of {} requests left|Залишилося запитів: {} з {}|Noch {} von {} Anfragen|Quedan {} de {} solicitudes
+{} requests today, no limit reported|Запитів сьогодні: {}, ліміт не повідомлено|{} Anfragen heute, kein Limit gemeldet|{} solicitudes hoy, sin límite indicado
+Not used today|Сьогодні не використовувався|Heute nicht benutzt|Sin usar hoy
+{} tokens|{} токенів|{} Tokens|{} tokens
+Ask him something, and the services say how much is left.|Запитайте його щось, і служби скажуть, скільки залишилося.|Fragen Sie ihn etwas, dann sagen die Dienste, wie viel übrig ist.|Pregúntale algo y los servicios dirán cuánto queda.
+What it is building|Що він будує|Was gerade gebaut wird|Lo que está construyendo
+Tell it|Сказати йому|Mitteilen|Decírselo
+Tell it something while it works, for example: make it blue|Скажіть йому щось під час роботи, наприклад: зроби синім|Sagen Sie ihm etwas, während er arbeitet, zum Beispiel: mach es blau|Dile algo mientras trabaja, por ejemplo: hazlo azul
+Everything the Coding Agent and the Agent Team have built. It lies in Documents, in the folder JARVIS Projects.|Усе, що побудували агент-програміст і команда агентів. Лежить у Документах, у папці JARVIS Projects.|Alles, was der Programmier-Agent und das Agenten-Team gebaut haben. Es liegt in Dokumente im Ordner JARVIS Projects.|Todo lo que han creado el agente programador y el equipo de agentes. Está en Documentos, en la carpeta JARVIS Projects.
+What should be different?|Що має бути інакше?|Was soll anders sein?|¿Qué debería cambiar?
+Change|Змінити|Ändern|Cambiar
+Change {}|Змінити {}|{} ändern|Cambiar {}
+Change it|Змінити це|Jetzt ändern|Cambiarlo
+Being built right now|Будується зараз|Wird gerade gebaut|Se está creando ahora
+{} files, {}|Файлів: {}, {}|{} Dateien, {}|{} archivos, {}
+{} file, {}|{} файл, {}|{} Datei, {}|{} archivo, {}
+It is as it was before the last change. Press Undo again to go back.|Усе як до останньої зміни. Натисніть «Скасувати» ще раз, щоб повернути.|Es ist wie vor der letzten Änderung. Drücken Sie noch einmal Rückgängig, um zurückzukehren.|Está como antes del último cambio. Pulsa Deshacer otra vez para volver.
+Undo the last change of {}|Скасувати останню зміну: {}|Letzte Änderung von {} rückgängig machen|Deshacer el último cambio de {}
+Folder|Папка|Ordner|Carpeta
+Nothing here yet. Say “Build me a snake game”, and it appears here.|Тут ще нічого немає. Скажіть «Build me a snake game», і гра з'явиться тут.|Noch nichts hier. Sagen Sie „Build me a snake game“, dann erscheint es hier.|Aún no hay nada. Di «Build me a snake game» y aparecerá aquí.
+Find an app|Знайти застосунок|App suchen|Buscar una app
+Connect|Підключити|Verbinden|Conectar
+Answer in the browser…|Дайте відповідь у браузері…|Bitte im Browser antworten…|Responde en el navegador…
+Trying it…|Перевіряю…|Wird ausprobiert…|Probando…
+{} is connected. Try: “{}”.|{} підключено. Спробуйте: «{}».|{} ist verbunden. Probieren Sie: „{}“.|{} está conectado. Prueba: «{}».
+Open the page|Відкрити сторінку|Seite öffnen|Abrir la página
+{} (optional)|{} (необов'язково)|{} (freiwillig)|{} (opcional)
+Say:|Скажіть:|Sagen Sie:|Di:
+Try it|Спробувати|Ausprobieren|Probar
+Disconnect|Відключити|Trennen|Desconectar
+Disconnect {}|Відключити {}|{} trennen|Desconectar {}
+No app fits. The webhook reaches thousands of others.|Такого застосунку немає. Через вебхук доступні тисячі інших.|Keine App passt. Der Webhook erreicht Tausende andere.|Ninguna app coincide. El webhook llega a miles de otras.
+Your keys stay on this computer, encrypted. JARVIS asks you before he sends anything in your name.|Ваші ключі лишаються на цьому комп'ютері в зашифрованому вигляді. JARVIS питає вас, перш ніж надіслати щось від вашого імені.|Ihre Schlüssel bleiben verschlüsselt auf diesem Computer. JARVIS fragt, bevor er etwas in Ihrem Namen sendet.|Tus claves se quedan cifradas en este ordenador. JARVIS te pregunta antes de enviar algo en tu nombre.
+Your keys stay on this iPhone, in its keychain. JARVIS asks you before he sends anything in your name.|Ваші ключі лишаються на цьому iPhone, у його сховищі. JARVIS питає вас, перш ніж надіслати щось від вашого імені.|Ihre Schlüssel bleiben auf diesem iPhone im Schlüsselbund. JARVIS fragt, bevor er etwas in Ihrem Namen sendet.|Tus claves se quedan en el llavero de este iPhone. JARVIS te pregunta antes de enviar algo en tu nombre.
+Words from the name, or “the PDF I downloaded yesterday”|Слова з назви або «the PDF I downloaded yesterday»|Wörter aus dem Namen oder „the PDF I downloaded yesterday“|Palabras del nombre o «the PDF I downloaded yesterday»
+Kind|Тип|Art|Tipo
+Any kind|Будь-який тип|Jede Art|Cualquier tipo
+Picture|Зображення|Bild|Imagen
+Video|Відео|Video|Vídeo
+Music|Музика|Musik|Música
+Zip archive|Архів|Zip-Archiv|Archivo zip
+Program|Програма|Programm|Programa
+Age|Вік|Alter|Antigüedad
+Any time|Будь-коли|Jederzeit|Cualquier fecha
+Since yesterday|Від учора|Seit gestern|Desde ayer
+The last 7 days|Останні 7 днів|Die letzten 7 Tage|Los últimos 7 días
+The last 31 days|Останні 31 день|Die letzten 31 Tage|Los últimos 31 días
+The last year|Останній рік|Das letzte Jahr|El último año
+{} found|Знайдено: {}|{} gefunden|{} encontrados
+{} or more found|Знайдено {} або більше|{} oder mehr gefunden|{} o más encontrados
+Nothing found. Try fewer words, or another age.|Нічого не знайдено. Спробуйте менше слів або інший вік.|Nichts gefunden. Versuchen Sie weniger Wörter oder ein anderes Alter.|No se encontró nada. Prueba con menos palabras u otra antigüedad.
+To iPhone|На iPhone|Aufs iPhone|Al iPhone
+Find|Знайти|Suchen|Buscar
+He looks in Desktop, Documents, Downloads, Pictures, Videos and Music. Only names, sizes and dates, never what is inside.|Він шукає на Робочому столі, у Документах, Завантаженнях, Зображеннях, Відео та Музиці. Лише назви, розміри й дати, а не вміст.|Er sucht in Desktop, Dokumente, Downloads, Bilder, Videos und Musik. Nur Namen, Größen und Daten, nie den Inhalt.|Busca en Escritorio, Documentos, Descargas, Imágenes, Vídeos y Música. Solo nombres, tamaños y fechas, nunca el contenido.
+Read it to me|Прочитай мені|Vorlesen|Léemelo
+Day by day|День за днем|Tag für Tag|Día a día
+Most used|Найчастіше|Am meisten benutzt|Lo más usado
+Finished tasks|Виконані завдання|Erledigte Aufgaben|Tareas terminadas
+The first week|Перший тиждень|Die erste Woche|La primera semana
+Not counted|Не рахується|Nicht gezählt|Sin contar
+Switch it on in the Screen time tab|Увімкніть на вкладці «Екранний час»|Im Tab Bildschirmzeit einschalten|Actívalo en la pestaña Tiempo de pantalla
+Habits kept|Дотримані звички|Eingehaltene Gewohnheiten|Hábitos cumplidos
+None yet|Ще немає|Noch keine|Aún ninguno
+Add one in the Tasks tab|Додайте на вкладці «Завдання»|Im Tab Aufgaben hinzufügen|Añade uno en la pestaña Tareas
+{}% the week before|{}% тижнем раніше|{}% in der Woche davor|{}% la semana anterior
+{}% more than the week before|На {}% більше, ніж тижнем раніше|{}% mehr als in der Woche davor|{}% más que la semana anterior
+{}% less than the week before|На {}% менше, ніж тижнем раніше|{}% weniger als in der Woche davor|{}% menos que la semana anterior
+about the same as the week before|приблизно як тижнем раніше|etwa wie in der Woche davor|más o menos como la semana anterior
+Focus|Фокус|Fokus|Concentración
+Nothing counted yet.|Ще нічого не пораховано.|Noch nichts gezählt.|Aún no se ha contado nada.
+No finished tasks this week.|Цього тижня немає виконаних завдань.|Keine erledigten Aufgaben in dieser Woche.|Ninguna tarea terminada esta semana.
+Your weekly report is ready.|Ваш звіт за тиждень готовий.|Ihr Wochenbericht ist fertig.|Tu informe semanal está listo.
+Your weekly report is ready|Ваш звіт за тиждень готовий|Ihr Wochenbericht ist fertig|Tu informe semanal está listo
+Screen time, tasks, habits and focus.|Екранний час, завдання, звички та фокус.|Bildschirmzeit, Aufgaben, Gewohnheiten und Fokus.|Tiempo de pantalla, tareas, hábitos y concentración.
+Here is your week, {}.|Ось ваш тиждень, {}.|Hier ist Ihre Woche, {}.|Aquí está tu semana, {}.
+You were at the computer for {}, {}.|Ви були за комп'ютером {}, {}.|Sie waren {} am Computer, {}.|Estuviste ante el ordenador {}, {}.
+You were at the computer for {}.|Ви були за комп'ютером {}.|Sie waren {} am Computer.|Estuviste ante el ordenador {}.
+You finished {}, {}.|Ви виконали {}, {}.|Sie haben {} erledigt, {}.|Terminaste {}, {}.
+You finished {}.|Ви виконали {}.|Sie haben {} erledigt.|Terminaste {}.
+You ticked off no tasks.|Ви не виконали жодного завдання.|Sie haben keine Aufgabe abgehakt.|No marcaste ninguna tarea.
+You focused for {}, {}.|Ви були у фокусі {}, {}.|Sie waren {} im Fokus, {}.|Te concentraste {}, {}.
+You focused for {}.|Ви були у фокусі {}.|Sie waren {} im Fokus.|Te concentraste {}.
+Your best day was {}.|Ваш найкращий день: {}.|Ihr bester Tag war {}.|Tu mejor día fue {}.
+Closing…|Закриваю…|Wird geschlossen…|Cerrando…
+Open Windows settings|Відкрити параметри Windows|Windows-Einstellungen öffnen|Abrir la configuración de Windows
+That could not be measured.|Не вдалося виміряти.|Das ließ sich nicht messen.|No se pudo medir.
+Examining this computer…|Оглядаю цей комп'ютер…|Dieser Computer wird untersucht…|Examinando este ordenador…
+Why is it slow?|Чому він повільний?|Warum ist er langsam?|¿Por qué va lento?
+Measures for a few seconds what keeps this computer busy.|Кілька секунд вимірює, чим зайнятий цей комп'ютер.|Misst einige Sekunden lang, was diesen Computer beschäftigt.|Mide unos segundos qué mantiene ocupado este ordenador.
+{} keeps the processor busy|{} навантажує процесор|{} beschäftigt den Prozessor|{} mantiene ocupado el procesador
+It uses {}% of the whole processor right now.|Зараз використовує {}% процесора.|Es braucht gerade {}% des ganzen Prozessors.|Ahora usa el {}% del procesador.
+Many programs share the processor|Багато програм ділять процесор|Viele Programme teilen sich den Prozessor|Muchos programas comparten el procesador
+It is at {}%, but no single program is to blame.|Він завантажений на {}%, але жодна програма не винна сама.|Er liegt bei {}%, aber kein einzelnes Programm ist schuld.|Está al {}%, pero ningún programa tiene la culpa él solo.
+Close what you don't need.|Закрийте те, що не потрібно.|Schließen Sie, was Sie nicht brauchen.|Cierra lo que no necesites.
+The memory is {}% full|Пам'ять заповнена на {}%|Der Speicher ist zu {}% voll|La memoria está al {}%
+When it is full, Windows moves things to the disk, and everything becomes slow.|Коли вона повна, Windows переносить дані на диск, і все сповільнюється.|Ist er voll, lagert Windows auf die Festplatte aus, und alles wird langsam.|Cuando se llena, Windows pasa cosas al disco y todo va lento.
+{} uses {} of memory|{} займає {} пам'яті|{} belegt {} Speicher|{} usa {} de memoria
+Closing it frees that memory.|Якщо закрити, пам'ять звільниться.|Schließen gibt diesen Speicher frei.|Al cerrarlo se libera esa memoria.
+Only {} GB are free on the disk|На диску вільно лише {} ГБ|Nur {} GB sind auf der Festplatte frei|Solo quedan {} GB libres en el disco
+Windows needs some room to work.|Windows потребує місця для роботи.|Windows braucht etwas Platz zum Arbeiten.|Windows necesita espacio para trabajar.
+Its own clean-up shows what can go.|Власне очищення покаже, що можна видалити.|Die eigene Bereinigung zeigt, was weg kann.|Su propia limpieza muestra qué se puede borrar.
+An update waits for a restart|Оновлення чекає на перезапуск|Ein Update wartet auf einen Neustart|Una actualización espera un reinicio
+Windows may work on it in the background until then.|До того Windows може працювати над ним у фоні.|Bis dahin arbeitet Windows vielleicht im Hintergrund daran.|Hasta entonces Windows puede trabajar en ella en segundo plano.
+Running for {} days without a restart|Працює без перезапуску днів: {}|Läuft seit {} Tagen ohne Neustart|Lleva {} días sin reiniciar
+A restart clears up a lot.|Перезапуск багато що виправляє.|Ein Neustart räumt vieles auf.|Reiniciar arregla muchas cosas.
+Shutting down is not the same in Windows.|У Windows вимкнення — це не те саме.|Herunterfahren ist bei Windows nicht dasselbe.|En Windows apagar no es lo mismo.
+{} programs start with Windows|Програм, що запускаються з Windows: {}|{} Programme starten mit Windows|{} programas se inician con Windows
+Switch off those you don't need right after the start.|Вимкніть ті, що не потрібні одразу після запуску.|Schalten Sie die aus, die Sie nicht gleich nach dem Start brauchen.|Desactiva los que no necesites justo al iniciar.
+Windows is saving power|Windows заощаджує енергію|Windows spart Strom|Windows está ahorrando energía
+That makes the processor slower.|Через це процесор повільніший.|Das macht den Prozessor langsamer.|Eso hace más lento el procesador.
+Plug in the charger or choose another power mode.|Підключіть зарядку або виберіть інший режим живлення.|Schließen Sie das Ladegerät an oder wählen Sie einen anderen Energiemodus.|Conecta el cargador o elige otro modo de energía.
+This computer is healthy|Цей комп'ютер у порядку|Dieser Computer ist gesund|Este ordenador está sano
+The processor is at {}%, the memory at {}%, and {} GB are free on the disk.|Процесор: {}%, пам'ять: {}%, на диску вільно {} ГБ.|Der Prozessor liegt bei {}%, der Speicher bei {}%, und {} GB sind frei.|El procesador está al {}%, la memoria al {}% y hay {} GB libres en el disco.
+Everything looks fine.|Усе гаразд.|Alles sieht gut aus.|Todo está bien.
+When|Коли|Wenn|Cuando
+I open|я відкриваю|ich öffne|abro
+I close|я закриваю|ich schließe|cierro
+the battery falls below|заряд падає нижче|der Akku sinkt unter|la batería baja de
+I plug in the charger|я підключаю зарядку|ich das Ladegerät anschließe|conecto el cargador
+I unplug the charger|я відключаю зарядку|ich das Ladegerät abziehe|desconecto el cargador
+it is, every day|настає час, щодня|es so spät ist, täglich|son las, cada día
+it is, on weekdays|настає час, у будні|es so spät ist, werktags|son las, entre semana
+Percent|Відсотки|Prozent|Por ciento
+Then|Тоді|Dann|Entonces
+do this|зробити це|das tun|haz esto
+say this|сказати це|das sagen|di esto
+tell me on my iPhone|повідомити на iPhone|mir aufs iPhone schreiben|avísame en el iPhone
+turn on quiet mode for 1 hour|turn on quiet mode for 1 hour|turn on quiet mode for 1 hour|turn on quiet mode for 1 hour
+What to do|Що зробити|Was zu tun ist|Qué hacer
+Fill in the program and what should happen.|Вкажіть програму і що має статися.|Geben Sie das Programm an und was passieren soll.|Indica el programa y qué debe pasar.
+Add rule|Додати правило|Regel hinzufügen|Añadir regla
+Automatic rules|Автоматичні правила|Automatische Regeln|Reglas automáticas
+They run by themselves.|Вони працюють самі.|Sie laufen von selbst.|Funcionan solas.
+Or just say it: “When I open Minecraft, turn on quiet mode for 1 hour”.|Або просто скажіть: «When I open Minecraft, turn on quiet mode for 1 hour».|Oder sagen Sie es einfach: „When I open Minecraft, turn on quiet mode for 1 hour“.|O dilo sin más: «When I open Minecraft, turn on quiet mode for 1 hour».
+Switch on|Увімкнути|Einschalten|Activar
+No rules yet.|Правил ще немає.|Noch keine Regeln.|Aún no hay reglas.
+When you open {}|Коли ви відкриваєте {}|Wenn Sie {} öffnen|Cuando abres {}
+When you close {}|Коли ви закриваєте {}|Wenn Sie {} schließen|Cuando cierras {}
+When the battery falls below {}%|Коли заряд падає нижче {}%|Wenn der Akku unter {}% sinkt|Cuando la batería baja del {}%
+When you plug in the charger|Коли ви підключаєте зарядку|Wenn Sie das Ladegerät anschließen|Cuando conectas el cargador
+When you unplug the charger|Коли ви відключаєте зарядку|Wenn Sie das Ladegerät abziehen|Cuando desconectas el cargador
+Every weekday at {}|У будні о {}|Werktags um {}|Entre semana a las {}
+Every day at {}|Щодня о {}|Täglich um {}|Cada día a las {}
+Understood. {}.|Зрозуміло. {}.|Verstanden. {}.|Entendido. {}.
+Deleted: {}.|Видалено: {}.|Gelöscht: {}.|Eliminado: {}.
+I found no rule like that.|Такого правила немає.|So eine Regel gibt es nicht.|No hay una regla así.
+I have told it. It builds that in as it goes on.|Я передав. Він врахує це під час роботи.|Ich habe es weitergegeben. Es wird mit eingebaut.|Se lo he dicho. Lo incluirá mientras trabaja.
+The agent is still working on that project.|Агент ще працює над цим проєктом.|Der Agent arbeitet noch an diesem Projekt.|El agente aún trabaja en ese proyecto.
+That file is no longer there.|Цього файлу вже немає.|Diese Datei gibt es nicht mehr.|Ese archivo ya no está.
+Windows could not open that file.|Windows не зміг відкрити цей файл.|Windows konnte die Datei nicht öffnen.|Windows no pudo abrir ese archivo.
+Mail and calendar|Пошта й календар|Mail und Kalender|Correo y calendario
+Video and music|Відео й музика|Video und Musik|Vídeo y música
+Tasks and notes|Завдання й нотатки|Aufgaben und Notizen|Tareas y notas
+Messages|Повідомлення|Nachrichten|Mensajes
+Games|Ігри|Spiele|Juegos
+Home and more|Дім та інше|Zuhause und mehr|Hogar y más
+Reads new mail, searches it and sends mail after your yes.|Читає нові листи, шукає в них і надсилає листи після вашої згоди.|Liest neue Mails, durchsucht sie und sendet Mails nach Ihrem Ja.|Lee el correo nuevo, busca en él y envía correos tras tu sí.
+Email address|Адреса пошти|E-Mail-Adresse|Correo electrónico
+App password|Пароль застосунку|App-Passwort|Contraseña de aplicación
+Tells you what is coming up. It can only read.|Каже, що на вас чекає. Може лише читати.|Sagt, was ansteht. Es kann nur lesen.|Te dice lo que viene. Solo puede leer.
+Secret address (ends in .ics)|Секретна адреса (закінчується на .ics)|Geheime Adresse (endet auf .ics)|Dirección secreta (acaba en .ics)
+Google gives apps a password of their own.|Google дає застосункам окремий пароль.|Google gibt Apps ein eigenes Passwort.|Google da a las apps su propia contraseña.
+Switch on 2-Step Verification, open the page, type JARVIS and copy the 16 letters.|Увімкніть двоетапну перевірку, відкрийте сторінку, введіть JARVIS і скопіюйте 16 літер.|Schalten Sie die Bestätigung in zwei Schritten ein, öffnen Sie die Seite, tippen Sie JARVIS und kopieren Sie die 16 Buchstaben.|Activa la verificación en dos pasos, abre la página, escribe JARVIS y copia las 16 letras.
+School accounts do not allow it.|Шкільні акаунти цього не дозволяють.|Schulkonten erlauben das nicht.|Las cuentas escolares no lo permiten.
+Open the page, choose App-Specific Passwords, make one called JARVIS and copy it.|Відкрийте сторінку, виберіть паролі для застосунків, створіть пароль JARVIS і скопіюйте його.|Öffnen Sie die Seite, wählen Sie anwendungsspezifische Passwörter, erstellen Sie eines namens JARVIS und kopieren Sie es.|Abre la página, elige contraseñas específicas de apps, crea una llamada JARVIS y cópiala.
+Open the page, choose Generate app password, call it JARVIS and copy it.|Відкрийте сторінку, створіть пароль застосунку з назвою JARVIS і скопіюйте його.|Öffnen Sie die Seite, erstellen Sie ein App-Passwort namens JARVIS und kopieren Sie es.|Abre la página, genera una contraseña de aplicación llamada JARVIS y cópiala.
+On the left, choose your calendar, scroll to Integrate calendar and copy the secret address in iCal format.|Ліворуч виберіть свій календар, прокрутіть до «Інтеграція календаря» і скопіюйте секретну адресу у форматі iCal.|Wählen Sie links Ihren Kalender, scrollen Sie zu Kalender integrieren und kopieren Sie die Privatadresse im iCal-Format.|A la izquierda elige tu calendario, baja a Integrar el calendario y copia la dirección secreta en formato iCal.
+Under Publish a calendar, choose yours with all details, press Publish and copy the ICS link.|У «Опублікувати календар» виберіть свій з усіма деталями, натисніть «Опублікувати» і скопіюйте посилання ICS.|Wählen Sie unter Kalender veröffentlichen Ihren mit allen Details, drücken Sie Veröffentlichen und kopieren Sie den ICS-Link.|En Publicar un calendario elige el tuyo con todos los detalles, pulsa Publicar y copia el enlace ICS.
+Press the share icon beside a calendar, switch on Public Calendar and copy the link.|Натисніть значок поширення біля календаря, увімкніть публічний календар і скопіюйте посилання.|Drücken Sie das Teilen-Symbol neben einem Kalender, schalten Sie Öffentlicher Kalender ein und kopieren Sie den Link.|Pulsa el icono de compartir junto a un calendario, activa Calendario público y copia el enlace.
+Anybody with that link can read it.|Кожен, хто має посилання, може його читати.|Jeder mit diesem Link kann ihn lesen.|Cualquiera con ese enlace puede leerlo.
+Finds and opens videos, and tells you what your channels have uploaded.|Знаходить і відкриває відео та каже, що виклали ваші канали.|Findet und öffnet Videos und sagt, was Ihre Kanäle hochgeladen haben.|Busca y abre vídeos y te dice qué han subido tus canales.
+Open the page, create a project, enable the YouTube Data API v3 and create an API key.|Відкрийте сторінку, створіть проєкт, увімкніть YouTube Data API v3 і створіть ключ API.|Öffnen Sie die Seite, erstellen Sie ein Projekt, aktivieren Sie die YouTube Data API v3 und erstellen Sie einen API-Schlüssel.|Abre la página, crea un proyecto, activa la YouTube Data API v3 y crea una clave de API.
+It is free.|Це безкоштовно.|Das ist kostenlos.|Es gratis.
+API key|Ключ API|API-Schlüssel|Clave de API
+Channels, for example @MrBeast, @mkbhd|Канали, наприклад @MrBeast, @mkbhd|Kanäle, zum Beispiel @MrBeast, @mkbhd|Canales, por ejemplo @MrBeast, @mkbhd
+Plays what you ask for and says what is playing.|Вмикає те, що ви просите, і каже, що грає.|Spielt, was Sie wünschen, und sagt, was läuft.|Pone lo que pides y dice qué suena.
+Spotify needs Premium for this.|Для цього Spotify вимагає Premium.|Spotify braucht dafür Premium.|Spotify necesita Premium para esto.
+Open the page, create an app, tick Web API and enter http://127.0.0.1:47831/callback as the redirect address.|Відкрийте сторінку, створіть застосунок, позначте Web API і введіть http://127.0.0.1:47831/callback як адресу перенаправлення.|Öffnen Sie die Seite, erstellen Sie eine App, haken Sie Web API an und geben Sie http://127.0.0.1:47831/callback als Weiterleitungsadresse ein.|Abre la página, crea una app, marca Web API y escribe http://127.0.0.1:47831/callback como dirección de redirección.
+Then copy the Client ID.|Потім скопіюйте Client ID.|Kopieren Sie dann die Client ID.|Luego copia el Client ID.
+After Connect, Spotify asks for your permission in the browser.|Після підключення Spotify попросить дозволу в браузері.|Nach dem Verbinden fragt Spotify im Browser um Erlaubnis.|Tras conectar, Spotify pide permiso en el navegador.
+Tells you what you have listened to.|Каже, що ви слухали.|Sagt, was Sie gehört haben.|Te dice qué has escuchado.
+Open the page, fill in only the name and copy the API key.|Відкрийте сторінку, заповніть лише назву і скопіюйте ключ API.|Öffnen Sie die Seite, füllen Sie nur den Namen aus und kopieren Sie den API-Schlüssel.|Abre la página, rellena solo el nombre y copia la clave de API.
+User name|Ім'я користувача|Benutzername|Nombre de usuario
+Reads, adds and finishes tasks.|Читає, додає та завершує завдання.|Liest, ergänzt und erledigt Aufgaben.|Lee, añade y termina tareas.
+Open the page, choose Developer and copy the API token.|Відкрийте сторінку, виберіть Developer і скопіюйте токен API.|Öffnen Sie die Seite, wählen Sie Entwickler und kopieren Sie das API-Token.|Abre la página, elige Desarrollador y copia el token de API.
+API token|Токен API|API-Token|Token de API
+Finds pages and adds new ones.|Знаходить сторінки й додає нові.|Findet Seiten und legt neue an.|Busca páginas y añade nuevas.
+Open the page, create an internal integration and copy its secret.|Відкрийте сторінку, створіть внутрішню інтеграцію і скопіюйте її секрет.|Öffnen Sie die Seite, erstellen Sie eine interne Integration und kopieren Sie deren Geheimnis.|Abre la página, crea una integración interna y copia su secreto.
+Then open a page in Notion and add the integration there under Connections.|Потім відкрийте сторінку в Notion і додайте інтеграцію в Connections.|Öffnen Sie dann eine Seite in Notion und fügen Sie die Integration unter Verbindungen hinzu.|Luego abre una página en Notion y añade la integración en Conexiones.
+New pages go into that page.|Нові сторінки з'являтимуться в ній.|Neue Seiten kommen auf diese Seite.|Las páginas nuevas van dentro de esa.
+Integration secret|Секрет інтеграції|Geheimnis der Integration|Secreto de la integración
+Reads your boards and adds cards.|Читає ваші дошки й додає картки.|Liest Ihre Boards und legt Karten an.|Lee tus tableros y añade tarjetas.
+Open the page, create a Power-Up, make an API key and press the Token link beside it.|Відкрийте сторінку, створіть Power-Up, ключ API і натисніть посилання Token поруч.|Öffnen Sie die Seite, erstellen Sie ein Power-Up und einen API-Schlüssel und drücken Sie daneben auf Token.|Abre la página, crea un Power-Up y una clave de API y pulsa el enlace Token al lado.
+Token|Токен|Token|Token
+Name of the board|Назва дошки|Name des Boards|Nombre del tablero
+Reads your notifications and finds projects.|Читає ваші сповіщення і знаходить проєкти.|Liest Ihre Mitteilungen und findet Projekte.|Lee tus notificaciones y busca proyectos.
+Open the page, make a classic token, tick only notifications and copy it.|Відкрийте сторінку, створіть класичний токен, позначте лише notifications і скопіюйте його.|Öffnen Sie die Seite, erstellen Sie ein klassisches Token, haken Sie nur notifications an und kopieren Sie es.|Abre la página, crea un token clásico, marca solo notifications y cópialo.
+Sends messages to one channel after your yes.|Надсилає повідомлення в один канал після вашої згоди.|Sendet nach Ihrem Ja Nachrichten in einen Kanal.|Envía mensajes a un canal tras tu sí.
+Discord does not let apps read your chats.|Discord не дозволяє застосункам читати ваші чати.|Discord lässt Apps Ihre Chats nicht lesen.|Discord no permite que las apps lean tus chats.
+In your server, open the settings of a channel, then Integrations, Webhooks, New Webhook, Copy Webhook URL.|На своєму сервері відкрийте налаштування каналу, далі Integrations, Webhooks, New Webhook, Copy Webhook URL.|Öffnen Sie auf Ihrem Server die Einstellungen eines Kanals, dann Integrationen, Webhooks, Neuer Webhook, Webhook-URL kopieren.|En tu servidor abre los ajustes de un canal, luego Integraciones, Webhooks, Nuevo webhook, Copiar URL.
+Webhook URL|Адреса вебхука|Webhook-URL|URL del webhook
+Sends messages through your own bot, and reads what is written to it.|Надсилає повідомлення через вашого бота і читає, що йому пишуть.|Sendet Nachrichten über Ihren eigenen Bot und liest, was ihm geschrieben wird.|Envía mensajes con tu propio bot y lee lo que le escriben.
+Write /newbot to BotFather, copy the token, then write any message to your new bot before you press Connect.|Напишіть /newbot у BotFather, скопіюйте токен, а потім напишіть щось новому боту, перш ніж натиснути «Підключити».|Schreiben Sie /newbot an BotFather, kopieren Sie das Token und schreiben Sie Ihrem neuen Bot etwas, bevor Sie auf Verbinden drücken.|Escribe /newbot a BotFather, copia el token y escribe algo a tu nuevo bot antes de pulsar Conectar.
+Bot token|Токен бота|Bot-Token|Token del bot
+Open the page, create an app, switch on Incoming Webhooks, add one to a channel and copy its address.|Відкрийте сторінку, створіть застосунок, увімкніть Incoming Webhooks, додайте один до каналу і скопіюйте адресу.|Öffnen Sie die Seite, erstellen Sie eine App, schalten Sie Incoming Webhooks ein, fügen Sie einen zu einem Kanal hinzu und kopieren Sie die Adresse.|Abre la página, crea una app, activa Incoming Webhooks, añade uno a un canal y copia su dirección.
+Reads your notifications and posts after your yes.|Читає ваші сповіщення і публікує після вашої згоди.|Liest Ihre Mitteilungen und postet nach Ihrem Ja.|Lee tus notificaciones y publica tras tu sí.
+Open the page, add an app password called JARVIS and copy it.|Відкрийте сторінку, додайте пароль застосунку JARVIS і скопіюйте його.|Öffnen Sie die Seite, fügen Sie ein App-Passwort namens JARVIS hinzu und kopieren Sie es.|Abre la página, añade una contraseña de aplicación llamada JARVIS y cópiala.
+Handle, for example me.bsky.social|Ім'я, наприклад me.bsky.social|Handle, zum Beispiel me.bsky.social|Usuario, por ejemplo me.bsky.social
+Tells you what you have played, and which friends are online.|Каже, у що ви грали і хто з друзів у мережі.|Sagt, was Sie gespielt haben und welche Freunde online sind.|Te dice a qué has jugado y qué amigos están en línea.
+Open the page and copy the key (any domain name will do).|Відкрийте сторінку і скопіюйте ключ (підійде будь-який домен).|Öffnen Sie die Seite und kopieren Sie den Schlüssel (jeder Domainname geht).|Abre la página y copia la clave (vale cualquier dominio).
+Your Steam ID has 17 digits and is in your account details.|Ваш Steam ID має 17 цифр і є в даних акаунта.|Ihre Steam-ID hat 17 Ziffern und steht in Ihren Kontodetails.|Tu Steam ID tiene 17 dígitos y está en los detalles de tu cuenta.
+Your profile must be public.|Ваш профіль має бути публічним.|Ihr Profil muss öffentlich sein.|Tu perfil debe ser público.
+Web API key|Ключ Web API|Web-API-Schlüssel|Clave de Web API
+Steam ID (17 digits)|Steam ID (17 цифр)|Steam-ID (17 Ziffern)|Steam ID (17 dígitos)
+Tells you your ratings and results.|Каже ваші рейтинги й результати.|Sagt Ihre Wertungen und Ergebnisse.|Te dice tus puntuaciones y resultados.
+Tells you your ratings and how many games you have played.|Каже ваші рейтинги і скільки партій ви зіграли.|Sagt Ihre Wertungen und wie viele Partien Sie gespielt haben.|Te dice tus puntuaciones y cuántas partidas has jugado.
+Only your user name is needed, no password.|Потрібне лише ім'я користувача, без пароля.|Nur Ihr Benutzername ist nötig, kein Passwort.|Solo hace falta tu nombre de usuario, sin contraseña.
+Switches lamps and other devices, and says how they are.|Вмикає лампи та інші пристрої і каже їхній стан.|Schaltet Lampen und andere Geräte und sagt, wie sie stehen.|Enciende lámparas y otros aparatos y dice cómo están.
+In Home Assistant, open your profile, Security, and make a long-lived access token.|У Home Assistant відкрийте профіль, Security, і створіть довготривалий токен доступу.|Öffnen Sie in Home Assistant Ihr Profil, Sicherheit, und erstellen Sie ein langlebiges Zugangs-Token.|En Home Assistant abre tu perfil, Seguridad, y crea un token de acceso de larga duración.
+Address, for example http://homeassistant.local:8123|Адреса, наприклад http://homeassistant.local:8123|Adresse, zum Beispiel http://homeassistant.local:8123|Dirección, por ejemplo http://homeassistant.local:8123
+Access token|Токен доступу|Zugangs-Token|Token de acceso
+Reads the newest from any website with a feed.|Читає найновіше з будь-якого сайту зі стрічкою.|Liest das Neueste von jeder Website mit einem Feed.|Lee lo más nuevo de cualquier web con un feed.
+Copy the address of the feed.|Скопіюйте адресу стрічки.|Kopieren Sie die Adresse des Feeds.|Copia la dirección del feed.
+Many websites have one under /feed or /rss.|На багатьох сайтах вона є за адресою /feed або /rss.|Viele Websites haben einen unter /feed oder /rss.|Muchas webs tienen uno en /feed o /rss.
+Address of the feed|Адреса стрічки|Adresse des Feeds|Dirección del feed
+Sends notices to any phone with the free ntfy app.|Надсилає сповіщення на будь-який телефон із безкоштовним ntfy.|Sendet Hinweise an jedes Handy mit der kostenlosen App ntfy.|Envía avisos a cualquier móvil con la app gratuita ntfy.
+Install ntfy on the phone, subscribe to a topic with a name nobody can guess, and enter that name here.|Встановіть ntfy на телефон, підпишіться на тему з назвою, яку ніхто не вгадає, і введіть її тут.|Installieren Sie ntfy auf dem Handy, abonnieren Sie ein Thema mit einem Namen, den niemand errät, und geben Sie ihn hier ein.|Instala ntfy en el móvil, suscríbete a un tema con un nombre que nadie adivine y escríbelo aquí.
+Topic|Тема|Thema|Tema
+Hands a text to thousands of other apps through Zapier, Make or IFTTT.|Передає текст тисячам інших застосунків через Zapier, Make або IFTTT.|Gibt einen Text über Zapier, Make oder IFTTT an Tausende andere Apps weiter.|Pasa un texto a miles de otras apps con Zapier, Make o IFTTT.
+Create a flow there that starts with a webhook, and copy its address.|Створіть там сценарій, що починається з вебхука, і скопіюйте його адресу.|Erstellen Sie dort einen Ablauf, der mit einem Webhook beginnt, und kopieren Sie dessen Adresse.|Crea allí un flujo que empiece con un webhook y copia su dirección.
+Webhook address|Адреса вебхука|Webhook-Adresse|Dirección del webhook
+I could not reach it.|Не вдалося з'єднатися.|Ich konnte es nicht erreichen.|No pude conectar.
+Check the internet connection and the details you entered.|Перевірте інтернет і введені дані.|Prüfen Sie die Internetverbindung und Ihre Eingaben.|Revisa la conexión a internet y los datos.
+It did not accept the key, or the key is not allowed to do that.|Ключ не прийнято, або йому це не дозволено.|Der Schlüssel wurde nicht angenommen oder darf das nicht.|No aceptó la clave, o la clave no tiene permiso.
+It asks us to slow down.|Просить зачекати.|Es bittet um eine Pause.|Pide que vayamos más despacio.
+Try again in a few minutes.|Спробуйте за кілька хвилин.|Versuchen Sie es in ein paar Minuten noch einmal.|Inténtalo en unos minutos.
+It did not find that.|Нічого не знайдено.|Das wurde nicht gefunden.|No lo encontró.
+It answered with error {}.|Відповідь: помилка {}.|Es kam Fehler {} zurück.|Respondió con el error {}.
+That is not a complete address.|Це не повна адреса.|Das ist keine vollständige Adresse.|No es una dirección completa.
+That is not a complete email address.|Це не повна адреса пошти.|Das ist keine vollständige E-Mail-Adresse.|No es un correo completo.
+That is not the right address.|Це не та адреса.|Das ist nicht die richtige Adresse.|No es la dirección correcta.
+It must start with https and belong to this app.|Вона має починатися з https і належати цьому застосунку.|Sie muss mit https beginnen und zu dieser App gehören.|Debe empezar por https y ser de esta app.
+There is no calendar at that address.|За цією адресою немає календаря.|Unter dieser Adresse ist kein Kalender.|No hay ningún calendario en esa dirección.
+There is no feed at that address.|За цією адресою немає стрічки.|Unter dieser Adresse ist kein Feed.|No hay ningún feed en esa dirección.
+The mail server did not accept the address and the app password.|Поштовий сервер не прийняв адресу і пароль застосунку.|Der Mailserver hat Adresse und App-Passwort nicht angenommen.|El servidor no aceptó el correo y la contraseña de aplicación.
+I could not reach the mail server.|Не вдалося з'єднатися з поштовим сервером.|Ich konnte den Mailserver nicht erreichen.|No pude conectar con el servidor de correo.
+Nobody answered in the browser.|Ніхто не відповів у браузері.|Im Browser hat niemand geantwortet.|Nadie respondió en el navegador.
+You did not give permission.|Ви не дали дозволу.|Sie haben keine Erlaubnis gegeben.|No diste permiso.
+Write any message to your new bot in Telegram first, then press Connect again.|Спершу напишіть щось новому боту в Telegram, потім знову натисніть «Підключити».|Schreiben Sie Ihrem neuen Bot zuerst etwas in Telegram und drücken Sie dann noch einmal Verbinden.|Primero escribe algo a tu nuevo bot en Telegram y luego pulsa Conectar otra vez.
+A Steam ID has exactly 17 digits.|Steam ID має рівно 17 цифр.|Eine Steam-ID hat genau 17 Ziffern.|Un Steam ID tiene exactamente 17 dígitos.
+Fill in: {}.|Заповніть: {}.|Bitte ausfüllen: {}.|Rellena: {}.
+Try it: “{}”.|Спробуйте: «{}».|Probieren Sie: „{}“.|Prueba: «{}».
+You have no unread mail.|У вас немає непрочитаних листів.|Sie haben keine ungelesenen Mails.|No tienes correos sin leer.
+You have one unread mail.|У вас один непрочитаний лист.|Sie haben eine ungelesene Mail.|Tienes un correo sin leer.
+You have {} unread mails.|Непрочитаних листів: {}.|Sie haben {} ungelesene Mails.|Tienes {} correos sin leer.
+The mail to {} is sent.|Лист до {} надіслано.|Die Mail an {} ist gesendet.|El correo a {} está enviado.
+Nothing is planned for the next seven days.|На наступні сім днів нічого не заплановано.|Für die nächsten sieben Tage ist nichts geplant.|No hay nada previsto para los próximos siete días.
+Here is {}, by {}.|Ось {}, автор {}.|Hier ist {}, von {}.|Aquí tienes {}, de {}.
+Playing {}, by {}.|Грає {}, виконує {}.|Es läuft {}, von {}.|Suena {}, de {}.
+This is {}, by {}.|Це {}, виконує {}.|Das ist {}, von {}.|Esto es {}, de {}.
+Nothing is playing on Spotify.|У Spotify нічого не грає.|Auf Spotify läuft nichts.|No suena nada en Spotify.
+Spotify is paused.|Spotify на паузі.|Spotify ist angehalten.|Spotify está en pausa.
+Next song.|Наступна пісня.|Nächstes Lied.|Siguiente canción.
+Nothing is due today in Todoist.|У Todoist на сьогодні нічого немає.|In Todoist ist heute nichts fällig.|No hay nada para hoy en Todoist.
+It is in {}.|Готово, це в {}.|Es ist in {}.|Está en {}.
+It is on Bluesky.|Опубліковано в Bluesky.|Es ist auf Bluesky.|Está en Bluesky.
+The notice is sent.|Сповіщення надіслано.|Der Hinweis ist gesendet.|El aviso está enviado.
+{} is on.|{} увімкнено.|{} ist an.|{} está encendido.
+{} is off.|{} вимкнено.|{} ist aus.|{} está apagado.
+Everything is off.|Усе вимкнено.|Alles ist aus.|Todo está apagado.
