@@ -75,8 +75,8 @@ test('the live screen comes as one stream, and only a few pictures are on their 
   expect(r.headers.get('content-type')).toBe('application/octet-stream')
   const reader = r.body!.getReader(); let held = Buffer.alloc(0); const got: number[] = []
   const pump = (async () => { for (;;) { const { done, value } = await reader.read(); if (done) return; held = Buffer.concat([held, value]); while (held.length > 4 && held.length >= 4 + held.readUInt32BE()) { const n = held.readUInt32BE(), p = Buffer.from(unsealBytes(key, id2, held.subarray(4, 4 + n))); held = held.subarray(4 + n); if (p[0] === 1) { expect(p.subarray(9).toString()).toBe('film'); expect(p.readUInt16BE(5)).toBe(32768); got.push(p.readUInt32BE(1)) } } } })().catch(() => {})
-  await new Promise((d) => setTimeout(d, 200)); expect(got).toHaveLength(4)
-  await call('tool', { name: 'live_screen', input: { action: 'arrived', after: got[1] } }); await new Promise((d) => setTimeout(d, 100)); expect(got).toHaveLength(6)
+  await new Promise((d) => setTimeout(d, 200)); expect(got).toHaveLength(3)
+  await call('tool', { name: 'live_screen', input: { action: 'arrived', after: got[1] } }); await new Promise((d) => setTimeout(d, 100)); expect(got).toHaveLength(5)
   stop.abort(); await pump; await new Promise((d) => setTimeout(d, 100)); flood = false
   expect((await call('tool', { name: 'live_screen', input: { action: 'next' } })).ok).toBe(false)
 })

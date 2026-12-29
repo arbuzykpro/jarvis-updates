@@ -18,8 +18,8 @@ const HELD_MS = 15_000
 const CALM: View = { fps: 1, width: 960, quality: 0.6 }
 /** From sharp to small. The live screen takes the best one that the connection can carry without falling behind. */
 export const LEVELS: View[] = [
-  { fps: 20, width: 1600, quality: 0.6 }, { fps: 20, width: 1280, quality: 0.55 }, { fps: 18, width: 1080, quality: 0.5 },
-  { fps: 15, width: 900, quality: 0.45 }, { fps: 12, width: 720, quality: 0.42 }, { fps: 10, width: 560, quality: 0.4 }
+  { fps: 30, width: 1600, quality: 0.6 }, { fps: 30, width: 1280, quality: 0.5 }, { fps: 30, width: 1080, quality: 0.45 },
+  { fps: 25, width: 900, quality: 0.42 }, { fps: 20, width: 720, quality: 0.4 }, { fps: 15, width: 560, quality: 0.4 }
 ]
 const START = 1
 /** For a phone that is away from home and may pay for its data. */
@@ -32,19 +32,37 @@ export class Pace {
   private lag = 0
   private since = 0
   private calm = 0
+  /** The phone shows the picture enlarged. Otherwise the sharpest level would only cost time. */
+  sharp = true
   constructor(light: boolean) { this.level = light ? START_LIGHT : START }
+  /** So many pictures may be on their way at once. More only once the connection has shown that it keeps up, or the picture would get old. */
+  get room(): number { return this.steady >= 12 ? 8 : this.lag > 900 ? 2 : 3 }
+  private steady = 0
+  /** The time between two pictures that arrive while the line is full. */
+  private gap = 0
+  private last = 0
+  private full = false
+  /** A new picture has to wait, because enough of them are on their way. */
+  blocked(): void { this.full = true }
   /** A picture has arrived after `took` milliseconds. Returns the new level when it changes. */
   arrived(took: number, now = Date.now()): number | null {
     this.shortest = Math.min(this.shortest, took)
     this.lag = this.lag ? this.lag * 0.7 + took * 0.3 : took
     this.since ||= now
+    this.steady = took - this.shortest < 70 ? this.steady + 1 : 0
+    if (this.full && this.last) this.gap = this.gap ? this.gap * 0.8 + (now - this.last) * 0.2 : now - this.last
+    else this.gap = 0
+    this.last = now
+    this.full = false
     // Only what comes on top of the way itself says that too much is being sent.
     const over = this.lag - this.shortest
-    if (over > 250 || this.lag > 900) { this.calm = 0; return now - this.since > 700 && this.level < LEVELS.length - 1 ? this.go(1, now, 12_000) : null }
+    // Fewer than about 14 a second because of the size: smaller pictures look better than a slow film.
+    if (over > 250 || this.lag > 900 || (this.gap > 72 && over > 35)) { this.calm = 0; return now - this.since > 700 && this.level < LEVELS.length - 1 ? this.go(this.lag > 900 && this.level < LEVELS.length - 2 ? 2 : 1, now, 12_000) : null }
+    if (!this.sharp && !this.level) return this.go(1, now, 0)
     if (over > 110) { this.calm = Math.max(this.calm, now); return null }
-    return now - this.since > 3000 && now > this.calm && this.level > 0 ? this.go(-1, now, 0) : null
+    return now - this.since > 3000 && now > this.calm && this.level > (this.sharp ? 0 : 1) ? this.go(-1, now, 0) : null
   }
-  private go(by: number, now: number, rest: number): number { this.since = now; this.lag = 0; this.calm = now + rest; return (this.level += by) }
+  private go(by: number, now: number, rest: number): number { this.since = now; this.lag = 0; this.steady = 0; this.gap = 0; this.calm = now + rest; return (this.level += by) }
 }
 
 /** Watches the screen live, for JARVIS himself and for the paired iPhone. */

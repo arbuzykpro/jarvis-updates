@@ -56,10 +56,10 @@ test('the phone gets each new picture once, and waits when nothing changes', asy
   expect(await second).toBeNull()
   // JARVIS looking as well must not slow the phone down.
   eye.watch(); eye.unwatch()
-  expect(log).toEqual(['start 20'])
+  expect(log).toEqual(['start 30'])
   await vi.advanceTimersByTimeAsync(PHONE_MS)
   expect(eye.state.phone).toBe(false)
-  expect(log).toEqual(['start 20', 'stop'])
+  expect(log).toEqual(['start 30', 'stop'])
 })
 test('after Stop on the computer the phone cannot go on by itself', async () => {
   const { eye } = setup()
@@ -122,6 +122,9 @@ test('the live screen gets smaller when the connection falls behind, and sharper
   level = run(3, () => 700); expect(level).toBeGreaterThan(1)
   expect(run(60, () => 700)).toBe(LEVELS.length - 1)
   expect(run(60, () => 80)).toBe(0)
+  // Not enlarged, the sharpest pictures are not worth it.
+  pace.sharp = false; expect(run(5, () => 80)).toBe(1); expect(pace.room).toBe(8)
+  run(1, () => 1500); expect(pace.room).toBeLessThan(4)
   // A long way alone is no reason for a worse picture.
   const far = new Pace(true); now = 1000; for (let i = 0; i < 200; i++) { now += 100; far.arrived(260 + (i % 3) * 10, now) }
   expect(far.level).toBe(0)

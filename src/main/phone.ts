@@ -18,8 +18,6 @@ import { NeedsConfirmation, type Tool, type ToolContext } from './toolbox'
 
 export const PORT = 47821
 const FRESH_MS = 5 * 60_000
-/** So many pictures may be on their way to the phone at once. */
-const AWAY = 4
 /** Everything a phone may do here. Closing apps and power still need a yes on the phone. */
 const ALLOWED = ['open_app', 'close_app', 'volume', 'media', 'power', 'system_status', 'copy_text', 'open_website', 'minimize', 'screen_time']
 
@@ -158,7 +156,7 @@ export class Phone {
   private mayLook(): void { if (!this.o.enabled('see_screen')) throw new Error('Looking at the screen is switched off. On the computer, open JARVIS, then Settings, General, and switch on "May look at the screen".') }
 
   /** The live screen that is being sent now. */
-  private film: { arrived(seq: number): void; end(): void } | null = null
+  private film: { arrived(seq: number, sharp: boolean): void; end(): void } | null = null
   /**
    * The live screen as one answer that goes on until somebody ends it, so no time is lost with asking.
    * Only a few pictures are ever on their way: the phone confirms each, and until then newer ones replace those not yet sent.
@@ -170,7 +168,8 @@ export class Phone {
     let gone = false
     let wake = () => {}
     const mine = {
-      arrived: (seq: number) => {
+      arrived: (seq: number, sharp: boolean) => {
+        pace.sharp = sharp
         const at = away.get(seq)
         for (const one of away.keys()) if (one <= seq) away.delete(one)
         const level = at === undefined ? null : pace.arrived(Date.now() - at)
@@ -199,7 +198,8 @@ export class Phone {
     let after = 0
     try {
       while (!gone) {
-        if (away.size >= AWAY) {
+        if (away.size >= pace.room) {
+          pace.blocked()
           const full = await new Promise<boolean>((done) => { const late = setTimeout(() => done(true), 7000); wake = () => { clearTimeout(late); done(false) } })
           if (full) break
           continue
@@ -239,8 +239,8 @@ export class Phone {
     }
     if (input.name === 'live_screen' && this.o.live) {
       this.mayLook()
-      const { action, after, light } = z.object({ action: z.enum(['open', 'next', 'close', 'arrived']), after: z.number().int().min(0).default(0), light: z.boolean().default(false) }).parse(input.input ?? {})
-      if (action === 'arrived') { this.film?.arrived(after); return { result: { ok: true } } }
+      const { action, after, light, sharp } = z.object({ action: z.enum(['open', 'next', 'close', 'arrived']), after: z.number().int().min(0).default(0), light: z.boolean().default(false), sharp: z.boolean().default(false) }).parse(input.input ?? {})
+      if (action === 'arrived') { this.film?.arrived(after, sharp); return { result: { ok: true } } }
       if (action === 'close') { this.o.live.close(); return { result: { ok: true } } }
       if (action === 'open') this.o.live.open(light)
       const frame = await this.o.live.next(after)

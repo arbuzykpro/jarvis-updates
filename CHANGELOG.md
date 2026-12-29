@@ -2,6 +2,10 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.15.1 (2026-12-29)
+
+- The live screen on your iPhone is faster again: up to 30 pictures a second at home, and it finds the right size for a slower connection sooner. The iPhone app needs version 1.17.1 or newer.
+
 ## 1.15.0 (2026-12-29)
 
 - The live screen on your iPhone is much faster: it comes as one stream instead of single pictures, and fits its sharpness to the connection. The iPhone app needs version 1.17.0 or newer.
