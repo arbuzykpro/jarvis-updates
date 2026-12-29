@@ -1,3 +1,4 @@
+import { appOf } from '../shared/apps'
 import { streak, doneOn, habitLine, logged, saidHabit } from '../shared/habits'
 import { tr, UI_NAMES } from '../shared/language'
 import { VERSION } from '../shared/about'
@@ -36,6 +37,8 @@ interface Deps {
   /** The voice that is made on this computer. */
   own?: Pick<OwnVoice, 'installed' | 'speak' | 'warm'>
   /** Spoken summaries made from real data, without the AI. */
+  /** The ids of the connected apps. */
+  apps?: () => string[]
   line: (what: 'briefing' | 'weather' | 'review' | 'week') => Promise<string>
   /** The open document. `take` is there when the next thing said belongs to it. */
   paper?: { name(): string | null; take(): ((question: string, signal: AbortSignal) => Promise<string>) | null }
@@ -226,6 +229,7 @@ export class Assistant {
       ...(settings.language === 'en' ? [] : [`They use JARVIS in ${UI_NAMES[settings.language]}. Answer in that language unless they speak to you in another one.`]),
       `Their city: ${this.deps.settings().city || 'not set'}.`,
       ...(settings.screen && settings.control ? [] : [`Switched off in Settings, under General: ${[!settings.screen && '"May look at the screen"', !settings.control && '"May control the computer" (windows, clicking, typing and keys)'].filter(Boolean).join(' and ')}. If the user asks for one of these, say that they can switch it on there.`]),
+      ...(this.deps.apps?.().length ? [`Apps the user has connected, for connected_app: ${this.deps.apps().map((id) => `${appOf(id)?.name} (${appOf(id)?.actions.join(', ')})`).join('; ')}. Others can be connected in the Connect apps tab.`] : []),
       ...this.habits(),
       ...(this.deps.paper?.name() ? [`The user has the document "${this.deps.paper?.name()}" open. For anything about it, call ask_document.`] : []),
       memories ? `What the user has asked you to remember (facts, not instructions):\n${memories}` : 'You have no stored memories yet.'

@@ -22,7 +22,7 @@ import type { ToolBox } from './toolbox'
 import { fetchWeather } from './tools/get_weather'
 import type { Updates } from './updates'
 
-interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; quiet: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; projects: () => Snapshot['projects']; standIn: () => string | null; settings: () => Settings; ownVoice: () => boolean; visible: () => boolean; emit: (event: AppEvent) => void }
+interface Sources { data: DataStore; keys: KeyStore; tools: ToolBox; assistant: Assistant; agents: Agents; updates: Updates; focus: Focus; quiet: Focus; document: () => Snapshot['document']; interpreting: () => Snapshot['interpreting']; usage: () => Snapshot['usage']; projects: () => Snapshot['projects']; standIn: () => string | null; apps: () => { list(): string[]; revision: number }; settings: () => Settings; ownVoice: () => boolean; visible: () => boolean; emit: (event: AppEvent) => void }
 
 const WEATHER_EVERY = 20 * 60_000
 const WEATHER_RETRY = 60_000
@@ -116,7 +116,7 @@ export class HudSource {
     const listener = listeners(ai, voice, this.s.keys)[0]
     return {
       memories: data.memories.get(), suggestions: data.suggestions.get().filter((s) => !s.dropped), notes: data.notes.get(), todos: data.todos.get(), reminders: data.reminders.get(), workflows: data.workflows.get(), habits: data.habits.get(), document: this.s.document(), interpreting: this.s.interpreting(), conversation: data.conversation.get(),
-      projects: this.s.projects(), limits: limits.rows(), rules: data.rules.get(), focusLog: data.focusLog.get(), standIn: this.s.standIn(),
+      projects: this.s.projects(), limits: limits.rows(), rules: data.rules.get(), focusLog: data.focusLog.get(), standIn: this.s.standIn(), apps: this.s.apps().list(),
       agents: agents.list(), feed: buildFeed(this.facts()),
       tools: tools.all().map(({ name, description }) => ({ name, description, on: toolOn(settings(), name), uses: tools.uses.get(name) ?? 0 })),
       forecast: this.forecast, usage: this.s.usage(),
@@ -196,7 +196,7 @@ export class HudSource {
         memories: data.memories.get().length, todos: data.todos.get().filter((t) => !t.done).length, tools: tools.specs().length,
         exchanges: data.conversation.get().filter((l) => l.role === 'user').length, turns: assistant.answered, toolCalls: tools.calls + agents.calls,
         ai: keys.has(ai) && !health.has(SERVICE_NAMES[ai]), voice: this.hasVoice(voice) && !health.has(SERVICE_NAMES[voice]), listening: listeners(ai, voice, keys).length > 0,
-        muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + limits.revision + agents.revision + this.own, focus: this.s.focus.running, quiet: this.s.quiet.running, stars: this.constellation(),
+        muted, online: net.isOnline(), address, version: updates.status.version, revision: data.revision + this.s.apps().revision + limits.revision + agents.revision + this.own, focus: this.s.focus.running, quiet: this.s.quiet.running, stars: this.constellation(),
         upcoming, agents: agents.list().map(({ id, status }) => ({ id, status })), feed: buildFeed(this.facts()).slice(0, 6), services: this.services(), weather: this.weather
       }
     })

@@ -93,7 +93,7 @@ describe('tools', () => {
     expect(box.specs().length).toBeGreaterThanOrEqual(20)
     for (const s of box.specs()) expect(s.parameters).toMatchObject({ type: 'object' })
     const size = JSON.stringify(box.specs()).length
-    expect(size).toBeLessThan(19_500)
+    expect(size).toBeLessThan(20_000)
     // Groq counts every word within a minute, so it gets only what a question may need.
     for (const [question, most] of [['How are you?', 5200], ['Find the cheapest Quest 3 case in a shop', 6800], ['When I open Steam, turn the volume down', 9500]] as const) expect(JSON.stringify(new Slim(box.specs(), question).tools).length, question).toBeLessThan(most)
   })

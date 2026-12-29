@@ -7,6 +7,7 @@ import { occursOn, REPEAT_NAMES, type Repeat } from '../../shared/repeat'
 import { type Change, type Clip, type JarvisApi, type MapStory, type Schedule, type ServiceCard, type Settings, type Snapshot, type UpdateStatus } from '../../shared/types'
 import { el, svg, twice } from './dom'
 import { icon } from './icons'
+import { APP_GROUPS, APPS, type AppInfo } from '../../shared/apps'
 import { FILE_KINDS, type FileQuery, type Finding, type Project } from '../../shared/types'
 import { readFind } from '../../shared/finder'
 import { sayThen, sayWhen, type Rule } from '../../shared/rules'
@@ -17,11 +18,11 @@ import { dayKey, findApp, ranked, setLimit, short, together, total, type UsageLo
 import { MemoryMap } from './map'
 import { READABLE, readFile } from './reader'
 
-export const VIEWS = ['home', 'core', 'agents', 'projects', 'files', 'report', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'time', 'clips', 'weather', 'map', 'search'] as const
+export const VIEWS = ['home', 'core', 'agents', 'projects', 'apps', 'files', 'report', 'tasks', 'calendar', 'memory', 'talks', 'notes', 'documents', 'interpreter', 'tools', 'workflows', 'alerts', 'system', 'time', 'clips', 'weather', 'map', 'search'] as const
 export type ViewName = (typeof VIEWS)[number]
 type Tab = Exclude<ViewName, 'home'>
 
-const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', projects: 'Projects', files: 'Files', report: 'Weekly report', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Shortcuts', alerts: 'Alerts', system: 'This computer', time: 'Screen time', clips: 'Clipboard', weather: 'Weather', map: 'Map', search: 'Search' }
+const TITLES: Record<Tab, string> = { core: 'AI and voice', agents: 'Agents', projects: 'Projects', apps: 'Connect apps', files: 'Files', report: 'Weekly report', tasks: 'Tasks', calendar: 'Calendar', memory: 'Memory', talks: 'Conversations', notes: 'Notes', documents: 'Documents', interpreter: 'Interpreter', tools: 'Tools', workflows: 'Shortcuts', alerts: 'Alerts', system: 'This computer', time: 'Screen time', clips: 'Clipboard', weather: 'Weather', map: 'Map', search: 'Search' }
 
 interface Host {
   api: JarvisApi
@@ -46,7 +47,7 @@ const item = (main: Node | string, small: string, ...actions: Node[]) => el('li'
 const fixed = (main: string, small: string, ...actions: Node[]) => { const row = item(main, small, ...actions); row.querySelector('b')!.translate = true; return row }
 const choose = (label: string, options: Record<string, string>) => el('select', { ariaLabel: label }, ...Object.entries(options).map(([value, text]) => el('option', { value }, text)))
 const COMMANDS: [string, string, string][] = [
-  ['Start or stop a focus session', 'Command', 'focus'], ['Quiet mode', 'Command', 'quiet'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'], ['Evening review', 'Command', 'review'], ['Read my weekly report', 'Command', 'week'], ['Why is my computer slow?', 'Command', 'view:system:look'], ['Find a file', 'Command', 'view:files'], ['Change his personality', 'Command', 'view:memory'], ['Ask about a document', 'Command', 'view:documents'], ['Interpret between two languages', 'Command', 'view:interpreter'],
+  ['Start or stop a focus session', 'Command', 'focus'], ['Quiet mode', 'Command', 'quiet'], ['Mute or unmute JARVIS', 'Command', 'mute'], ['Shrink to the small orb', 'Command', 'window:mini'], ['Read my briefing', 'Command', 'briefing'], ['Evening review', 'Command', 'review'], ['Read my weekly report', 'Command', 'week'], ['Why is my computer slow?', 'Command', 'view:system:look'], ['Find a file', 'Command', 'view:files'], ['Connect an app', 'Command', 'view:apps'], ['Change his personality', 'Command', 'view:memory'], ['Ask about a document', 'Command', 'view:documents'], ['Interpret between two languages', 'Command', 'view:interpreter'],
   ['Hear the weather', 'Command', 'weather'], ['Change the colour theme', 'Command', 'settings:general'], ['Back up, restore or clear my data', 'Command', 'settings:data'], ['Full screen', 'Command', 'fullscreen']
 ]
 const skyIcon = (sky: string) => /thunder/.test(sky) ? 'cloud-lightning' : /snow/.test(sky) ? 'cloud-snow' : /rain|drizzle|shower/.test(sky) ? 'cloud-rain' : /fog/.test(sky) ? 'cloud-fog' : /partly/.test(sky) ? 'cloud-sun' : /overcast/.test(sky) ? 'cloud' : 'sun'
@@ -227,6 +228,39 @@ export class Views {
     return draw
   }
 
+  /** Gmail, YouTube, Spotify and the rest, each with the steps to get its key. */
+  private apps(body: HTMLElement, detail: string): (d: Snapshot) => void {
+    let open = detail, shown = ''
+    const look = this.input('Find an app', 'text', 40), all = el('div')
+    const said = el('p', { role: 'status' })
+    const form = (a: AppInfo): HTMLElement => {
+      const inputs = a.fields.map((f) => { const i = this.input(f.label, f.secret ? 'password' : 'text', 2000); i.autocomplete = 'off'; i.spellcheck = false; return [f, i] as const })
+      const wrong = el('p', { role: 'status' }), go = el('button', { type: 'submit', className: 'main' }, 'Connect')
+      return el('form', { className: 'stack', onsubmit: (event) => {
+        event.preventDefault()
+        go.disabled = true
+        wrong.textContent = a.id === 'spotify' ? 'Answer in the browser…' : 'Trying it…'
+        void this.host.api.connectApp(a.id, Object.fromEntries(inputs.map(([f, i]) => [f.id, i.value]))).then((why) => { go.disabled = false; wrong.textContent = why ?? ''; if (why) return; for (const [, i] of inputs) i.value = ''; open = ''; this.host.notice(`${a.name} is connected. Try: “${a.example}”.`) })
+      } }, el('p', {}, a.steps), el('div', { className: 'bar' }, button('Open the page', () => this.host.api.appHelp(a.id))), ...inputs.map(([f, i]) => el('label', {}, el('small', {}, f.optional ? `${f.label} (optional)` : f.label), i)), wrong, el('div', { className: 'bar' }, go, button('Cancel', () => { open = ''; draw(this.data!, true) })))
+    }
+    const draw = (d: Snapshot, force = false) => {
+      const key = [d.apps.join(), open, look.value].join('|')
+      // What is being typed must not disappear when something else changes.
+      if (!force && key === shown) return
+      shown = key
+      const words = look.value.trim().toLowerCase(), fit = APPS.filter((a) => !words || `${a.name} ${a.about} ${a.words?.join(' ') ?? ''}`.toLowerCase().includes(words))
+      all.replaceChildren(...APP_GROUPS.flatMap((g) => { const some = fit.filter((a) => a.group === g); return some.length ? [el('h3', {}, g), el('ul', { className: 'apps' }, ...some.map((a) => {
+        const on = d.apps.includes(a.id)
+        return el('li', { className: open === a.id ? 'open' : on ? 'on' : '' }, el('div', { className: 'app' }, el('b', { translate: false }, a.name), el('small', {}, a.about), ...(on ? [el('small', { className: 'try' }, el('span', {}, 'Say:'), ' ', el('q', { translate: false }, a.example))] : [])),
+          el('div', { className: 'bar' }, ...(on ? [button('Try it', () => { said.textContent = 'One moment…'; void this.host.api.tryApp(a.id).then((t) => { said.textContent = ''; this.host.notice(t) }) }, 'main'), twice('Disconnect', () => void this.host.api.disconnectApp(a.id), `Disconnect ${a.name}`)] : open === a.id ? [] : [button('Connect', () => { open = a.id; draw(this.data!, true); all.querySelector<HTMLInputElement>('form input')?.focus() }, 'main')])), ...(open === a.id && !on ? [form(a)] : []))
+      }))] : [] }))
+      if (!all.children.length) all.append(empty('No app fits. The webhook reaches thousands of others.'))
+    }
+    look.oninput = () => draw(this.data!)
+    body.append(el('p', {}, 'Your keys stay on this computer, encrypted. JARVIS asks you before he sends anything in your name.'), look, said, all)
+    return draw
+  }
+
   /** Finds the user's own files by name, kind and age. */
   private files(body: HTMLElement, detail: string): (d: Snapshot) => void {
     const words = this.input('Words from the name, or “the PDF I downloaded yesterday”', 'text', 100)
@@ -255,7 +289,7 @@ export class Views {
 
   /** The last seven days beside the seven before. */
   private report(body: HTMLElement): (d: Snapshot) => void {
-    const tiles = el('div', { className: 'tiles' }), days = el('div', { className: 'week' }), apps = el('ul'), done = el('ul')
+    const tiles = el('div', { className: 'tiles' }), days = el('div', { className: 'seven' }), apps = el('ul'), done = el('ul')
     body.append(el('div', { className: 'bar' }, button('Read it to me', () => this.host.act('week'), 'main')), tiles, el('h3', {}, 'Day by day'), days, el('div', { className: 'columns' }, el('div', {}, el('h3', {}, 'Most used'), apps), el('div', {}, el('h3', {}, 'Finished tasks'), done)))
     return (d) => {
       const w = week({ now: Date.now(), todos: d.todos, habits: d.habits, focus: d.focusLog, usage: d.usage })
@@ -514,7 +548,7 @@ export class Views {
       void this.change({ do: 'workflow.save', name: called, steps: lines, say: phrases, ...(when.value && time.value ? { schedule: { time: time.value, repeat: when.value as Schedule['repeat'] } } : {}), ...(editing ? { id: editing } : {}) }).then((ok) => { if (ok) edit() })
     } }, el('div', { className: 'bar ideas' }, ...IDEAS.map((i) => button(i.name, () => { edit(undefined, i.name, i.steps, undefined, [i.name.toLowerCase()]); steps.focus() }))), say, name, steps, pick, el('div', { className: 'bar' }, when, time), el('p', {}, 'Or just tell him: “When I say good night, set the volume to 10 and pause the music.” Clear commands work without a key. Anything else uses your AI key each time.'), el('div', { className: 'bar' }, save, cancel))))
     const rules = this.rules()
-    body.append(rules.box)
+    list.after(rules.box)
     return (d) => { rules.draw(d); list.replaceChildren(...(d.workflows.length ? d.workflows.map((w) => item(w.name, `${w.say?.length ? `When you say ${w.say.map((p) => `“${p}”`).join(' or ')}. ` : ''}${w.schedule ? `${REPEAT_NAMES[w.schedule.repeat]} at ${w.schedule.time}. ` : ''}${w.steps.join(' → ')}`,
       button('Run', () => this.host.ask(`Run ${w.name}`), 'main'),
       button('Edit', () => edit(w.id, w.name, w.steps, w.schedule, w.say)), twice('Delete', () => { if (editing === w.id) edit(); void this.change({ do: 'workflow.delete', id: w.id }) }, `Delete ${w.name}`))) : [empty('No shortcuts yet.')])) }

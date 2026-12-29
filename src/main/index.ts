@@ -7,6 +7,8 @@ import { app, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, Not
 import { z } from 'zod'
 import { FILE_KINDS, toolOn, changeSchema, CONTROL_TOOLS, KEY_NAMES, defaultSettings, keyNameSchema, keysSchema, LINKS, SERVICE_NAMES, settingsSchema, type AiName, type AppEvent, type FileQuery, type InitData, type KeyName, type KeyTest, type MapStory, type PhoneAnswer, type Settings, type OnlineVoice } from '../shared/types'
 import { Agents, aloud, ROLES } from './agents'
+import { APP_IDS, appOf } from '../shared/apps'
+import { Connections } from './connect'
 import { diagnose, vitals } from './doctor'
 import { Finder, RUNS } from './finder'
 import { limits, pickAi, type LimitLog } from './limits'
@@ -280,6 +282,9 @@ function start(): void {
   const power = async () => { const b = await battery(); return typeof b === 'object' && b.percent > 0 ? b : null }
   const examine = async () => diagnose(await vitals(await hud.health(), powerMonitor.isOnBatteryPower() ? (await power())?.percent ?? null : null))
   const openView = (view: 'files' | 'doctor' | 'report' | 'projects', detail = '') => { show(); emit({ type: 'open-view', view, detail }) }
+  // The tests send every request to their own computer.
+  const testing = process.env.JARVIS_TEST_API_URL
+  const connections = new Connections(new JsonFile<Record<string, string>>(join(dir, 'apps.json'), {}), { openExternal: (url) => shell.openExternal(url), fetch: testing ? (url, init) => fetch(`${testing}/app/${String(url).replace(/^https?:\/\//, '')}`, init) : fetch })
   const context = {
     data, openExternal: (url: string) => shell.openExternal(url),
     host: {
@@ -299,6 +304,7 @@ function start(): void {
       iphone: (action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string) => toIphone(action, text),
       search: (query: string, signal: AbortSignal) => { const { ai, key } = aiKey(); return searchWeb(ai, key, query, signal) },
       findFiles: async (query: FileQuery) => { const found = await finder.find(query); openView('files', JSON.stringify(query)); return found },
+      apps: connections,
       projects: () => { openView('projects'); return workshop.gallery().length },
       rules: {
         all: () => data.rules.get(),
@@ -341,7 +347,7 @@ function start(): void {
     }
   }
   const tools = new ToolBox(allTools, context, (name) => toolOn(settings(), name))
-  const assistant = new Assistant({ data, keys, tools, settings: working, own, personality: readPersonality, emit, line: (what) => hud.line(what),
+  const assistant = new Assistant({ apps: () => connections.list(), data, keys, tools, settings: working, own, personality: readPersonality, emit, line: (what) => hud.line(what),
     paper: {
       name: () => desk.doc?.name ?? null,
       take: () => { const doc = desk.take(); return doc && ((question, signal) => { const { ai, key } = aiKey(); return askDocument(ai, key, doc, question, signal) }) }
@@ -385,7 +391,7 @@ function start(): void {
     }
   })
 
-  const hud = new HudSource({ projects: () => workshop.gallery(), standIn: () => { const now = working().ai; return now === settings().ai ? null : SERVICE_NAMES[now] }, ownVoice: () => own.installed, data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
+  const hud = new HudSource({ apps: () => connections, projects: () => workshop.gallery(), standIn: () => { const now = working().ai; return now === settings().ai ? null : SERVICE_NAMES[now] }, ownVoice: () => own.installed, data, keys, settings, tools, assistant, agents, updates, focus, quiet, document: () => desk.doc && { name: desk.doc.name, pages: desk.doc.pages.length, scanned: desk.doc.images.length }, interpreting: () => interpreting, usage: () => isWindows ? screenTime.usage : null, visible: () => !win.isDestroyed() && win.isVisible() && !win.isMinimized(), emit })
 
   const received = join(app.getPath('downloads'), 'JARVIS')
   const exchange = new Exchange({
@@ -805,6 +811,11 @@ function start(): void {
   on('update:check', nothing, () => updates.check('user'))
   on('update:install', nothing, () => updates.install())
   on('personality:edit', nothing, () => shell.openPath(personalityPath()))
+  const appId = z.enum(APP_IDS as [string, ...string[]])
+  handle('app:connect', z.object({ id: appId, fields: z.record(z.string().max(30), z.string().max(2000)) }), async ({ id, fields }) => { const wrong = await connections.connect(id, fields); void hud.tick(false); return wrong })
+  handle('app:disconnect', appId, (id) => { connections.disconnect(id); void hud.tick(false) })
+  on('app:help', appId, (id) => shell.openExternal(appOf(id)!.help))
+  handle('app:try', appId, async (id) => { const app = appOf(id)!; if (!app.actions.includes('read')) return `Try it: “${app.example}”.`; try { return (await connections.run(id, 'read', { text: '', signal: AbortSignal.timeout(25_000) })).said } catch (error) { return `${(error as Error).message}.` } })
   on('link:open', z.enum(Object.keys(LINKS) as [keyof typeof LINKS]), (link) => shell.openExternal(LINKS[link]))
   on('watch:stop', nothing, () => eye.stop())
   on('window:action', z.enum(['minimize', 'close', 'fullscreen', 'mini']), (action) => {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { AppAction } from '../shared/apps'
 import type { DataStore } from './data'
 import type { ToolSpec } from './chat'
 import type { MapStory } from '../shared/types'
@@ -46,6 +47,8 @@ export interface Host {
   findFiles?(query: FileQuery): Promise<FileHit[]>
   rules?: { all(): Rule[]; add(rule: Omit<Rule, 'id'>): string; remove(name: string): string }
   doctor?(): Promise<Finding[]>
+  /** The apps the user has connected. */
+  apps?: { list(): string[]; asks(app: string, action: AppAction): boolean; run(app: string, action: AppAction, ask: { text: string; to?: string; signal: AbortSignal }): Promise<{ said: string; items?: unknown; open?: string }> }
   /** Opens the gallery. Returns how many projects there are. */
   projects?(): number
   /** Asks the chosen AI about the open document. */

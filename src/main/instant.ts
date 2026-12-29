@@ -7,6 +7,7 @@ import { spokenRoutine } from '../shared/routine'
 import type { Repeat } from '../shared/repeat'
 import { scaleOf } from '../shared/scale'
 import { MAX_QUIET } from '../shared/quiet'
+import { readApp } from '../shared/apps'
 import { readFind } from '../shared/finder'
 import { readRule } from '../shared/rules'
 import { calculate } from './calc'
@@ -271,6 +272,8 @@ function inEnglish(text: string, s: Situation): Instant | null {
   }
   const routine = spokenRoutine(clean, (step) => understand(step, s) !== null)
   if (routine) return { tool: 'save_routine', input: routine, say: (r) => `Understood. When you say "${r.say[0]}", I will do ${r.steps.length === 1 ? 'that' : `these ${r.steps.length} things`}: ${r.steps.join('; ')}.` }
+  const app = readApp(clean)
+  if (app) return { tool: 'connected_app', input: { ...app }, say: (r) => r.said }
   const own = readRule(clean)
   if (own) return { tool: 'automatic_rule', input: { action: 'add', rule: clean }, say: (r) => r.said }
   const files = readFind(clean)

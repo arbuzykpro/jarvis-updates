@@ -4,6 +4,7 @@ export interface Spec { name: string; description: string; parameters: Record<st
 /** Needed in any conversation. */
 const ALWAYS = ['confirm_action', 'suggest_memory', 'remember', 'set_reminder', 'add_todo', 'get_weather', 'look_up', 'open_app', 'see_screen']
 const HINTS: [RegExp, string[]][] = [
+  [/\b(?:e?-?mails?|gmail|inbox|icloud|yahoo|calendar|schedule|appointments?|youtube|spotify|songs?|music|last\.?fm|todoist|notion|trello|github|discord|telegram|slack|bluesky|steam|chess|lichess|home assistant|lamps?|lights?|feed|rss|ntfy|webhook|zapier)\b|пошт|лист|календар|пісн|музик|лампу|світло|kalender|musik|lied|lampe|licht|correo|calendario|canci|música|luz/iu, ['connected_app']],
   [/\b(?:buy|shop|price|cheap|cost|best|review|product|search|web|internet|online|latest|current|who won|release|euro|dollar)|купи|ціна|кошту|магазин|найкращ|інтернет|пошук|знайди|kauf|preis|beste|suche|laden|compra|precio|mejor|tienda|busca/iu, ['web_search', 'read_page']],
   [/\b(?:files?|folder|download|find|where|pdf|photo|picture|video)|файл|папк|завантаж|знайди|datei|ordner|finde|archivo|carpeta|encuentra/iu, ['find_files']],
   [/\b(?:when(?:ever)?|if|every|automatic|rules?)\b|коли|якщо|правил|wenn|regel|cuando|regla/iu, ['automatic_rule']],

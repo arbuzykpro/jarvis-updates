@@ -202,6 +202,8 @@ export interface Snapshot {
   interpreting: [Lang, Lang] | null
   agents: Agent[]; feed: FeedItem[]; projects: Project[]; limits: LimitRow[]; rules: Rule[]; focusLog: FocusEntry[]
   /** The AI that answers now, if it is not the chosen one. */
+  /** The ids of the connected apps. */
+  apps: string[]
   standIn: string | null
   tools: { name: string; description: string; on: boolean; uses: number }[]
   system: { name: string; value: string }[]
@@ -371,6 +373,13 @@ export interface JarvisApi {
   installUpdate(): void
   editPersonality(): void
   openLink(link: LinkName): void
+  /** Connects an app. Returns what went wrong, or null. */
+  connectApp(id: string, fields: Record<string, string>): Promise<string | null>
+  disconnectApp(id: string): Promise<void>
+  /** The page where the user gets the key for an app. */
+  appHelp(id: string): void
+  /** Tries what a connected app says right now. */
+  tryApp(id: string): Promise<string>
   windowAction(action: 'minimize' | 'close' | 'fullscreen' | 'mini'): void
   /** Starts a focus session, or ends the running one. */
   focus(): void
