@@ -4,7 +4,7 @@ import { defineTool } from '../toolbox'
 
 export default defineTool({
   name: 'show_scale',
-  description: 'Show space or the very small on the map: the universe, galaxies, stars, planets, the Moon, a person, blood cells, a virus, DNA, a molecule, an atom, quarks. Give several to fly from one to the next while you speak. For places on Earth use show_map.',
+  description: 'Show space or the very small on the map, from the universe, galaxies and planets to cells, DNA, atoms and quarks. Give several to fly between them. For places on Earth use show_map.',
   input: z.object({ stops: z.array(z.enum(SCALE_IDS)).min(1).max(12).describe('In the order in which you will talk about them') }),
   async run({ stops }, { host }) {
     if (!host) throw new Error('The map is not available.')

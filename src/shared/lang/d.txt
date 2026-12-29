@@ -252,3 +252,23 @@ Stop the live screen|Зупинити показ екрана|Live-Bildschirm be
 Live screen|Екран наживо|Live-Bildschirm|Pantalla en directo
 Live picture of your screen|Зображення вашого екрана наживо|Live-Bild Ihres Bildschirms|Imagen en directo de su pantalla
 {} needs a short break. I'll go on by myself in {} seconds.|{} потребує короткої перерви. Я сам продовжу за {} с.|{} braucht eine kurze Pause. Ich mache in {} Sekunden von selbst weiter.|{} necesita una pausa corta. Seguiré solo en {} segundos.
+Waiting for your iPhone|Чекаю на ваш iPhone|Warte auf Ihr iPhone|Esperando a su iPhone
+Your iPhone has stopped sharing its screen.|Ваш iPhone більше не показує екран.|Ihr iPhone teilt den Bildschirm nicht mehr.|Su iPhone ha dejado de compartir la pantalla.
+Your iPhone's screen is here.|Екран вашого iPhone тут.|Der Bildschirm Ihres iPhones ist da.|La pantalla de su iPhone está aquí.
+Open JARVIS on your iPhone.|Відкрийте JARVIS на iPhone.|Öffnen Sie JARVIS auf dem iPhone.|Abra JARVIS en su iPhone.
+In PC, tap “Show this iPhone on the PC”.|У вкладці «ПК» торкніться «Показати цей iPhone на ПК».|Tippen Sie unter PC auf „Dieses iPhone am PC zeigen“.|En PC, toque «Mostrar este iPhone en el PC».
+Tap Start Broadcast.|Торкніться «Почати трансляцію».|Tippen Sie auf „Übertragung starten“.|Toque «Iniciar transmisión».
+Text, link or command|Текст, посилання або команда|Text, Link oder Befehl|Texto, enlace u orden
+Do it there|Виконати там|Dort ausführen|Hacerlo allí
+Keep on top|Поверх інших вікон|Im Vordergrund halten|Mantener encima
+The iPhone's screen|Екран iPhone|Bildschirm des iPhones|Pantalla del iPhone
+See it live in a window here, and send texts, links and commands to it. You start it on the iPhone yourself, and iOS shows a red sign meanwhile.|Дивіться його наживо у вікні тут і надсилайте тексти, посилання та команди. Запускаєте ви самі на iPhone, а iOS тим часом показує червоний знак.|Hier live in einem Fenster sehen und Texte, Links und Befehle senden. Sie starten es selbst auf dem iPhone, und iOS zeigt dabei ein rotes Zeichen.|Véala en directo en una ventana aquí y envíe textos, enlaces y órdenes. Usted la inicia en el iPhone, e iOS muestra mientras una señal roja.
+Show my iPhone|Показати мій iPhone|Mein iPhone zeigen|Mostrar mi iPhone
+The iPhone window is not open.|Вікно iPhone не відкрите.|Das iPhone-Fenster ist nicht offen.|La ventana del iPhone no está abierta.
+The iPhone window is closed.|Вікно iPhone закрито.|Das iPhone-Fenster ist geschlossen.|La ventana del iPhone está cerrada.
+Here is your iPhone.|Ось ваш iPhone.|Hier ist Ihr iPhone.|Aquí está su iPhone.
+Open JARVIS on your iPhone and tap Start Broadcast there.|Відкрийте JARVIS на iPhone і торкніться там «Почати трансляцію».|Öffnen Sie JARVIS auf dem iPhone und tippen Sie dort auf „Übertragung starten“.|Abra JARVIS en su iPhone y toque allí «Iniciar transmisión».
+The text goes to your iPhone as soon as JARVIS is open there.|Текст потрапить на iPhone, щойно там відкриється JARVIS.|Der Text kommt auf Ihr iPhone, sobald JARVIS dort offen ist.|El texto llegará a su iPhone en cuanto JARVIS esté abierto allí.
+The page opens on your iPhone as soon as JARVIS is open there.|Сторінка відкриється на iPhone, щойно там відкриється JARVIS.|Die Seite öffnet sich auf Ihrem iPhone, sobald JARVIS dort offen ist.|La página se abrirá en su iPhone en cuanto JARVIS esté abierto allí.
+JARVIS on your iPhone does it as soon as he is open there.|JARVIS на iPhone зробить це, щойно його там відкриють.|JARVIS auf Ihrem iPhone macht es, sobald er dort offen ist.|JARVIS en su iPhone lo hará en cuanto esté abierto allí.
+There is nothing to send.|Немає чого надсилати.|Es gibt nichts zu senden.|No hay nada que enviar.

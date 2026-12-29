@@ -2,6 +2,13 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.17.0 (2026-12-29)
+
+- See your iPhone's screen here, live, whichever app is open on it: say "Show me my iPhone", or use Settings, iPhone, "Show my iPhone", or the tray menu. You start it on the iPhone yourself with Start Broadcast. The video comes straight from your iPhone, encrypted, and is not saved.
+- From that window, or by voice, you can send texts, links and commands to the iPhone: "Tell my iPhone to set a timer for 10 minutes". A text lands on its clipboard and a link opens. iOS lets this happen only while JARVIS is open there, so otherwise it waits.
+- Tapping and typing on the iPhone from here is not possible, because iOS does not let any app do that.
+- The iPhone app needs version 1.19.0 and its new IPA.
+
 ## 1.16.0 (2026-12-29)
 
 - The live screen on your iPhone is real video now: about 50 pictures a second instead of 30 when measured on a laptop, with about a tenth of the data, so it also stays smooth away from home. The iPhone app needs version 1.18.0 or newer. A computer or iPhone that cannot do it goes on with pictures as before.

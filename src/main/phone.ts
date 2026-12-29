@@ -8,6 +8,8 @@ import { LOG_KEY, mergeHabit } from '../shared/habits'
 import { nextDue } from '../shared/repeat'
 import { keyBytes, keyText, pairingCode, seal, sealBytes, unseal, type Pairing } from '../shared/seal'
 import { Pace } from './eye'
+import type { Mirror } from './mirror'
+import type { PostBox } from './post'
 import { TIERS, VideoPace, type Film, type ScreenVideo } from './video'
 import { applyOps, LISTS, type Lists, type Op } from '../shared/sync'
 import type { PhoneCode, PhoneStatus, Reminder, Settings } from '../shared/types'
@@ -61,6 +63,10 @@ export interface PhoneOptions {
   files?: Exchange
   /** The phone as a touchpad and keyboard. */
   remote?: Remote
+  /** The phone's own screen, shown here. */
+  mirror?: Pick<Mirror, 'accept' | 'drop'>
+  /** What the user sends from here. */
+  post?: Pick<PostBox, 'list' | 'done' | 'clear'>
   /** News about this computer for the phone. */
   alerts?: Alerts
   /** Another port, for tests beside a running JARVIS. */
@@ -93,6 +99,11 @@ export class Phone {
       this.key = saved ? keyBytes(saved) : this.renew()
       const server = http.createServer((q, r) => void this.answer(q, r))
       server.requestTimeout = 30_000
+      server.on('upgrade', (q, socket, head) => {
+        if (!this.key || !this.o.mirror || q.method !== 'GET' || q.url !== '/mirror' || q.headers.origin || q.headers.upgrade !== 'jarvis-mirror' || !isPrivate(q.socket.remoteAddress ?? '')) { socket.destroy(); return }
+        q.socket.setNoDelay(true)
+        this.o.mirror.accept(this.key, q, socket, head)
+      })
       await new Promise<void>((done, fail) => { server.once('error', fail); server.listen(this.o.port ?? PORT, '0.0.0.0', done) })
       server.on('error', (error) => console.error('[phone]', error.message))
       this.server = server
@@ -104,6 +115,8 @@ export class Phone {
   stop(): void {
     this.server?.close()
     this.server?.closeAllConnections()
+    this.o.mirror?.drop()
+    this.o.post?.clear()
     this.server = null
     this.error = null
     this.confirmations.clear()
@@ -111,6 +124,8 @@ export class Phone {
   /** Makes a new secret, so phones paired before are no longer accepted. */
   renew(): Uint8Array {
     this.key = new Uint8Array(randomBytes(32))
+    this.o.mirror?.drop()
+    this.o.post?.clear()
     this.o.secret.save(keyText(this.key))
     this.confirmations.clear()
     this.lastSeen = 0
@@ -292,7 +307,8 @@ export class Phone {
 
   private async run(op: string, input: Record<string, unknown>): Promise<unknown> {
     if (op === 'ping') return {}
-    if (op === 'sync') return { ...this.sync(opsSchema.parse(input.ops ?? [])), alerts: this.o.alerts?.since(z.number().min(0).catch(0).parse(input.alertsAfter)) ?? [] }
+    if (op === 'sync' && Array.isArray(input.posted)) this.o.post?.done(z.array(z.string().max(80)).max(50).parse(input.posted))
+    if (op === 'sync') return { ...this.sync(opsSchema.parse(input.ops ?? [])), alerts: this.o.alerts?.since(z.number().min(0).catch(0).parse(input.alertsAfter)) ?? [], post: this.o.post?.list() ?? [] }
     if (op === 'status') {
       const disk = statfsSync(os.homedir())
       return { ...(await this.tool('system_status').run({}, this.context()) as object), disk_percent: Math.round(100 * (1 - disk.bavail / disk.blocks)) }

@@ -5,7 +5,7 @@ import { defineTool } from '../toolbox'
 
 export default defineTool({
   name: 'show_map',
-  description: 'Open the map and show where something is, or where and how it happens. Give one stop per place, in the order of events. The map flies along while you speak.',
+  description: 'Show on the map where something is, or where and how it happens. One stop per place, in the order of events. It flies along while you speak.',
   input: z.object({
     title: z.string().min(1).max(80).describe('What the map is about, in a few words'),
     stops: z.array(z.object({

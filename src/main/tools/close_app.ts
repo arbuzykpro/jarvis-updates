@@ -72,7 +72,7 @@ export async function closeProcess(process: string): Promise<string> {
 
 export default defineTool({
   name: 'close_app',
-  description: 'Close a running application. Use force only when closing did not work or the user asks for it. Needs confirmation. The result says whether it really closed.',
+  description: 'Close a running application. Use force only when closing failed or the user asks for it. Needs confirmation.',
   input: z.object({ name: z.string().min(1).max(100), force: z.boolean().optional() }),
   async run({ name, force = false }) {
     const found = chooseApp(await runningApps(), name, force)

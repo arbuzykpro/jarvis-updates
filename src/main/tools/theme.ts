@@ -5,7 +5,7 @@ import { defineTool } from '../toolbox'
 const colour = z.string().regex(HEX).optional()
 export default defineTool({
   name: 'theme',
-  description: 'Your colours. "use" switches to a theme by name. "make" creates one from any idea: choose four vivid colours that capture it yourself, on a nearly black background.',
+  description: 'Your colours. use: a theme by name. make: one from any idea; choose four vivid colours for it yourself, on a nearly black background.',
   input: z.object({
     action: z.enum(['use', 'make']), name: z.string().trim().min(1).max(30),
     main: colour.describe('#rrggbb'), second: colour, highlight: colour.describe('Unlike main'), background: colour

@@ -366,6 +366,6 @@ export interface JarvisApi {
   /** Saves, restores or clears the user's data. Returns what to tell the user. */
   backup(action: 'save' | 'restore' | 'clear'): Promise<string>
   /** Shows the pairing code, makes a new one, switches the connection off, or only asks how it is. */
-  phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy' | 'tailscale' | 'send' | 'folder' | 'unsend'): Promise<PhoneAnswer>
+  phone(action: 'status' | 'pair' | 'renew' | 'off' | 'copy' | 'tailscale' | 'send' | 'folder' | 'unsend' | 'show'): Promise<PhoneAnswer>
   onEvent(listener: (event: AppEvent) => void): void
 }

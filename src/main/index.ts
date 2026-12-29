@@ -46,6 +46,10 @@ import { plan } from './places'
 import { startReminders } from './reminders'
 import { mouse, ScreenCamera, filmed } from './camera'
 import { ScreenVideo } from './video'
+import { ACCENTS, IphoneWindow } from './iphone-window'
+import { Mirror } from './mirror'
+import { PostBox } from './post'
+import { webLink } from '../shared/mirror'
 import { Eye, Lookout, LOOKOUT_MS, LOOKOUT_SLOW_MS } from './eye'
 import { capture, captureForPhone, inFront } from './screen'
 import { checkVoiceId, checkVoiceKey } from './speak'
@@ -272,6 +276,7 @@ function start(): void {
       repository: () => settings().updateRepo,
       map: showMap,
       sendFile: () => sendFile(),
+      iphone: (action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string) => toIphone(action, text),
       scale: showScale,
       live: (show: LiveName[]) => { showMap({ title: '', stops: [], connect: false }); emit({ type: 'live', show }) },
       themes: {
@@ -368,6 +373,27 @@ function start(): void {
     return 'Pick the files, and I will send them to your iPhone.'
   }
 
+  const post = new PostBox(() => mirror.news())
+  /** The iPhone's screen in its own window. It comes only after the user has started it on the iPhone. */
+  const mirror: Mirror = new Mirror({ part: (part) => iphone.part(part), live: (on) => { iphone.setLive(on); if (on) { iphone.show(true); emit({ type: 'notice', message: 'Your iPhone\'s screen is here.' }) } } })
+  const iphone: IphoneWindow = new IphoneWindow({
+    texts: () => ({
+      title: say('Your iPhone'), wait: say('Waiting for your iPhone'), over: say('Your iPhone has stopped sharing its screen.'),
+      how: [say('Open JARVIS on your iPhone.'), say('In PC, tap “Show this iPhone on the PC”.'), say('Tap Start Broadcast.')],
+      field: say('Text, link or command'), send: say('Send'), ask: say('Do it there'), top: say('Keep on top')
+    }),
+    theme: () => { const s = settings(), own = s.ownThemes.find((t) => t.id === s.theme); return { '--a': own?.a ?? ACCENTS[s.theme] ?? '#4fe3ff', ...(own ? { '--bg': own.bg } : {}) } },
+    ready: () => mirror.again(), closed: () => mirror.stop(),
+    post: (kind, text) => say(toIphone(kind === 'ask' ? 'ask' : webLink(text) ? 'link' : 'text', text))
+  })
+  const toIphone = (action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string): string => {
+    if (action === 'hide') { if (!iphone.open) return 'The iPhone window is not open.'; iphone.close(); return 'The iPhone window is closed.' }
+    if (!phone.status().on) return 'No iPhone is paired yet. You can do that in Settings, under iPhone.'
+    if (action === 'show') { iphone.show(); if (mirror.on) return 'Here is your iPhone.'; post.add('show', ''); return 'Open JARVIS on your iPhone and tap Start Broadcast there.' }
+    post.add(action, text)
+    return action === 'text' ? 'The text goes to your iPhone as soon as JARVIS is open there.' : action === 'link' ? 'The page opens on your iPhone as soon as JARVIS is open there.' : 'JARVIS on your iPhone does it as soon as he is open there.'
+  }
+
   const remote = new Remote(() => {
     const message = 'Your iPhone is steering this computer now.'
     emit({ type: 'notice', message })
@@ -385,6 +411,9 @@ function start(): void {
       return null
     },
     data, tools: allTools, context, settings, version: app.getVersion(), enabled: (name) => toolOn(settings(), name), files: exchange, alerts, remote,
+    mirror, post,
+    // A test version must not get in the way of the installed one.
+    ...(!app.isPackaged && process.env.JARVIS_TEST_PORT ? { port: Number(process.env.JARVIS_TEST_PORT) } : {}),
     video: new ScreenVideo(ffmpegPath(), filmed),
     live: {
       alive: () => eye.alive(), open: (light, pictures) => { const first = !eye.state.phone; eye.show(light, pictures); if (first) tellHere('Your iPhone is showing this screen live now.') },
@@ -479,6 +508,7 @@ function start(): void {
     quiet!.running ? { label: say(`End quiet mode (until ${quietUntil()})`), click: () => { setQuiet(null) } } : { label: say('Quiet mode'), submenu: QUIET_CHOICES.map((m) => ({ label: say(lengthText(m)), click: () => { setQuiet(m) } })) },
     { label: say('Mute'), type: 'checkbox', checked: settingsFile.get().muted, enabled: !quiet!.running, click: (item) => { update({ muted: item.checked }) } },
     ...(eye.state.jarvis || eye.state.phone ? [{ label: say('Stop the live screen'), click: () => eye.stop() }] : []),
+    { label: say('Show my iPhone'), enabled: settings().phone, click: () => { emit({ type: 'notice', message: toIphone('show', '') }) } },
     { label: say('Pair iPhone'), click: () => { show(); emit({ type: 'open-settings', section: 'phone' }) } },
     { label: say('Settings'), click: () => { show(); emit({ type: 'open-settings' }) } },
     { type: 'separator' },
@@ -662,9 +692,10 @@ function start(): void {
       return 'The backup is restored. What was there before is kept in the backups folder beside your data.'
     } catch { return 'That did not work. The file or the folder may be locked, or the disk full.' }
   })
-  handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy', 'tailscale', 'send', 'folder', 'unsend']), async (action): Promise<PhoneAnswer> => {
+  handle('phone', z.enum(['status', 'pair', 'renew', 'off', 'copy', 'tailscale', 'send', 'folder', 'unsend', 'show']), async (action): Promise<PhoneAnswer> => {
     if (action === 'copy') { const code = phone.code(); if (code) { clips.own(code.value); await clipboard.writeText(code.value) } }
     if (action === 'tailscale') { const app = tailscaleApp(); if (app) await shell.openPath(app); else await shell.openExternal('https://tailscale.com/download') }
+    if (action === 'show') emit({ type: 'notice', message: toIphone('show', '') })
     if (action === 'send') { const said = sendFile(); if (!phone.status().on) emit({ type: 'notice', message: said }) }
     if (action === 'folder') { await mkdir(received, { recursive: true }); await shell.openPath(received) }
     if (action === 'unsend') for (const file of exchange.list()) exchange.cancel(file.id)

@@ -4,7 +4,7 @@ import { defineTool, NeedsConfirmation } from '../toolbox'
 
 export default defineTool({
   name: 'type_text',
-  description: 'Type text into an open window, as if from the keyboard. Pressing Enter needs confirmation, because it can send things.',
+  description: 'Type text into an open window. Pressing Enter needs confirmation, because it can send things.',
   input: z.object({ window: z.string().min(1).max(200), text: z.string().min(1).max(3000), field: z.string().trim().min(1).max(200).optional().describe('Name of the text field. Without it, the text goes where the cursor is'), enter: z.boolean().optional().describe('Press Enter afterwards') }),
   async run({ window, text, field, enter }) {
     const w = await findWindow(window)

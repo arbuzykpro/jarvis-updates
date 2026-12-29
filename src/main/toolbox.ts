@@ -35,6 +35,8 @@ export interface Host {
   map(story: MapStory | null): void
   /** Lets the user pick files for the iPhone. Returns what to say. */
   sendFile?(): string
+  /** The iPhone's screen here, or something for the iPhone. Returns what to say. */
+  iphone?(action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string): string
   /** Asks the chosen AI about the open document. */
   document?(question: string, signal: AbortSignal): Promise<unknown>
   /** Flies to these stops between the universe and a quark. */
