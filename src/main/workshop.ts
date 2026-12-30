@@ -60,6 +60,8 @@ export class Workshop {
     return full
   }
   /** The folder of a finished project, and its page if it has one. Null when it is gone. */
+  /** Where one file of a project is, or null when there is none. */
+  at(folder: string, path: string): string | null { try { return folderName(folder) === folder ? this.inside(folder, path) : null } catch { return null } }
   place(folder: string, page: boolean): string | null {
     if (!folder || folderName(folder) !== folder) return null
     const base = join(this.root, folder)

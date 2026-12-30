@@ -7,7 +7,7 @@ import { MAX_RULES, sayRule, type Rule, type RuleInput } from '../shared/rules'
 import type { FocusEntry } from '../shared/weekly'
 import { JsonFile } from './store'
 
-export interface AgentRun { agent: string; task: string; result: string; ok: boolean; steps: string[]; at: number; /** What was built, in the folder for projects. */ folder?: string; files?: string[] }
+export interface AgentRun { agent: string; task: string; result: string; ok: boolean; steps: string[]; at: number; /** What was built, in the folder for projects. */ folder?: string; files?: string[]; /** What was found out for it, and the addresses that searches returned. */ facts?: string; sources?: string[] }
 
 const HISTORY_LIMIT = 400
 /** Ready to run, and as editable as the user's own. */

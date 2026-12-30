@@ -2,6 +2,12 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.20.1 (2026-12-30)
+
+- The Coding Agent and the Agent Team no longer make up prices, shops and links. The Coding Agent can search the web now, and has to look such things up or say on the page that it could not find them.
+- Every page is checked for links that no search has returned. The agent has to correct them. If some remain, JARVIS warns you not to rely on that page.
+- What the Research Agent found is kept, so "continue" works with the real facts after a limit has interrupted the team.
+
 ## 1.20.0 (2026-12-30)
 
 - Two new AI services: NVIDIA (free, with a much bigger limit than Groq) and OpenRouter (free models such as GLM-5.3, 50 questions a day). Choose one in Settings and paste its key.
