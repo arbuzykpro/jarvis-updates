@@ -11,8 +11,8 @@ import { paint } from './theme'
 import { updateText } from './views'
 
 const VOICE_KEYS: Record<OnlineVoice, KeyName> = { elevenlabs: 'elevenlabsVoice', fish: 'fishModel' }
-const AI_HINTS: Record<AiName, string> = { claude: 'Anthropic. Paid by use. It cannot hear, so another key does the listening.', groq: 'Very fast, with a free tier.', gemini: 'Google. Has a free tier.', openai: 'Paid by use.' }
-const getKey = (name: AiName | OnlineVoice) => `Get ${/^[AEIOU]/.test(SERVICE_NAMES[name]) ? 'an' : 'a'} ${SERVICE_NAMES[name]} key`
+const AI_HINTS: Record<AiName, string> = { claude: 'Anthropic. Paid by use. It cannot hear, so another key does the listening.', groq: 'Very fast, with a free tier.', gemini: 'Google. Has a free tier.', openai: 'Paid by use.', nvidia: 'Free, with the biggest limit. It cannot hear or search the web, so another key does that. It may learn from what you say.', openrouter: 'Free models, 50 questions a day. It cannot hear or search the web, so another key does that.' }
+const getKey = (name: AiName | OnlineVoice) => `Get ${/^([AEIOU]|NV)/.test(SERVICE_NAMES[name]) ? 'an' : 'a'} ${SERVICE_NAMES[name]} key`
 const STATUS = { missing: 'Not set', env: 'Set in .env', saved: 'Saved, encrypted' }
 
 let counter = 0
@@ -79,7 +79,7 @@ export class SettingsPanel {
   }
   /** Who answers while the chosen AI has reached its limit. */
   private spare(): HTMLElement {
-    const select = el('select', { onchange: () => void this.change({ spare: select.value as 'off' | 'free' | 'all' }) }, el('option', { value: 'free' }, 'A free one (Gemini or Groq)'), el('option', { value: 'all' }, 'Any AI with a key'), el('option', { value: 'off' }, 'Nobody, just wait'))
+    const select = el('select', { onchange: () => void this.change({ spare: select.value as 'off' | 'free' | 'all' }) }, el('option', { value: 'free' }, 'A free one'), el('option', { value: 'all' }, 'Any AI with a key'), el('option', { value: 'off' }, 'Nobody, just wait'))
     select.value = this.state().settings.spare
     return row('When the AI reaches its limit, who helps out?', select, 'Your question then goes to that service instead. Claude and OpenAI may cost money.')
   }

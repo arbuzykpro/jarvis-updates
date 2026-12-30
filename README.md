@@ -1,6 +1,6 @@
 # JARVIS
 
-A desktop voice assistant: Electron, TypeScript and Three.js. You choose the AI (Claude, Groq, Gemini or OpenAI) and the voice (his own free one, ElevenLabs or Fish Audio).
+A desktop voice assistant: Electron, TypeScript and Three.js. You choose the AI (Claude, Groq, Gemini, OpenAI, NVIDIA or OpenRouter) and the voice (his own free one, ElevenLabs or Fish Audio).
 
 ## Start
 
@@ -15,7 +15,7 @@ Keep the project in a short path such as `C:\Projects\jarvis`. In very deep fold
 
 ## Keys
 
-Open **Settings > AI and voice**, choose an AI and a voice, paste their keys and the voice ID, and press **Save and test**. Buttons beside the fields open the right pages. The JARVIS voice needs no key.
+Open **Settings > AI and voice**, choose an AI and a voice, put in their API keys and the voice ID, and press **Save and test**. Buttons beside the fields open the right pages. The JARVIS voice needs no key.
 
 | Service | Keys | Voice ID |
 | --- | --- | --- |
@@ -23,6 +23,8 @@ Open **Settings > AI and voice**, choose an AI and a voice, paste their keys and
 | Groq | https://console.groq.com/keys | |
 | Gemini | https://aistudio.google.com/apikey | |
 | OpenAI | https://platform.openai.com/api-keys | |
+| NVIDIA | https://build.nvidia.com/settings/api-keys | |
+| OpenRouter | https://openrouter.ai/settings/keys | |
 | ElevenLabs | https://elevenlabs.io/app/settings/api-keys | https://elevenlabs.io/app/voice-library |
 | Fish Audio | https://fish.audio/app/developers/ | https://fish.audio/app/my-voices/ |
 
@@ -164,7 +166,7 @@ For anything destructive, return `new NeedsConfirmation('What will happen', asyn
 
 Speech is sent to the listening service only after you press talk or say the wake word; the wake word and speech detection run on this computer. The names of your installed apps go along with your speech, so that they are understood, except to ElevenLabs. Switch off the ability to open apps to stop that. What you say, your memories and recent conversation go to the chosen AI, and text to be spoken goes to the chosen voice, unless it is the JARVIS voice, which stays on this computer. The city goes to Open-Meteo, looked-up topics go to Wikipedia, and headlines come from the BBC. Places on the map are looked up with Photon, or with Nominatim when Photon does not answer, and the map itself comes from OpenFreeMap; both use OpenStreetMap data and need no key. Old borders come from OpenHistoricalMap (public domain), and only when you use time travel. The live world comes from the US Geological Survey and wheretheiss.at, which learn nothing about you. Your corrections go along with your speech as hints. Screen time stays in `screen-time.json` on this computer; it goes to the chosen AI only when you ask about it in your own words, and to your paired iPhone when you ask there. Your own wake words are stored as sound patterns, not as recordings, and never leave this computer. JARVIS reads a web page only if you gave its address or it is in his headlines, and never an address in your home network. A screen picture is sent only if you allowed it and asked. If you allow computer control, the text of the windows he works in goes to the chosen AI. Unexpected errors are written to `log.txt` in the data folder, without keys. Memories, notes, tasks and history are plain JSON files in the app's data folder.
 
-Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free tier may use what you send to improve Google's products.
+Claude Opus 5.6 requires Anthropic to keep requests for 30 days. Gemini's free tier may use what you send to improve Google's products. NVIDIA's free service is a trial meant for testing and development, and may learn from what you send. Some free models on OpenRouter do too; what you allow is set under Privacy in your OpenRouter account.
 
 ## Licences
 

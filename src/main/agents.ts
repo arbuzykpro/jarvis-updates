@@ -133,7 +133,7 @@ export class Agents {
         }, box, builds ? 40 : 14, (text) => { result += text }, () => { if (result) result = `${result.trimEnd()}\n` }, (name) => { job.steps = [...job.steps, name]; this.calls++; this.revision++ })
       } catch (error) {
         // Another AI goes on where this one has reached its limit. Everything it needs to know is in the files.
-        if (signal.aborted || !(error instanceof AppError) || !['rate', 'credit'].includes(error.kind) || settings().ai === ai || moved++ > 3) throw error
+        if (signal.aborted || !(error instanceof AppError) || !['rate', 'credit', 'server', 'timeout'].includes(error.kind) || settings().ai === ai || moved++ > 3) throw error
         job.steps = [...job.steps, `go on with ${SERVICE_NAMES[settings().ai]}`]
         this.revision++
         messages = [{ role: 'user', content: `${task}${job.work.files.length ? `\n\nThis is half done: the project "${job.work.folder}" has ${job.work.files.join(', ')}. Open it, read the files and finish it.` : ''}` }]

@@ -25,23 +25,35 @@ const STREAMS: Record<AiName, (r: ChatRequest) => AsyncGenerator<Part>> = {
   claude: streamClaude,
   openai: streamOpenAi,
   groq: (r) => streamCompatible('groq', r),
-  gemini: (r) => streamCompatible('gemini', r)
+  gemini: (r) => streamCompatible('gemini', r),
+  nvidia: (r) => streamCompatible('nvidia', r),
+  openrouter: (r) => streamCompatible('openrouter', r)
 }
 export const streamChat = (ai: AiName, r: ChatRequest): AsyncGenerator<Part> => STREAMS[ai](r)
 
 /** Called when he has to wait for a service, so that the user knows why. */
 export const patience = { tell: (_service: string, _seconds: number): void => {}, forget: (): void => limits.forget(), /** Whether another AI could take over, so that waiting makes no sense. */ spare: (): boolean => false }
+/** Their free models come and go, so a model that does not answer hands over to the next one. */
+export const shaky = (service: AppError['service']): boolean => service === 'NVIDIA' || service === 'OpenRouter'
+const TIRED_MS = 45_000
 /** Every model has a limit of its own. When one has reached it the next takes over, and when all have, he waits up to `most` seconds. */
 export async function inTurn<T>(service: AppError['service'], list: string[], signal: AbortSignal, send: (model: string) => Promise<T>, most = 40): Promise<T> {
   const end = Date.now() + most * 1000
+  let failed: AppError | null = null
   for (;;) {
     for (const model of list) {
       if (limits.until(model) > Date.now()) continue
       try { return await send(model) } catch (error) {
+        if (error instanceof AppError && shaky(service) && (error.kind === 'server' || error.kind === 'timeout' || (error.kind === 'unknown' && /^40[04] /.test(error.detail)))) {
+          failed = error
+          limits.rest(model, Date.now() + TIRED_MS)
+          continue
+        }
         if (!(error instanceof AppError) || error.kind !== 'rate') throw error
         limits.rest(model, Date.now() + (error.retryAfter || 15) * 1000)
       }
     }
+    if (failed) throw failed
     const next = Math.min(...list.map((m) => limits.until(m))), wait = next - Date.now()
     if (next > end) throw new AppError('rate', service, '', Math.ceil(wait / 1000))
     if (wait > 3000) patience.tell(service, Math.ceil(wait / 1000))
@@ -51,6 +63,29 @@ export async function inTurn<T>(service: AppError['service'], list: string[], si
 export { chatModels }
 /** The models think in different ways, and each refuses the settings of the other. */
 export const groqThinking = (model: string, effort = models.chat.groq.effort): Record<string, unknown> => model.startsWith('qwen/') ? { reasoning_effort: 'none', reasoning_format: 'hidden' } : { reasoning_effort: effort, include_reasoning: false }
+/** How each of the free models is told to think briefly, or longer for `deep` work. */
+export function freeThinking(ai: 'nvidia' | 'openrouter', model: string, deep = false): Record<string, unknown> {
+  if (ai === 'openrouter') return { reasoning: /glm|intellect/.test(model) ? { effort: deep ? 'high' : 'low', exclude: true } : { enabled: deep, exclude: true } }
+  if (model.startsWith('z-ai/')) return { reasoning_effort: deep ? 'high' : 'low', chat_template_kwargs: { clear_thinking: true } }
+  return { chat_template_kwargs: { enable_thinking: deep } }
+}
+/** Leaves out reasoning that a model writes in front of its answer. */
+export function withoutThoughts(): { push(text: string): string; end(): string } {
+  let head = '', watching = true
+  return {
+    push(text) {
+      if (!watching) return text
+      head += text
+      const start = head.trimStart()
+      if (start.length < 7 && '<think>'.startsWith(start)) return ''
+      const close = head.indexOf('</think>')
+      if (start.startsWith('<think>') && close < 0) return ''
+      watching = false
+      return start.startsWith('<think>') ? head.slice(close + 8).trimStart() : head
+    },
+    end: () => watching && !head.trimStart().startsWith('<think>') ? head : ''
+  }
+}
 const GROQ_HISTORY = 2600
 
 /** Groq counts everything that is sent again. What is safely in a file, or was read a while ago, need not go along each time. */
@@ -88,7 +123,7 @@ export async function converse(ai: AiName, r: Omit<ChatRequest, 'mayUseTools' | 
       }
     } catch (error) {
       // The next question goes to another AI until this one can answer again.
-      if (error instanceof AppError && ai !== 'groq' && (error.kind === 'rate' || error.kind === 'credit')) limits.rest(models.chat[ai].model, Date.now() + (error.kind === 'credit' ? 3600 : error.retryAfter || 60) * 1000)
+      if (error instanceof AppError && (error.kind === 'credit' || (error.kind === 'rate' && chatModels(ai).length === 1))) for (const model of chatModels(ai)) limits.rest(model, Date.now() + (error.kind === 'credit' ? 3600 : error.retryAfter || 60) * 1000)
       // Groq rejects a malformed tool call from the model. One more attempt normally succeeds.
       if (retried < (r.long ? 4 : 1) && !content && error instanceof AppError && /tool_use_failed|tool call validation/i.test(error.detail)) { retried++; slim?.unlock(error.detail); if (r.long) r.messages.push({ role: 'user', content: 'Your last call was cut off or malformed. Write shorter parts, with append for the rest.' }); continue }
       throw error
@@ -108,13 +143,14 @@ export async function converse(ai: AiName, r: Omit<ChatRequest, 'mayUseTools' | 
   }
 }
 
-// --- Groq and Gemini share the same format ---
+// --- Groq, Gemini, NVIDIA and OpenRouter share the same format ---
 
 interface CompatibleCall { id: string; type: 'function'; function: { name: string; arguments: string }; [extra: string]: unknown }
 
-async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGenerator<Part> {
+async function* streamCompatible(ai: 'groq' | 'gemini' | 'nvidia' | 'openrouter', r: ChatRequest): AsyncGenerator<Part> {
   const config = models.chat[ai]
   const service = SERVICE_NAMES[ai]
+  const free = ai === 'nvidia' || ai === 'openrouter' ? ai : null, thoughts = free ? withoutThoughts() : null
   let used = config.model
   const response = await inTurn(service, chatModels(ai, r.long), r.signal, (model) => request((used = model) && `${baseUrl(ai)}/chat/completions`, {
     method: 'POST',
@@ -126,10 +162,10 @@ async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGe
         : { role: 'assistant', content: m.content || null, ...(m.native ? { tool_calls: m.native } : {}) })],
       ...(r.tools.length ? { tools: r.tools.map((t) => ({ type: 'function', function: t })), tool_choice: r.mayUseTools ? 'auto' : 'none' } : {}),
       stream: true,
-      max_completion_tokens: r.long ? config.longTokens : config.maxTokens,
-      ...(ai === 'groq' ? { ...groqThinking(model, r.long ? 'medium' : undefined), temperature: r.long ? 0.3 : 0.6 } : { reasoning_effort: r.long ? 'medium' : config.effort })
+      [free ? 'max_tokens' : 'max_completion_tokens']: r.long ? config.longTokens : config.maxTokens,
+      ...(free ? { ...freeThinking(free, model, r.long), stream_options: { include_usage: true } } : ai === 'groq' ? { ...groqThinking(model, r.long ? 'medium' : undefined), temperature: r.long ? 0.3 : 0.6 } : { reasoning_effort: r.long ? 'medium' : config.effort })
     })
-  }, { service, timeoutMs: 30_000, signal: r.signal, handOver: true }), patience.spare() ? 8 : r.long ? 300 : undefined)
+  }, { service, timeoutMs: free && !r.long ? 20_000 : free ? 60_000 : 30_000, ...(free ? { retries: 0 } : {}), signal: r.signal, handOver: true }), patience.spare() ? 8 : r.long ? 300 : undefined)
 
   const calls: CompatibleCall[] = []
   let tokens = 0
@@ -138,9 +174,14 @@ async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGe
     const chunk = parse(data) as { error?: unknown; usage?: { total_tokens?: number } | null; x_groq?: { usage?: { total_tokens?: number } }; choices?: { delta?: { content?: string; tool_calls?: (Partial<CompatibleCall> & { index?: number })[] } }[] } | null
     if (!chunk) continue
     tokens = chunk.usage?.total_tokens ?? chunk.x_groq?.usage?.total_tokens ?? tokens
+    if (chunk.error && free) {
+      limits.rest(used, Date.now() + TIRED_MS)
+      throw new AppError((chunk.error as { code?: unknown }).code === 429 ? 'rate' : 'server', service, JSON.stringify(chunk.error).slice(0, 600))
+    }
     if (chunk.error) throw new AppError('unknown', service, JSON.stringify(chunk.error).slice(0, 600))
     const delta = chunk.choices?.[0]?.delta
-    if (delta?.content) yield { text: delta.content }
+    const text = thoughts && delta?.content ? thoughts.push(delta.content) : delta?.content
+    if (text) yield { text }
     for (const { index, id, type: _, function: fn, ...extra } of delta?.tool_calls ?? []) {
       let i = index ?? calls.length
       // Several complete calls may arrive under the same index.
@@ -153,6 +194,8 @@ async function* streamCompatible(ai: 'groq' | 'gemini', r: ChatRequest): AsyncGe
       if (fn?.arguments) call.function.arguments += fn.arguments
     }
   }
+  const rest = thoughts?.end()
+  if (rest) yield { text: rest }
   limits.used(service, used, tokens)
   const complete = calls.filter((c) => c?.function.name)
   complete.forEach((c, i) => { c.id ||= `call_${i}`; c.function.arguments ||= '{}' })
@@ -267,7 +310,23 @@ export async function checkAi(ai: AiName, key: string): Promise<void> {
     report('Claude', null)
     return
   }
-  await request(`${baseUrl(ai)}/models/${models.chat[ai].model}`, { headers: { Authorization: `Bearer ${key}` } }, { service: SERVICE_NAMES[ai], timeoutMs: 10_000, retries: 1 })
+  // Anyone may read their lists of models, so only a real question or the account shows whether the key is right.
+  if (ai === 'nvidia') {
+    let failed: unknown
+    // Any model will do, also one that is resting. A full one proves that the key is right.
+    for (const model of chatModels(ai)) {
+      try {
+        await request(`${baseUrl(ai)}/chat/completions`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, max_tokens: 1, messages: [{ role: 'user', content: 'Hi' }] }) }, { service: 'NVIDIA', timeoutMs: 15_000, retries: 0, handOver: true })
+        return
+      } catch (error) {
+        if (error instanceof AppError && error.kind === 'rate') return
+        if (error instanceof AppError && ['auth', 'credit', 'offline'].includes(error.kind)) throw error
+        failed = error
+      }
+    }
+    throw failed
+  }
+  await request(ai === 'openrouter' ? `${baseUrl(ai)}/key` : `${baseUrl(ai)}/models/${models.chat[ai].model}`, { headers: { Authorization: `Bearer ${key}` } }, { service: SERVICE_NAMES[ai], timeoutMs: 10_000, retries: 1 })
 }
 
 const parse = (data: string): unknown => { try { return JSON.parse(data) } catch { return null } }

@@ -13,6 +13,7 @@ export function spokenError(error: unknown, address: string): { kind: ErrorKind;
   const you = address
   if (!(error instanceof AppError)) return { kind: 'unknown', message: `Something went wrong on my side, ${you}. Please try that again.` }
   const s = error.service
+  if (/data policy/i.test(error.detail)) return { kind: error.kind, message: `${s} needs your permission for its free models, ${you}. Allow them under Privacy in your ${s} account.` }
   const text: Record<ErrorKind, string> = {
     offline: `I can't reach the network, ${you}. Please check the connection and try again.`,
     auth: `${s} has declined the key, ${you}. It needs correcting in Settings.`,

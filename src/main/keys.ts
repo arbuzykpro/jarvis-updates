@@ -6,7 +6,7 @@ import type { KeyInput, KeyName, KeyStatus } from '../shared/types'
 import { JsonFile } from './store'
 
 const ENV_NAMES: Record<KeyName, string> = {
-  claude: 'ANTHROPIC_API_KEY', groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY',
+  claude: 'ANTHROPIC_API_KEY', groq: 'GROQ_API_KEY', gemini: 'GEMINI_API_KEY', openai: 'OPENAI_API_KEY', nvidia: 'NVIDIA_API_KEY', openrouter: 'OPENROUTER_API_KEY',
   elevenlabs: 'ELEVENLABS_API_KEY', elevenlabsVoice: 'ELEVENLABS_VOICE_ID', fish: 'FISH_API_KEY', fishModel: 'FISH_MODEL_ID'
 }
 const NAMES = Object.keys(ENV_NAMES) as KeyName[]

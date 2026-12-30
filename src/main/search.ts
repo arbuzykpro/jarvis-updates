@@ -3,7 +3,7 @@ import { SERVICE_NAMES, type AiName } from '../shared/types'
 import { claudeClient, claudeError, inTurn } from './chat'
 import { AppError } from './errors'
 import { readWithin, request } from './http'
-import { limits } from './limits'
+import { limits, readyAt } from './limits'
 import { baseUrl } from './services'
 
 export interface Found { answer: string; sources: { title: string; url: string }[] }
@@ -29,6 +29,9 @@ export function sourcesIn(value: unknown, text = ''): Found['sources'] {
   return [...out].map(([url, title]) => ({ title, url }))
 }
 const tidy = (text: string) => text.replace(/【[^】]*】/g, '').trim().slice(0, 5000)
+
+/** NVIDIA and OpenRouter cannot search for free, so another AI with a key does it for them. */
+export const searcher = (ai: AiName, has: (ai: AiName) => boolean): AiName => ai !== 'nvidia' && ai !== 'openrouter' ? ai : (['groq', 'gemini', 'openai', 'claude'] as const).find((other) => has(other) && readyAt(other) <= Date.now()) ?? 'groq'
 
 /** Searches the internet with the search of the chosen AI, so no other key is needed. */
 export async function searchWeb(ai: AiName, key: string, query: string, signal: AbortSignal): Promise<Found> {

@@ -100,7 +100,7 @@ export class HudSource {
     const listener = listeners(ai, voice, keys)[0]
     const update = { unsupported: 'Installed app only', unset: 'Not set up', idle: 'Waiting', checking: 'Checking', current: 'Up to date', downloading: `Downloading ${updates.status.percent}%`, ready: 'Ready to install', failed: 'Check failed' }[updates.status.state]
     return [
-      ...(['claude', 'openai', 'gemini', 'groq'] as const).map((id) => card(id, keys.has(id), id === ai)),
+      ...(['claude', 'openai', 'gemini', 'groq', 'nvidia', 'openrouter'] as const).map((id) => card(id, keys.has(id), id === ai)),
       ...VOICE_NAMES.map((id) => card(id, this.hasVoice(id), id === voice)),
       { id: 'listening', name: 'Listening', on: !!listener, state: listener ? SERVICE_NAMES[listener] : 'Needs a key' },
       { id: 'weather', name: 'Open-Meteo', on: !!this.weather, state: this.weather ? 'Connected' : 'No data' },

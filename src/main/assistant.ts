@@ -372,7 +372,7 @@ export class Assistant {
     try { await speak(ai, key) } catch (error) {
       // Nothing has been said yet, so another AI can still answer.
       const next = this.deps.settings().ai, itsKey = this.deps.keys.get(next)
-      if (signal.aborted || next === ai || !itsKey || turn.sentences.length || !(error instanceof AppError) || !['rate', 'credit'].includes(error.kind)) throw error
+      if (signal.aborted || next === ai || !itsKey || turn.sentences.length || !(error instanceof AppError) || !['rate', 'credit', 'server', 'timeout'].includes(error.kind)) throw error
       await speak(next, itsKey)
     }
     await voice.done()

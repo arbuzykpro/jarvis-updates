@@ -90,7 +90,7 @@ describe.each(AI_NAMES)('%s', (ai: AiName) => {
       expect(second.body.messages.at(-2).content.map((b: { type: string }) => b.type)).toEqual(['thinking', 'tool_use'])
     }
     if (ai === 'openai') { expect(first.url).toBe('/openai/responses'); expect(first.body.store).toBe(false); expect(second.body.input.at(-1)).toMatchObject({ type: 'function_call_output', call_id: 'c1' }) }
-    if (ai === 'groq' || ai === 'gemini') expect(second.body.messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'c1' })
+    if (ai !== 'claude' && ai !== 'openai') expect(second.body.messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'c1' })
   })
   it('recognises a wrong key and an empty account', async () => {
     refuse = () => [401, '{"error":{"message":"no"}}']
@@ -106,7 +106,7 @@ describe.each(AI_NAMES)('%s', (ai: AiName) => {
     const wav = new Uint8Array(100)
     for (const voice of ['elevenlabs', 'fish'] as const) {
       const keys = has(ai, voice)
-      expect(await transcribe(ai, voice, keys, wav, signal)).toBe(`heard by ${ai === 'claude' ? voice : ai}`)
+      expect(await transcribe(ai, voice, keys, wav, signal)).toBe(`heard by ${['claude', 'nvidia', 'openrouter'].includes(ai) ? voice : ai}`)
     }
   })
 })

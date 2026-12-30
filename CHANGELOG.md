@@ -2,6 +2,12 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.20.0 (2026-12-30)
+
+- Two new AI services: NVIDIA (free, with a much bigger limit than Groq) and OpenRouter (free models such as GLM-5.3, 50 questions a day). Choose one in Settings and paste its key.
+- When one of their models is full or does not answer, JARVIS tries the next model, and then another AI you have a key for.
+- NVIDIA and OpenRouter cannot hear or search the web, so a Groq, Gemini or OpenAI key does that for them. Do not tell NVIDIA secrets: it may learn from what you say.
+
 ## 1.19.0 (2026-12-29)
 
 - Fewer tabs: the bar on the left has nine buttons instead of 23. Everything is still there, as parts at the top of each tab: My day, Memory, Agents, Files, Apps, Map and Computer.

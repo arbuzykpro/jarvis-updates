@@ -7,7 +7,7 @@ import { readWithin, request } from './http'
 import type { KeyStore } from './keys'
 import { baseUrl, health } from './services'
 
-export type Listener = Exclude<AiName | VoiceName, 'claude' | 'jarvis'>
+export type Listener = Exclude<AiName | VoiceName, 'claude' | 'nvidia' | 'openrouter' | 'jarvis'>
 type Wav = Uint8Array<ArrayBuffer>
 /** What helps the service to understand the user: the language, and names he may say. */
 export interface Hints { language: SpeechLanguage; names: string[]; accent?: AccentName }
@@ -74,7 +74,7 @@ const TRANSCRIBE: Record<Listener, (key: string, wav: Wav, signal: AbortSignal, 
 
 /** Every service with a saved key that can turn speech into text, best choice first. Claude can't listen, so another one does. */
 export function listeners(ai: AiName, voice: VoiceName, keys: Pick<KeyStore, 'has'>): Listener[] {
-  const order = [ai, 'groq', voice, 'openai', 'gemini', 'elevenlabs', 'fish'].filter((s, i, all): s is Listener => s !== 'claude' && s !== 'jarvis' && all.indexOf(s) === i)
+  const order = [ai, 'groq', voice, 'openai', 'gemini', 'elevenlabs', 'fish'].filter((s, i, all): s is Listener => s !== 'claude' && s !== 'nvidia' && s !== 'openrouter' && s !== 'jarvis' && all.indexOf(s) === i)
   const usable = order.filter((s) => keys.has(s))
   // A service whose key was declined moves to the back instead of costing time on every sentence.
   return usable.toSorted((a, b) => Number(health.has(SERVICE_NAMES[a])) - Number(health.has(SERVICE_NAMES[b])))

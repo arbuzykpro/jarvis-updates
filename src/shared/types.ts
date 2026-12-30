@@ -14,13 +14,13 @@ import { ruleSchema, type Rule } from './rules'
 import type { FocusEntry } from './weekly'
 import type { LiveName } from './live'
 
-export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai'] as const
+export const AI_NAMES = ['claude', 'groq', 'gemini', 'openai', 'nvidia', 'openrouter'] as const
 export const VOICE_NAMES = ['jarvis', 'elevenlabs', 'fish'] as const
 export type AiName = (typeof AI_NAMES)[number]
 export type VoiceName = (typeof VOICE_NAMES)[number]
 /** Voices from a service that needs a key. The JARVIS voice is made on this computer. */
 export type OnlineVoice = Exclude<VoiceName, 'jarvis'>
-export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', jarvis: 'JARVIS voice', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
+export const SERVICE_NAMES = { claude: 'Claude', groq: 'Groq', gemini: 'Gemini', openai: 'OpenAI', nvidia: 'NVIDIA', openrouter: 'OpenRouter', jarvis: 'JARVIS voice', elevenlabs: 'ElevenLabs', fish: 'Fish Audio' } as const
 export type ServiceName = (typeof SERVICE_NAMES)[AiName | VoiceName] | 'network'
 
 /** Languages the user can choose to speak in. 'auto' lets the listening service work it out. */
@@ -144,10 +144,10 @@ export const CONTROL_TOOLS: readonly string[] = ['window', 'read_window', 'click
 export const toolOn = (s: Settings, name: string): boolean => name === 'see_screen' || name === 'watch_screen' ? s.screen : CONTROL_TOOLS.includes(name) ? s.control : !s.disabledTools.includes(name)
 
 const keyField = z.string().trim().min(1).max(400).regex(/^[\x21-\x7e]+$/)
-export const KEY_NAMES = ['claude', 'groq', 'gemini', 'openai', 'elevenlabs', 'elevenlabsVoice', 'fish', 'fishModel'] as const
+export const KEY_NAMES = ['claude', 'groq', 'gemini', 'openai', 'nvidia', 'openrouter', 'elevenlabs', 'elevenlabsVoice', 'fish', 'fishModel'] as const
 export const keyNameSchema = z.enum(KEY_NAMES)
 const oneKey = keyField.optional()
-export const keysSchema = z.object({ claude: oneKey, groq: oneKey, gemini: oneKey, openai: oneKey, elevenlabs: oneKey, elevenlabsVoice: oneKey, fish: oneKey, fishModel: oneKey }).strict()
+export const keysSchema = z.object({ claude: oneKey, groq: oneKey, gemini: oneKey, openai: oneKey, nvidia: oneKey, openrouter: oneKey, elevenlabs: oneKey, elevenlabsVoice: oneKey, fish: oneKey, fishModel: oneKey }).strict()
 export type KeyInput = z.infer<typeof keysSchema>
 export type KeyName = keyof KeyInput
 /** Only says where a key comes from. The key itself never leaves the main process. */
@@ -329,6 +329,8 @@ export const LINKS = {
   groq: 'https://console.groq.com/keys',
   gemini: 'https://aistudio.google.com/apikey',
   openai: 'https://platform.openai.com/api-keys',
+  nvidia: 'https://build.nvidia.com/settings/api-keys',
+  openrouter: 'https://openrouter.ai/settings/keys',
   elevenlabs: 'https://elevenlabs.io/app/settings/api-keys',
   elevenlabsVoice: 'https://elevenlabs.io/app/voice-library',
   fish: 'https://fish.audio/app/developers/get-started/',

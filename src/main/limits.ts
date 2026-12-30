@@ -62,12 +62,17 @@ export class Limits {
 export const limits = new Limits()
 
 /** The chat models of a service, the best first. */
-export const chatModels = (ai: AiName, long = false): string[] => [models.chat[ai].model, ...(ai === 'groq' ? long ? [...models.chat.groq.others].reverse() : models.chat.groq.others : [])]
+export const chatModels = (ai: AiName, long = false): string[] => {
+  const { model, others = [] } = models.chat[ai] as { model: string; others?: string[] }
+  return [model, ...(ai === 'groq' && long ? [...others].reverse() : others)]
+}
 /** From when on a service can be asked again. */
 export const readyAt = (ai: AiName): number => Math.min(...chatModels(ai).map((m) => limits.until(m)))
 
 /** The services with a free plan come first. The others cost money for every answer. */
-const FREE: AiName[] = ['gemini', 'groq'], ALL: AiName[] = [...FREE, 'openai', 'claude']
+const FREE: AiName[] = ['nvidia', 'openrouter', 'gemini', 'groq'], ALL: AiName[] = [...FREE, 'openai', 'claude']
+/** Whether another AI with a key may take over from the chosen one. */
+export const mayHelp = (chosen: AiName, spare: 'off' | 'free' | 'all', has: (ai: AiName) => boolean): boolean => spare !== 'off' && (spare === 'free' ? FREE : ALL).some((ai) => ai !== chosen && has(ai))
 /** The AI to ask now: the chosen one, or another with a key while that one has reached its limit. */
 export function pickAi(chosen: AiName, spare: 'off' | 'free' | 'all', has: (ai: AiName) => boolean, now = Date.now()): AiName {
   if (spare === 'off' || readyAt(chosen) <= now + 8000) return chosen

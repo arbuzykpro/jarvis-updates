@@ -58,6 +58,8 @@ async function toError(response: Response, service: Service): Promise<AppError> 
   try { detail = (await response.text()).slice(0, 600) } catch { /* status alone is enough */ }
   const retryAfter = Number(response.headers.get('retry-after')) || 0
   const s = response.status
+  // The free models of OpenRouter share one limit, which starts again at midnight in Greenwich.
+  if (s === 429 && /free-models-per-day/.test(detail)) return new AppError('rate', service, '', Math.ceil((86_400_000 - Date.now() % 86_400_000) / 1000))
   if (/quota_exceeded|insufficient_quota|billing_hard_limit/.test(detail)) return new AppError('credit', service)
   if (/missing_permissions/.test(detail)) return new AppError('auth', service, 'missing_permissions')
   if (/API_KEY_INVALID|API key not valid/i.test(detail)) return new AppError('auth', service)

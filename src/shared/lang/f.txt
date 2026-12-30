@@ -2,7 +2,9 @@ Team|Команда|Team|Equipo
 Projects|Проєкти|Projekte|Proyectos
 Connect apps|Підключити застосунки|Apps verbinden|Conectar apps
 Weekly report|Звіт за тиждень|Wochenbericht|Informe semanal
-A free one (Gemini or Groq)|Безкоштовний (Gemini або Groq)|Eine kostenlose (Gemini oder Groq)|Una gratuita (Gemini o Groq)
+A free one|Безкоштовний|Eine kostenlose|Una gratuita
+Free, with the biggest limit. It cannot hear or search the web, so another key does that. It may learn from what you say.|Безкоштовно, з найбільшим лімітом. Не вміє слухати й шукати в інтернеті, тож це робить інший ключ. Може вчитися на тому, що ви кажете.|Kostenlos, mit dem größten Limit. Kann nicht hören oder im Internet suchen, das übernimmt ein anderer Schlüssel. Lernt vielleicht aus dem, was Sie sagen.|Gratis, con el límite más grande. No puede oír ni buscar en internet, así que lo hace otra clave. Puede aprender de lo que usted dice.
+Free models, 50 questions a day. It cannot hear or search the web, so another key does that.|Безкоштовні моделі, 50 запитів на день. Не вміє слухати й шукати в інтернеті, тож це робить інший ключ.|Kostenlose Modelle, 50 Anfragen am Tag. Kann nicht hören oder im Internet suchen, das übernimmt ein anderer Schlüssel.|Modelos gratuitos, 50 consultas al día. No puede oír ni buscar en internet, así que lo hace otra clave.
 Any AI with a key|Будь-який ШІ з ключем|Jede KI mit Schlüssel|Cualquier IA con clave
 Nobody, just wait|Ніхто, просто чекати|Niemand, einfach warten|Nadie, solo esperar
 When the AI reaches its limit, who helps out?|Хто допоможе, коли ШІ вичерпає ліміт?|Wer hilft aus, wenn die KI ihr Limit erreicht?|¿Quién ayuda cuando la IA llega a su límite?

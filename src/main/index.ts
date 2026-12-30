@@ -12,9 +12,9 @@ import { Connections } from './connect'
 import { Shelf } from './shelf'
 import { diagnose, vitals } from './doctor'
 import { Finder, RUNS } from './finder'
-import { limits, pickAi, type LimitLog } from './limits'
+import { limits, mayHelp, pickAi, type LimitLog } from './limits'
 import { Rules } from './rules'
-import { searchWeb } from './search'
+import { searcher, searchWeb } from './search'
 import { sayRule, type Rule } from '../shared/rules'
 import { tryPage } from './tryout'
 import { Workshop } from './workshop'
@@ -114,7 +114,7 @@ function start(): void {
   const working = (): Settings => { const s = settings(); return { ...s, ai: pickAi(s.ai, s.spare, (ai) => keys.has(ai)) } }
   const limitFile = new JsonFile<LimitLog>(join(dir, 'limits.json'), { day: '', used: {} })
   limits.keep(limitFile.get(), (log) => limitFile.set(log))
-  patience.spare = () => { const { ai, spare } = settings(); return spare !== 'off' && (['gemini', 'groq', ...(spare === 'all' ? ['openai', 'claude'] : [])] as AiName[]).some((other) => other !== ai && keys.has(other)) }
+  patience.spare = () => { const { ai, spare } = settings(); return mayHelp(ai, spare, (other) => keys.has(other)) }
   const updatedFrom = previousVersion(dir)
   const keys = new KeyStore()
   const data = new DataStore(dir)
@@ -225,7 +225,7 @@ function start(): void {
   }
   patience.tell = (service, seconds) => emit({ type: 'notice', message: `${service} needs a short break. I'll go on by myself in ${seconds} seconds.` })
   const lookout = new Lookout({
-    seq: () => eye.latest?.seq ?? 0, ask: lookNow, every: () => settings().ai === 'groq' ? LOOKOUT_SLOW_MS : LOOKOUT_MS,
+    seq: () => eye.latest?.seq ?? 0, ask: lookNow, every: () => ['groq', 'openrouter'].includes(settings().ai) ? LOOKOUT_SLOW_MS : LOOKOUT_MS,
     done: (line) => { eye.watch(null); emit({ type: 'alert' }); notify('JARVIS', line); announce(line) }
   })
   const watchScreen = (on: boolean, until?: string): string => {
@@ -336,7 +336,7 @@ function start(): void {
       sendFile: () => sendFile(),
       agent: (id: string, task: string): string => { const more = agents.working(id); if (more && ['coding', 'team'].includes(id)) { agents.start(id, task); return 'I have told it. It builds that in as it goes on.' } const why = agents.start(id, task); return why ?? `The ${ROLES.find((r) => r.id === id)!.name} is working on it. I will tell you when it is done.` },
       iphone: (action: 'show' | 'hide' | 'text' | 'link' | 'ask', text: string) => toIphone(action, text),
-      search: (query: string, signal: AbortSignal) => { const { ai, key } = aiKey(); return searchWeb(ai, key, query, signal) },
+      search: (query: string, signal: AbortSignal) => { const now = aiKey(), ai = searcher(now.ai, (name) => keys.has(name)), key = keys.get(ai); if (!key) throw new AppError('missing-key', SERVICE_NAMES[ai], 'for searching the web I need a Groq, Gemini, OpenAI or Claude key. It is'); return searchWeb(ai, key, query, signal) },
       findFiles: async (query: FileQuery) => { const found = await finder.find(query); openView('files', JSON.stringify(query)); return found },
       apps: connections,
       bin: { find: (name: string) => workshop.called(name), remove: (project: string) => deleteProject(project) },
@@ -692,11 +692,11 @@ function start(): void {
   })
   const keysChanged = () => { health.clear(); const status = keys.status(); void hud.tick(false); emit({ type: 'keys', keys: status }); return status }
   handle('keys:save', keysSchema, (input) => { keys.save(input); return keysChanged() })
-  handle('keys:remove', z.array(keyNameSchema).max(8), (names) => { keys.remove(names); return keysChanged() })
+  handle('keys:remove', z.array(keyNameSchema).max(KEY_NAMES.length), (names) => { keys.remove(names); return keysChanged() })
   handle('listener', nothing, listener)
   on('voice:download', z.boolean(), (uk) => (uk ? ukrainian : own).download())
   on('voice:try', nothing, () => assistant.say(settings().language === 'uk' ? 'Ось так я звучу. Сподіваюся, вам подобається.' : `This is how I sound, ${settings().address}. I hope it suits you.`))
-  handle('keys:test', z.array(keyNameSchema).max(8), (names): Promise<KeyTest[]> => Promise.all(names.map(async (name): Promise<KeyTest> => {
+  handle('keys:test', z.array(keyNameSchema).max(KEY_NAMES.length), (names): Promise<KeyTest[]> => Promise.all(names.map(async (name): Promise<KeyTest> => {
     const key = keys.get(name)
     if (!key) return { name, ok: false, message: 'Not set' }
     try { return { name, ok: true, message: await testKey(name, key) } } catch (error) { return { name, ok: false, message: spokenError(error, settings().address).message } }

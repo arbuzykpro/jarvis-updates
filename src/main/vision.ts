@@ -3,7 +3,7 @@ import models from '../../config/models.json'
 import { documentPrompt, roomFor, type Doc } from '../shared/document'
 import { interpretPrompt, type Lang } from '../shared/languages'
 import { SERVICE_NAMES, type AiName } from '../shared/types'
-import { chatModels, claudeClient, claudeError, groqThinking, inTurn } from './chat'
+import { chatModels, claudeClient, claudeError, groqThinking, inTurn, freeThinking, shaky } from './chat'
 import { AppError } from './errors'
 import { readWithin, request } from './http'
 import { baseUrl } from './services'
@@ -44,14 +44,14 @@ async function ask(ai: AiName, key: string, prompt: string, images: string[], si
   } else {
     const urls = images.map((data) => `data:image/jpeg;base64,${data}`)
     const openai = ai === 'openai'
-    const list = ai === 'groq' && !images.length ? chatModels('groq') : [model]
+    const list = !images.length ? chatModels(ai) : [model, ...((models.lookOthers as Partial<Record<AiName, string[]>>)[ai] ?? [])]
     const response = await inTurn(service, list, signal, (model) => request(`${baseUrl(ai)}/${openai ? 'responses' : 'chat/completions'}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(openai
         ? { model, store: false, max_output_tokens: 4000, reasoning: { effort: 'low' }, input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, ...urls.map((url) => ({ type: 'input_image', image_url: url }))] }] }
-        : { model, max_completion_tokens: ai === 'groq' ? 1500 : 4000, ...(ai === 'groq' ? groqThinking(model) : {}), messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, ...urls.map((url) => ({ type: 'image_url', image_url: { url } }))] }] })
-    }, { service, timeoutMs: 45_000, retries: 1, signal, handOver: true }))
+        : { model, [shaky(service) ? 'max_tokens' : 'max_completion_tokens']: ai === 'groq' ? 1500 : 4000, ...(ai === 'nvidia' || ai === 'openrouter' ? freeThinking(ai, model) : ai === 'groq' ? groqThinking(model) : {}), messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, ...urls.map((url) => ({ type: 'image_url', image_url: { url } }))] }] })
+    }, { service, timeoutMs: shaky(service) ? 25_000 : 45_000, retries: shaky(service) ? 0 : 1, signal, handOver: true }))
     const body = await readWithin(response.json(), 15_000, service) as { choices?: { message?: { content?: string } }[]; output?: { type: string; content?: { type: string; text?: string }[] }[] }
     answer = openai ? body.output?.flatMap((o) => o.content ?? []).filter((c) => c.type === 'output_text').map((c) => c.text).join('') : body.choices?.[0]?.message?.content
   }
