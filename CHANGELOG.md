@@ -2,6 +2,10 @@
 
 JARVIS reads this file himself, so write it in plain words. The newest version comes first and must be the one in `package.json`.
 
+## 1.20.2 (2026-12-30)
+
+- With NVIDIA, JARVIS asks Nemotron 3 Ultra first, because it answers more reliably than GLM-5.3 Flash. That can save up to 20 seconds of waiting.
+
 ## 1.20.1 (2026-12-30)
 
 - The Coding Agent and the Agent Team no longer make up prices, shops and links. The Coding Agent can search the web now, and has to look such things up or say on the page that it could not find them.

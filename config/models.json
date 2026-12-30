@@ -4,7 +4,7 @@
     "groq": { "baseUrl": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-120b", "others": ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"], "effort": "low", "maxTokens": 1400, "longTokens": 4000 },
     "gemini": { "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-3.8-flash", "effort": "low", "maxTokens": 6000, "longTokens": 24000 },
     "openai": { "baseUrl": "https://api.openai.com/v1", "model": "gpt-6.1-terra", "effort": "low", "maxTokens": 6000, "longTokens": 24000 },
-    "nvidia": { "baseUrl": "https://integrate.api.nvidia.com/v1", "model": "z-ai/glm-5.3-flash", "others": ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b"], "effort": "low", "maxTokens": 6000, "longTokens": 24000 },
+    "nvidia": { "baseUrl": "https://integrate.api.nvidia.com/v1", "model": "nvidia/nemotron-3-ultra-550b-a55b", "others": ["z-ai/glm-5.3-flash", "nvidia/nemotron-3.5-super-vl-120b-a12b"], "effort": "low", "maxTokens": 6000, "longTokens": 24000 },
     "openrouter": { "baseUrl": "https://openrouter.ai/api/v1", "model": "z-ai/glm-5.3:free", "others": ["prime-intellect/intellect-4:free", "nvidia/nemotron-3.5-super-vl:free"], "effort": "low", "maxTokens": 6000, "longTokens": 24000 }
   },
   "search": { "groq": ["openai/gpt-oss-20b", "openai/gpt-oss-120b"] },

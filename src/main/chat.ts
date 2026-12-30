@@ -46,6 +46,7 @@ export async function inTurn<T>(service: AppError['service'], list: string[], si
       try { return await send(model) } catch (error) {
         if (error instanceof AppError && shaky(service) && (error.kind === 'server' || error.kind === 'timeout' || (error.kind === 'unknown' && /^40[04] /.test(error.detail)))) {
           failed = error
+          console.warn(`[ai] ${service} ${model}: ${error.kind} ${error.detail.slice(0, 3)}`)
           limits.rest(model, Date.now() + TIRED_MS)
           continue
         }
